@@ -13,7 +13,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
-  <!-- Leaflet Map (no query strings) -->
+  <!-- Leaflet Map -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -47,12 +47,8 @@
       background-color: #f4f7fb;
       color: #0f172a;
     }
-
-    /* Smooth scrollbar */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
-
-    /* Leaflet map polish */
     #routeMap {
       height: 260px;
       width: 100%;
@@ -74,54 +70,19 @@
       border: 2.5px solid #fff;
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
     }
-
-    /* Toast animation */
     @keyframes slideUpToast {
       from { opacity: 0; transform: translate(-50%, 16px); }
       to   { opacity: 1; transform: translate(-50%, 0); }
     }
     .toast-anim { animation: slideUpToast 0.25s ease-out forwards; }
-
-    /* Swap button spin */
     .swap-spin { transform: rotate(180deg); }
-
-    /* Printable PDF-style receipt */
     @media print {
-      body {
-        background: #ffffff !important;
-        padding: 0 !important;
-        margin: 0 !important;
-      }
-      header,
-      footer,
-      #bookingSection,
-      #stickyMobileBar,
-      #sideDrawer,
-      #drawerOverlay,
-      #toastContainer,
-      .no-print {
-        display: none !important;
-      }
-      #receiptSection {
-        display: block !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      .print-card {
-        box-shadow: none !important;
-        border: 1px solid #cbd5e1 !important;
-        break-inside: avoid;
-      }
-      .print-only-header {
-        display: flex !important;
-      }
-      #receiptHeaderBox {
-        background: #0f2554 !important;
-        color: #ffffff !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
-      }
+      body { background: #ffffff !important; padding: 0 !important; margin: 0 !important; }
+      header, footer, #bookingSection, #stickyMobileBar, #sideDrawer, #drawerOverlay, #toastContainer, .no-print { display: none !important; }
+      #receiptSection { display: block !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+      .print-only-header { display: flex !important; }
+      #receiptHeaderBox { background: #0f2554 !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
 </head>
@@ -133,21 +94,16 @@
   <!-- Top Navigation Header -->
   <header class="bg-white/95 backdrop-blur border-b border-slate-200/80 sticky top-0 z-40 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <!-- Brand -->
-      <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" onclick="backToBooking()">
+      <div class="flex items-center gap-2.5 shrink-0 cursor-pointer" id="brandHomeBtn">
         <div class="bg-gradient-to-tr from-blue-800 to-indigo-600 text-white w-10 h-10 rounded-xl shadow-md flex items-center justify-center">
           <i class="fa-solid fa-car-side text-base"></i>
         </div>
-        <div class="flex items-center">
-          <!-- Replace with <img src="full_logo.png" alt="Tripvyom" class="h-8 w-auto object-contain" /> when hosted with your asset -->
-          <div id="brandTextFallback" class="leading-tight">
-            <span class="text-lg font-black tracking-tight text-blue-950">Trip<span class="text-amber-500">vyom</span></span>
-            <span class="block text-[10px] font-semibold text-slate-400 -mt-0.5 tracking-wide">COMPLETE TRAVEL PARTNER</span>
-          </div>
+        <div class="leading-tight">
+          <span class="text-lg font-black tracking-tight text-blue-950">Trip<span class="text-amber-500">vyom</span></span>
+          <span class="block text-[10px] font-semibold text-slate-400 -mt-0.5 tracking-wide">COMPLETE TRAVEL PARTNER</span>
         </div>
       </div>
 
-      <!-- Desktop Service Tabs -->
       <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl gap-1 text-xs font-bold">
         <button type="button" class="px-4 py-2 rounded-lg bg-white text-blue-700 shadow-sm flex items-center gap-1.5">
           <i class="fa-solid fa-car"></i> Cabs
@@ -163,7 +119,6 @@
         </button>
       </nav>
 
-      <!-- Right Controls -->
       <div class="flex items-center gap-2 shrink-0">
         <a href="tel:918889637244" class="hidden sm:inline-flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-2 rounded-xl text-xs font-bold border border-blue-200 transition">
           <i class="fa-solid fa-phone text-[11px]"></i> 88896-37244
@@ -182,6 +137,9 @@
 
     <!-- BOOKING SECTION -->
     <div id="bookingSection" class="space-y-4">
+
+      <!-- Live Broadcast Banners from Super Admin -->
+      <div id="customerBroadcastContainer" class="hidden space-y-2"></div>
 
       <!-- Hero Banner -->
       <section class="bg-gradient-to-br from-blue-950 via-blue-900 to-indigo-900 text-white p-5 sm:p-7 rounded-3xl shadow-xl relative overflow-hidden">
@@ -203,7 +161,6 @@
             </p>
           </div>
 
-          <!-- Promo Card -->
           <div data-redirect="https://booking.tripvyom.in" class="redirect-tab bg-gradient-to-r from-amber-500 to-orange-600 rounded-2xl p-4 shadow-lg flex items-center justify-between gap-4 cursor-pointer hover:scale-[1.01] transition lg:max-w-sm shrink-0">
             <div class="space-y-0.5">
               <span class="bg-black/20 text-[10px] uppercase font-extrabold px-2 py-0.5 rounded">Exclusive Offer</span>
@@ -236,7 +193,7 @@
       <!-- 2-COLUMN RESPONSIVE BOOKING GRID -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-        <!-- LEFT COLUMN: Form, Vehicles, Add-ons & Passenger Details -->
+        <!-- LEFT COLUMN -->
         <div class="lg:col-span-7 space-y-4">
 
           <!-- 1. Trip Type & Route Card -->
@@ -251,7 +208,6 @@
               </button>
             </div>
 
-            <!-- Trip Type Selector -->
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <button type="button" data-trip-type="One Way" class="trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-blue-600 text-white shadow-sm transition">One Way</button>
               <button type="button" data-trip-type="Round Trip" class="trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Round Trip</button>
@@ -259,15 +215,12 @@
               <button type="button" data-trip-type="Airport Transfer" class="trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Airport Taxi</button>
             </div>
 
-            <!-- Local Rental / Airport Package Selector -->
             <div id="localPackageWrapper" class="hidden space-y-1.5 bg-blue-50/80 p-3.5 rounded-2xl border border-blue-200">
               <label class="block text-xs font-extrabold text-blue-900" id="packageLabelTitle">Select Package *</label>
               <select id="localPackageSelect" class="w-full bg-white border border-blue-300 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/30"></select>
             </div>
 
-            <!-- Pickup & Drop with One-Tap Swap -->
             <div class="relative space-y-3 pt-1">
-              <!-- Pickup -->
               <div class="relative">
                 <label class="block text-xs font-bold text-slate-700 mb-1" id="pickupLabelText">From (Pickup City / Locality)</label>
                 <div class="relative flex items-center">
@@ -281,7 +234,6 @@
                 <div id="pickupSuggestions" class="hidden absolute top-full left-0 right-0 bg-white border border-slate-200 rounded-2xl shadow-2xl mt-1 z-50 max-h-56 overflow-y-auto text-xs divide-y divide-slate-100"></div>
               </div>
 
-              <!-- Swap Button -->
               <div id="swapBtnContainer" class="flex justify-center -my-1.5 relative z-10">
                 <button type="button" id="swapLocationsBtn" title="Swap pickup and drop locations"
                         class="bg-white hover:bg-blue-50 text-blue-700 border border-slate-200 hover:border-blue-300 shadow-sm w-9 h-9 rounded-full flex items-center justify-center transition duration-300 active:scale-90">
@@ -289,7 +241,6 @@
                 </button>
               </div>
 
-              <!-- Drop -->
               <div class="relative" id="dropLocationContainer">
                 <label id="dropLocationLabel" class="block text-xs font-bold text-slate-700 mb-1">To (Drop City / Destination)</label>
                 <div class="relative flex items-center">
@@ -304,7 +255,6 @@
               </div>
             </div>
 
-            <!-- Saved Recent Routes & Quick Hubs -->
             <div id="recentRoutesBar" class="space-y-1.5 pt-1">
               <div class="flex items-center justify-between">
                 <p class="text-[11px] font-bold text-slate-500 flex items-center gap-1.5">
@@ -315,13 +265,11 @@
               <div id="recentRoutesList" class="flex flex-wrap gap-1.5"></div>
             </div>
 
-            <!-- Distance Badge -->
             <div id="distanceBadgeBox" class="hidden bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-xs text-blue-950 font-bold">
               <span class="flex items-center gap-2"><i class="fa-solid fa-route text-blue-600"></i> <span id="distanceBadgeText">Calculating route...</span></span>
               <span id="distanceDurationBadge" class="text-[11px] text-blue-700 bg-white px-2 py-0.5 rounded-lg border border-blue-200 font-extrabold"></span>
             </div>
 
-            <!-- Pickup Date & Time -->
             <div class="grid grid-cols-2 gap-3 pt-1">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Pickup Date</label>
@@ -336,7 +284,6 @@
               </div>
             </div>
 
-            <!-- Return Date & Time (Round Trip only) -->
             <div id="returnDateTimeBox" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-2">
               <div class="flex items-center justify-between">
                 <p class="text-[11px] font-extrabold text-indigo-900 flex items-center gap-1.5">
@@ -356,7 +303,6 @@
               </div>
             </div>
 
-            <!-- Flight / Notes -->
             <div id="flightNotesContainer">
               <label class="block text-xs font-bold text-slate-700 mb-1">Flight Number / Terminal / Notes (Optional)</label>
               <div class="relative flex items-center">
@@ -435,7 +381,7 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-3 pt-2.5 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹15/KM</span>
+                  <span class="text-slate-600">Extra: ₹14/KM</span>
                 </div>
                 <p class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -456,7 +402,7 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-3 pt-2.5 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹18/KM</span>
+                  <span class="text-slate-600">Extra: ₹20/KM</span>
                 </div>
                 <p class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -464,7 +410,6 @@
               </label>
             </div>
 
-            <!-- Local Rental Terms Banner -->
             <div id="localRentalTermsBanner" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-900 space-y-1">
               <p class="font-extrabold flex items-center gap-1.5">
                 <i class="fa-solid fa-clock text-amber-600"></i> Local Rental Package T&amp;C
@@ -474,9 +419,7 @@
               </p>
             </div>
 
-            <!-- Carrier & Coupon Row -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <!-- Roof Carrier Toggle -->
               <label id="carrierWrapper" class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between gap-3 cursor-pointer transition">
                 <div class="flex items-center gap-2.5">
                   <input id="carrierRequiredCheck" type="checkbox" class="w-4 h-4 accent-blue-600 rounded cursor-pointer" />
@@ -488,7 +431,6 @@
                 <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200 shrink-0">+₹300</span>
               </label>
 
-              <!-- Promo / Coupon Box -->
               <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
                 <div class="flex items-center justify-between">
                   <p class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
@@ -504,7 +446,6 @@
               </div>
             </div>
 
-            <!-- Available Coupons Quick Tray -->
             <div id="couponsTray" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-[11px] font-extrabold text-emerald-900">Available Promo Codes</span>
@@ -554,10 +495,8 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN (STICKY ON DESKTOP): Live Route Map + Fare Summary -->
+        <!-- RIGHT COLUMN -->
         <aside class="lg:col-span-5 space-y-4 lg:sticky lg:top-20">
-
-          <!-- Interactive Route Map Preview Card -->
           <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3">
             <div class="flex items-center justify-between">
               <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
@@ -578,7 +517,6 @@
             </div>
           </div>
 
-          <!-- Live Fare Summary Card -->
           <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4">
             <div class="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
@@ -614,7 +552,6 @@
               </div>
             </div>
 
-            <!-- Payment Split Box -->
             <div class="bg-blue-50/80 border border-blue-200 rounded-2xl p-3.5 text-xs space-y-1.5">
               <div class="flex justify-between text-blue-950 font-semibold">
                 <span>Pay Online Now</span>
@@ -630,7 +567,6 @@
               </div>
             </div>
 
-            <!-- Notices -->
             <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[11px] text-amber-900 leading-relaxed">
               <p class="font-extrabold flex items-center gap-1.5 mb-0.5">
                 <i class="fa-solid fa-triangle-exclamation text-amber-600"></i> Toll, State Tax &amp; Parking Extra
@@ -654,7 +590,6 @@
 
     <!-- RECEIPT / BOOKING STATUS SECTION -->
     <div id="receiptSection" class="hidden max-w-2xl mx-auto space-y-4 pt-2">
-      <!-- Print-only letterhead -->
       <div class="print-only-header hidden items-center justify-between border-b-2 border-blue-900 pb-3 mb-2">
         <div>
           <p class="text-xl font-black text-blue-950">Trip<span class="text-amber-500">vyom</span></p>
@@ -710,7 +645,7 @@
             <span class="font-extrabold text-emerald-700 flex items-center gap-1.5">
               <i class="fa-solid fa-circle-check text-emerald-600"></i> Partner Confirmed &amp; Assigned
             </span>
-            <span class="text-[10px] bg-emerald-50 text-emerald-700 font-extrabold px-2.5 py-1 rounded-lg border border-emerald-200">On The Way</span>
+            <span id="driverLiveBadge" class="text-[10px] bg-emerald-50 text-emerald-700 font-extrabold px-2.5 py-1 rounded-lg border border-emerald-200">On The Way</span>
           </div>
           <div class="flex justify-between items-start">
             <div>
@@ -792,45 +727,22 @@
         </div>
 
         <div id="closedTripExtraContainer" class="hidden space-y-2 pt-2 border-t border-slate-100">
-          <div class="flex justify-between text-slate-700">
-            <span>Total Distance Run:</span>
-            <span id="receiptTotalKmRun" class="font-bold">0 KM</span>
-          </div>
-          <div class="flex justify-between text-slate-700">
-            <span>Extra KM Charges:</span>
-            <span id="receiptExtraKmCharge">₹0</span>
-          </div>
-          <div class="flex justify-between text-slate-700">
-            <span>Waiting Charges:</span>
-            <span id="receiptWaitingCharge">₹0</span>
-          </div>
-          <div class="flex justify-between text-slate-700">
-            <span>Other Extras (Night/Toll/Parking):</span>
-            <span id="receiptOtherExtras">₹0</span>
-          </div>
+          <div class="flex justify-between text-slate-700"><span>Total Distance Run:</span><span id="receiptTotalKmRun" class="font-bold">0 KM</span></div>
+          <div class="flex justify-between text-slate-700"><span>Extra KM Charges:</span><span id="receiptExtraKmCharge">₹0</span></div>
+          <div class="flex justify-between text-slate-700"><span>Waiting Charges:</span><span id="receiptWaitingCharge">₹0</span></div>
+          <div class="flex justify-between text-slate-700"><span>Other Extras (Night/Toll/Parking):</span><span id="receiptOtherExtras">₹0</span></div>
           <div class="flex justify-between text-slate-900 font-extrabold pt-2 border-t border-slate-200 text-sm">
-            <span>Grand Total Bill:</span>
-            <span id="receiptGrandTotal" class="text-blue-600">₹0</span>
+            <span>Grand Total Bill:</span><span id="receiptGrandTotal" class="text-blue-600">₹0</span>
           </div>
           <div class="flex justify-between text-emerald-900 font-bold pt-1 border-t border-slate-100">
-            <span>Total Cash Collected (Incl. Extras):</span>
-            <span id="receiptCashCollected" class="text-emerald-700">₹0</span>
+            <span>Total Cash Collected (Incl. Extras):</span><span id="receiptCashCollected" class="text-emerald-700">₹0</span>
           </div>
         </div>
 
         <div id="normalPaymentBox" class="bg-blue-50/80 rounded-2xl p-4 border border-blue-100 space-y-2 mt-2">
-          <div class="flex justify-between text-blue-950 font-semibold">
-            <span>Advance (Now):</span>
-            <span class="text-emerald-600 font-extrabold">₹0</span>
-          </div>
-          <div class="flex justify-between text-blue-950 font-semibold">
-            <span>At Pickup (45% Fuel Allowance):</span>
-            <span id="receiptPickupAmount" class="font-extrabold text-slate-900">₹0</span>
-          </div>
-          <div class="flex justify-between text-blue-950 font-semibold">
-            <span>At Dropoff (55% Balance):</span>
-            <span id="receiptDropAmount" class="font-extrabold text-slate-900">₹0</span>
-          </div>
+          <div class="flex justify-between text-blue-950 font-semibold"><span>Advance (Now):</span><span class="text-emerald-600 font-extrabold">₹0</span></div>
+          <div class="flex justify-between text-blue-950 font-semibold"><span>At Pickup (45% Fuel Allowance):</span><span id="receiptPickupAmount" class="font-extrabold text-slate-900">₹0</span></div>
+          <div class="flex justify-between text-blue-950 font-semibold"><span>At Dropoff (55% Balance):</span><span id="receiptDropAmount" class="font-extrabold text-slate-900">₹0</span></div>
         </div>
         <p class="text-[10px] text-slate-500 pt-1">Note: Toll Plaza, State Entry Tax, Parking &amp; applicable Night Allowance (10 PM–6 AM, ₹300/night) are paid directly to the driver as per actuals.</p>
       </div>
@@ -891,34 +803,29 @@
 
     <div class="p-4 space-y-2 flex-1 overflow-y-auto text-sm font-semibold text-slate-700">
       <button type="button" data-open-modal="historyModal" class="w-full flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-100 text-left transition">
-        <i class="fa-solid fa-clock-rotate-left text-blue-600 w-5"></i>
-        <span>My Bookings Log</span>
+        <i class="fa-solid fa-clock-rotate-left text-blue-600 w-5"></i><span>My Bookings Log</span>
       </button>
       <button type="button" data-open-modal="aboutModal" class="w-full flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-100 text-left transition">
-        <i class="fa-solid fa-shield-halved text-emerald-600 w-5"></i>
-        <span>About Tripvyom</span>
+        <i class="fa-solid fa-shield-halved text-emerald-600 w-5"></i><span>About Tripvyom</span>
       </button>
       <button type="button" data-open-modal="termsModal" class="w-full flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-100 text-left transition">
-        <i class="fa-solid fa-file-contract text-amber-600 w-5"></i>
-        <span>Terms &amp; Conditions</span>
+        <i class="fa-solid fa-file-contract text-amber-600 w-5"></i><span>Terms &amp; Conditions</span>
       </button>
       <a href="https://wa.me/918889637244?text=Hello%20Support" target="_blank" rel="noopener" class="w-full flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-100 text-left text-emerald-700 transition">
-        <i class="fa-brands fa-whatsapp text-emerald-600 text-lg w-5"></i>
-        <span>24×7 WhatsApp Help</span>
+        <i class="fa-brands fa-whatsapp text-emerald-600 text-lg w-5"></i><span>24×7 WhatsApp Help</span>
       </a>
       <a href="tel:918889637244" class="w-full flex items-center gap-3 p-3 rounded-2xl hover:bg-slate-100 text-left text-blue-700 transition">
-        <i class="fa-solid fa-phone text-blue-600 w-5"></i>
-        <span>Call: +91-88896-37244</span>
+        <i class="fa-solid fa-phone text-blue-600 w-5"></i><span>Call: +91-88896-37244</span>
       </a>
     </div>
 
     <div class="p-4 border-t border-slate-100 text-center text-xs text-slate-400 space-y-1">
       <p class="font-bold text-slate-600">support@tripvyom.in</p>
-      <p>Tripvyom Web Client v4.0</p>
+      <p>Tripvyom Web Client v4.1 (Synced)</p>
     </div>
   </aside>
 
-  <!-- Instant Fare Breakdown Popup (for Sticky Bar) -->
+  <!-- Instant Fare Breakdown Modal -->
   <div id="breakdownModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[75] hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-sm rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
       <div class="p-4 border-b border-slate-200 flex justify-between items-center bg-slate-50">
@@ -944,7 +851,7 @@
     </div>
   </div>
 
-  <!-- Cancel Confirmation Modal (replaces native confirm()) -->
+  <!-- Cancel Confirmation Modal -->
   <div id="cancelConfirmModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-[85] hidden items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl p-5 space-y-3 text-xs">
       <div class="flex items-center gap-2.5 text-rose-600">
@@ -967,9 +874,7 @@
           <h3 class="font-extrabold text-slate-900 text-sm">Customer Authentication</h3>
           <p class="text-[10px] text-slate-500 font-medium">Secure access to your verified rides</p>
         </div>
-        <button type="button" data-close-modal="authModal" class="text-slate-400 hover:text-slate-600 p-1">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <button type="button" data-close-modal="authModal" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
       <div class="p-5 space-y-3.5 text-xs">
@@ -1018,9 +923,7 @@
           <h3 class="font-extrabold text-slate-900 text-sm">My Bookings Log</h3>
           <p class="text-[10px] text-slate-500 font-medium">Tap any trip to view receipt &amp; manage live</p>
         </div>
-        <button type="button" data-close-modal="historyModal" class="text-slate-400 hover:text-slate-600 p-1">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <button type="button" data-close-modal="historyModal" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div id="historyListContainer" class="p-4 overflow-y-auto space-y-3 flex-1 text-xs"></div>
     </div>
@@ -1031,9 +934,7 @@
     <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl flex flex-col max-h-[85vh] overflow-hidden">
       <div class="p-4 border-b border-slate-200 flex justify-between items-center">
         <h3 class="font-extrabold text-slate-900 text-sm">Terms &amp; Cancellation Policy</h3>
-        <button type="button" data-close-modal="termsModal" class="text-slate-400 hover:text-slate-600 p-1">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <button type="button" data-close-modal="termsModal" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-4 overflow-y-auto space-y-3 text-xs text-slate-600 leading-relaxed flex-1">
         <p class="font-bold text-slate-800">1. Cancellation Policy</p>
@@ -1051,9 +952,7 @@
     <div class="bg-white w-full max-w-sm rounded-3xl shadow-xl flex flex-col max-h-[85vh] overflow-hidden">
       <div class="p-4 border-b border-slate-200 flex justify-between items-center">
         <h3 class="font-extrabold text-slate-900 text-sm">About Tripvyom</h3>
-        <button type="button" data-close-modal="aboutModal" class="text-slate-400 hover:text-slate-600 p-1">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <button type="button" data-close-modal="aboutModal" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-4 overflow-y-auto space-y-3 text-xs text-slate-600 leading-relaxed flex-1">
         <p>Tripvyom provides transparent aggregator services with zero advance, verified cab partners, and strict live dispatch tracking across India.</p>
@@ -1062,11 +961,8 @@
     </div>
   </div>
 
-  <!-- CLEAN REFACTORED APPLICATION LOGIC -->
+  <!-- SYNCED APPLICATION LOGIC (COMPATIBLE WITH ADMIN & PARTNER APPS) -->
   <script>
-    // =========================================================
-    // 1. STATIC DATA & CONFIGURATION (Preserved Core Rules)
-    // =========================================================
     const airports = [
       { name: 'Indira Gandhi International Airport (DEL) - T1 / T2 / T3, Delhi', city: 'delhi', lat: 28.5562, lon: 77.1000 },
       { name: 'Noida International Airport (Jewar Airport), Jewar / Noida', city: 'noida', lat: 28.1764, lon: 77.6536 },
@@ -1117,11 +1013,12 @@
       { label: 'Jaipur → Udaipur', from: { name: 'Jaipur, Rajasthan', city: 'jaipur', lat: 26.9124, lon: 75.7873 }, to: { name: 'Udaipur, Rajasthan', city: 'udaipur', lat: 24.5854, lon: 73.7125 } }
     ];
 
+    // Aligned with Partner App & live tripvyom.in UI rates (MUV=14, SUV=20)
     const CAB_CONFIG = {
       'Hatchback': { baseRate: 11, oneWayMultiplier: 1.65, extraKmRate: 11 },
       'Sedan':     { baseRate: 12, oneWayMultiplier: 1.70, extraKmRate: 12 },
-      'MUV':       { baseRate: 14, oneWayMultiplier: 1.85, extraKmRate: 15 },
-      'SUV':       { baseRate: 20, oneWayMultiplier: 2.00, extraKmRate: 18 }
+      'MUV':       { baseRate: 14, oneWayMultiplier: 1.85, extraKmRate: 14 },
+      'SUV':       { baseRate: 20, oneWayMultiplier: 2.00, extraKmRate: 20 }
     };
 
     const PROMO_CODES = {
@@ -1138,7 +1035,6 @@
     const CARRIER_CHARGE = 300;
     const RECENT_ROUTES_KEY = 'tripvyom_recent_routes_v1';
 
-    // Firebase Setup
     const firebaseConfig = {
       apiKey: "AIzaSyAaHO2PxI2e_C82sN7lX3SIsobUWcKGVsQ",
       authDomain: "maketripzy.firebaseapp.com",
@@ -1149,8 +1045,7 @@
       measurementId: "G-ZBZZHGGTQX"
     };
 
-    let db = null;
-    let auth = null;
+    let db = null, auth = null;
     try {
       if (typeof firebase !== 'undefined') {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -1161,9 +1056,6 @@
       console.warn('Firebase init warning:', err);
     }
 
-    // =========================================================
-    // 2. CENTRALIZED APPLICATION STATE
-    // =========================================================
     const state = {
       currentUser: null,
       tripType: 'One Way',
@@ -1180,6 +1072,7 @@
       routeGeometry: null,
       adminFixedRoutes: {},
       adminLocalRentals: {},
+      adminAirportRoutes: {},
       currentDocId: '',
       currentBookingData: null,
       unsubscribeBooking: null,
@@ -1192,9 +1085,10 @@
     let routeMap = null;
     let mapLayerGroup = null;
 
-    // =========================================================
-    // 3. HELPERS (Toast, Safe Storage, Escaping, Dates)
-    // =========================================================
+    function slugifyKey(raw) {
+      return String(raw || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+    }
+
     function formatINR(num) {
       return '₹' + Math.round(Number(num) || 0).toLocaleString('en-IN');
     }
@@ -1211,27 +1105,13 @@
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       if (!container) return;
-      const styles = {
-        info: 'bg-slate-900 text-white',
-        success: 'bg-emerald-700 text-white',
-        warning: 'bg-amber-600 text-white',
-        error: 'bg-rose-600 text-white'
-      };
-      const icons = {
-        info: 'fa-circle-info',
-        success: 'fa-circle-check',
-        warning: 'fa-triangle-exclamation',
-        error: 'fa-circle-xmark'
-      };
+      const styles = { info: 'bg-slate-900 text-white', success: 'bg-emerald-700 text-white', warning: 'bg-amber-600 text-white', error: 'bg-rose-600 text-white' };
+      const icons = { info: 'fa-circle-info', success: 'fa-circle-check', warning: 'fa-triangle-exclamation', error: 'fa-circle-xmark' };
       const el = document.createElement('div');
       el.className = `toast-anim pointer-events-auto flex items-center gap-2 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-bold ${styles[type] || styles.info}`;
       el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
       container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s';
-        setTimeout(() => el.remove(), 260);
-      }, 3200);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 260); }, 3200);
     }
 
     function getRecentRoutes() {
@@ -1239,9 +1119,7 @@
         const raw = localStorage.getItem(RECENT_ROUTES_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
         return Array.isArray(parsed) ? parsed : [];
-      } catch (e) {
-        return [];
-      }
+      } catch (e) { return []; }
     }
 
     function saveRecentRoute(fromObj, toObj) {
@@ -1250,18 +1128,12 @@
         const shortFrom = fromObj.name.split(',')[0].trim();
         const shortTo = toObj.name.split(',')[0].trim();
         if (!shortFrom || !shortTo || shortFrom === shortTo) return;
-        const entry = {
-          label: `${shortFrom} → ${shortTo}`,
-          from: { ...fromObj },
-          to: { ...toObj }
-        };
+        const entry = { label: `${shortFrom} → ${shortTo}`, from: { ...fromObj }, to: { ...toObj } };
         const existing = getRecentRoutes().filter(r => r.label !== entry.label);
         existing.unshift(entry);
         localStorage.setItem(RECENT_ROUTES_KEY, JSON.stringify(existing.slice(0, 5)));
         renderRecentRoutes();
-      } catch (e) {
-        // Ignore storage errors in restricted contexts
-      }
+      } catch (e) {}
     }
 
     function renderRecentRoutes() {
@@ -1269,42 +1141,30 @@
       const title = document.getElementById('recentBarTitle');
       const clearBtn = document.getElementById('clearRecentBtn');
       if (!list) return;
-
       const saved = getRecentRoutes();
       const items = saved.length > 0 ? saved : POPULAR_ROUTES;
       if (title) title.textContent = saved.length > 0 ? 'Recent Routes' : 'Popular Routes';
       if (clearBtn) clearBtn.classList.toggle('hidden', saved.length === 0);
-
       list.innerHTML = items.map((r, idx) => `
         <button type="button" data-route-idx="${idx}" data-route-source="${saved.length > 0 ? 'saved' : 'popular'}"
                 class="recent-route-chip text-[11px] font-bold bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200 hover:border-blue-200 px-2.5 py-1 rounded-full transition">
           ${escapeHtml(r.label)}
-        </button>
-      `).join('');
+        </button>`).join('');
     }
 
     function haversineKm(lat1, lon1, lat2, lon2) {
       const R = 6371;
       const dLat = (lat2 - lat1) * Math.PI / 180;
       const dLon = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) ** 2 +
-                Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-                Math.sin(dLon / 2) ** 2;
-      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.2); // road factor
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)) * 1.2);
     }
 
-    // =========================================================
-    // 4. INTERACTIVE LEAFLET ROUTE MAP
-    // =========================================================
     function initMap() {
       const mapEl = document.getElementById('routeMap');
       if (!mapEl || typeof L === 'undefined') return;
-
       routeMap = L.map('routeMap', { zoomControl: true, scrollWheelZoom: false }).setView([23.2599, 77.4126], 6);
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-        maxZoom: 18,
-        attribution: 'Tiles &copy; Esri'
-      }).addTo(routeMap);
+      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18, attribution: 'Tiles &copy; Esri' }).addTo(routeMap);
       mapLayerGroup = L.layerGroup().addTo(routeMap);
     }
 
@@ -1313,71 +1173,31 @@
       mapLayerGroup.clearLayers();
       const overlay = document.getElementById('mapOverlayHint');
       const statusPill = document.getElementById('mapStatusPill');
-
       const hasPickup = state.pickupCoords && state.pickupCoords.lat;
       const hasDrop = state.dropCoords && state.dropCoords.lat && state.tripType !== 'Local Rental';
-
       if (!hasPickup && !hasDrop) {
         if (overlay) overlay.classList.remove('hidden');
         if (statusPill) statusPill.textContent = 'Select locations';
         return;
       }
-
       if (overlay) overlay.classList.add('hidden');
-
-      const pickupIcon = L.divIcon({
-        className: 'custom-pin',
-        html: '<div style="width:24px;height:24px;background:#2563eb;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3);">A</div>',
-        iconSize: [24, 24],
-        iconAnchor: [12, 12]
-      });
-
-      const dropIcon = L.divIcon({
-        className: 'custom-pin',
-        html: '<div style="width:24px;height:24px;background:#f59e0b;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3);">B</div>',
-        iconSize: [24, 24],
-        iconAnchor: [12, 12]
-      });
-
+      const pickupIcon = L.divIcon({ className: 'custom-pin', html: '<div style="width:24px;height:24px;background:#2563eb;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3);">A</div>', iconSize: [24, 24], iconAnchor: [12, 12] });
+      const dropIcon = L.divIcon({ className: 'custom-pin', html: '<div style="width:24px;height:24px;background:#f59e0b;border-radius:999px;display:flex;align-items:center;justify-content:center;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.3);">B</div>', iconSize: [24, 24], iconAnchor: [12, 12] });
       const bounds = [];
-      if (hasPickup) {
-        L.marker([state.pickupCoords.lat, state.pickupCoords.lon], { icon: pickupIcon })
-          .bindPopup(`<b>Pickup:</b> ${escapeHtml(document.getElementById('pickupLocation').value)}`)
-          .addTo(mapLayerGroup);
-        bounds.push([state.pickupCoords.lat, state.pickupCoords.lon]);
-      }
-
-      if (hasDrop) {
-        L.marker([state.dropCoords.lat, state.dropCoords.lon], { icon: dropIcon })
-          .bindPopup(`<b>Drop:</b> ${escapeHtml(document.getElementById('dropLocation').value)}`)
-          .addTo(mapLayerGroup);
-        bounds.push([state.dropCoords.lat, state.dropCoords.lon]);
-      }
-
+      if (hasPickup) { L.marker([state.pickupCoords.lat, state.pickupCoords.lon], { icon: pickupIcon }).bindPopup(`<b>Pickup:</b> ${escapeHtml(document.getElementById('pickupLocation').value)}`).addTo(mapLayerGroup); bounds.push([state.pickupCoords.lat, state.pickupCoords.lon]); }
+      if (hasDrop) { L.marker([state.dropCoords.lat, state.dropCoords.lon], { icon: dropIcon }).bindPopup(`<b>Drop:</b> ${escapeHtml(document.getElementById('dropLocation').value)}`).addTo(mapLayerGroup); bounds.push([state.dropCoords.lat, state.dropCoords.lon]); }
       if (hasPickup && hasDrop) {
-        if (state.routeGeometry && state.routeGeometry.length > 1) {
-          L.polyline(state.routeGeometry, { color: '#1d4ed8', weight: 4.5, opacity: 0.9 }).addTo(mapLayerGroup);
-        } else {
-          L.polyline(bounds, { color: '#1d4ed8', weight: 3.5, dashArray: '8, 8', opacity: 0.75 }).addTo(mapLayerGroup);
-        }
+        if (state.routeGeometry && state.routeGeometry.length > 1) L.polyline(state.routeGeometry, { color: '#1d4ed8', weight: 4.5, opacity: 0.9 }).addTo(mapLayerGroup);
+        else L.polyline(bounds, { color: '#1d4ed8', weight: 3.5, dashArray: '8, 8', opacity: 0.75 }).addTo(mapLayerGroup);
         routeMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 12 });
-        if (statusPill) {
-          statusPill.textContent = state.distanceKm > 0 ? `${state.distanceKm} KM road` : 'Route pinned';
-          statusPill.className = 'text-[10px] font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full';
-        }
+        if (statusPill) { statusPill.textContent = state.distanceKm > 0 ? `${state.distanceKm} KM road` : 'Route pinned'; statusPill.className = 'text-[10px] font-bold bg-blue-100 text-blue-800 px-2.5 py-0.5 rounded-full'; }
       } else if (bounds.length === 1) {
         routeMap.setView(bounds[0], 11);
-        if (statusPill) {
-          statusPill.textContent = state.tripType === 'Local Rental' ? 'Local area pinned' : 'Add destination';
-          statusPill.className = 'text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full';
-        }
+        if (statusPill) { statusPill.textContent = state.tripType === 'Local Rental' ? 'Local area pinned' : 'Add destination'; statusPill.className = 'text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full'; }
       }
       setTimeout(() => routeMap.invalidateSize(), 120);
     }
 
-    // =========================================================
-    // 5. SCHEDULING & DURATION (Event-Driven, No Polling)
-    // =========================================================
     function initializeSchedulingRestrictions() {
       const datePicker = document.getElementById('pickupDate');
       const timePicker = document.getElementById('pickupTime');
@@ -1385,15 +1205,9 @@
       const defaultTime = new Date(now.getTime() + 75 * 60 * 1000);
       const rem = defaultTime.getMinutes() % 5;
       if (rem !== 0) defaultTime.setMinutes(defaultTime.getMinutes() + (5 - rem));
-
       const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      if (datePicker) {
-        datePicker.min = todayStr;
-        if (!datePicker.value) datePicker.value = todayStr;
-      }
-      if (timePicker && !timePicker.value) {
-        timePicker.value = `${String(defaultTime.getHours()).padStart(2, '0')}:${String(defaultTime.getMinutes()).padStart(2, '0')}`;
-      }
+      if (datePicker) { datePicker.min = todayStr; if (!datePicker.value) datePicker.value = todayStr; }
+      if (timePicker && !timePicker.value) { timePicker.value = `${String(defaultTime.getHours()).padStart(2, '0')}:${String(defaultTime.getMinutes()).padStart(2, '0')}`; }
       syncReturnDateBounds();
     }
 
@@ -1402,15 +1216,10 @@
       const dDate = document.getElementById('returnDropDate');
       const pTime = document.getElementById('pickupTime');
       const dTime = document.getElementById('returnDropTime');
-
       if (pDate && dDate && pDate.value) {
         dDate.min = pDate.value;
-        if (!dDate.value || dDate.value < pDate.value) {
-          dDate.value = pDate.value;
-        }
-        if (dDate.value === pDate.value && pTime && dTime && pTime.value && dTime.value < pTime.value) {
-          dTime.value = pTime.value;
-        }
+        if (!dDate.value || dDate.value < pDate.value) dDate.value = pDate.value;
+        if (dDate.value === pDate.value && pTime && dTime && pTime.value && dTime.value < pTime.value) dTime.value = pTime.value;
       }
       const dur = getTripDuration();
       const chip = document.getElementById('durationSummaryChip');
@@ -1440,43 +1249,30 @@
       const pTime = document.getElementById('pickupTime')?.value || '08:00';
       const dTime = document.getElementById('returnDropTime')?.value || '18:00';
       if (!pDate || !dDate) return { days: 1, nights: 0 };
-
       const start = new Date(`${pDate}T${pTime}:00`);
       const end = new Date(`${dDate}T${dTime}:00`);
       if (isNaN(start) || isNaN(end) || end <= start) return { days: 1, nights: 0 };
-
-      const diffMs = end - start;
-      const days = Math.max(Math.ceil(diffMs / (1000 * 60 * 60 * 24)), 1);
-
+      const days = Math.max(Math.ceil((end - start) / 86400000), 1);
       let nights = 0;
       const curr = new Date(start);
       curr.setHours(0, 0, 0, 0);
       while (curr < end) {
-        const nStart = new Date(curr);
-        nStart.setHours(22, 0, 0, 0);
-        const nEnd = new Date(curr);
-        nEnd.setDate(nEnd.getDate() + 1);
-        nEnd.setHours(6, 0, 0, 0);
+        const nStart = new Date(curr); nStart.setHours(22, 0, 0, 0);
+        const nEnd = new Date(curr); nEnd.setDate(nEnd.getDate() + 1); nEnd.setHours(6, 0, 0, 0);
         if (start < nEnd && end > nStart) nights++;
         curr.setDate(curr.getDate() + 1);
       }
       return { days, nights: Math.max(nights, 0) };
     }
 
-    // =========================================================
-    // 6. CARRIER RESTRICTION & PRICING ENGINE (Double Allowance Fixed!)
-    // =========================================================
     function updateCarrierAvailability() {
       const dropVal = (document.getElementById('dropLocation')?.value || '').toLowerCase();
-      const restricted = state.tripType !== 'Local Rental' &&
-                         CARRIER_RESTRICTED_KEYS.some(k => dropVal.includes(k));
+      const restricted = state.tripType !== 'Local Rental' && CARRIER_RESTRICTED_KEYS.some(k => dropVal.includes(k));
       state.carrierDisabled = restricted;
-
       const cb = document.getElementById('carrierRequiredCheck');
       const wrapper = document.getElementById('carrierWrapper');
       const sub = document.getElementById('carrierSubText');
       if (!cb || !wrapper || !sub) return;
-
       cb.disabled = restricted;
       if (restricted) {
         cb.checked = false;
@@ -1491,87 +1287,146 @@
       }
     }
 
-    /**
-     * Returns pure BASE fare (WITHOUT driver allowance) + driverAllowanceDays,
-     * so driver allowance is NEVER double-counted!
-     */
+    // Lookup matching Airport Transfer rule from pricing_rules/airport_routes
+    function findAirportRule(vehicleType) {
+      const pkg = document.getElementById('localPackageSelect')?.value || 'airport_pickup';
+      const dir = pkg === 'airport_drop' ? 'drop' : 'pickup';
+      const fromText = (document.getElementById('pickupLocation')?.value || '').toLowerCase();
+      const toText = (document.getElementById('dropLocation')?.value || '').toLowerCase();
+      const airportText = dir === 'pickup' ? fromText : toText;
+      const cityText = dir === 'pickup' ? toText : fromText;
+
+      const entries = Object.entries(state.adminAirportRoutes || {});
+      for (const [key, cabMap] of entries) {
+        if (!key.startsWith(dir + '_')) continue;
+        const rule = cabMap && (cabMap[vehicleType] || cabMap['Sedan']);
+        if (!rule) continue;
+        const rAirport = slugifyKey(rule.airport || '');
+        const rCity = slugifyKey(rule.city || '');
+        const matchAirport = !rAirport || slugifyKey(airportText).includes(rAirport) || rAirport.includes(slugifyKey(state.pickupCityName || state.dropCityName));
+        const matchCity = !rCity || slugifyKey(cityText).includes(rCity);
+        if (matchAirport && matchCity) return rule;
+      }
+      return null;
+    }
+
+    // Synced with BOTH old & new Super Admin pricing schemas!
     function calculateSegmentFare(vehicleType, oneWayDistanceKm, tripType) {
       const pkgSelect = document.getElementById('localPackageSelect');
       const selectedPkg = pkgSelect ? pkgSelect.value : '';
       const duration = getTripDuration();
+      const cfg = CAB_CONFIG[vehicleType] || CAB_CONFIG['Sedan'];
 
       if (tripType === 'Local Rental' && selectedPkg) {
+        const pkgKey = selectedPkg.replace('/', '_').toLowerCase(); // e.g. "4h_40km" / "8h_80km"
         const cityData = state.adminLocalRentals[state.pickupCityName || 'bhopal'] || state.adminLocalRentals['bhopal'] || {};
-        const cabPkg = cityData[vehicleType] || cityData['Sedan'];
-        if (cabPkg) {
+        // Support nested (new Admin) OR flat (legacy Admin) structure
+        const cabPkg = (cityData[pkgKey] && (cityData[pkgKey][vehicleType] || cityData[pkgKey]['Sedan'])) ||
+                       cityData[vehicleType] || cityData['Sedan'];
+        if (cabPkg && Number(cabPkg.baseFare) > 0) {
+          const incKm = Number(cabPkg.includedKm) || (selectedPkg === '4h/40km' ? 40 : 80);
+          const incHrs = Number(cabPkg.includedHours) || (selectedPkg === '4h/40km' ? 4 : 8);
           return {
-            baseFare: Number(cabPkg.baseFare) || 1800,
+            baseFare: Number(cabPkg.baseFare),
             driverDays: 1,
             isCsvPackage: true,
-            displayKm: `${cabPkg.includedKm} KM / ${cabPkg.includedHours} Hrs`
+            includedKmNum: incKm,
+            extraKmRate: Number(cabPkg.extraKm) || cfg.extraKmRate,
+            waitingGraceMin: 45,
+            displayKm: `${incKm} KM / ${incHrs} Hrs`
           };
         }
+        const defaultKm = selectedPkg === '4h/40km' ? 40 : 80;
+        const defaultHrs = selectedPkg === '4h/40km' ? 4 : 8;
         return {
           baseFare: selectedPkg === '4h/40km' ? 1800 : 3200,
           driverDays: 1,
           isCsvPackage: true,
-          displayKm: selectedPkg
+          includedKmNum: defaultKm,
+          extraKmRate: cfg.extraKmRate,
+          waitingGraceMin: 45,
+          displayKm: `${defaultKm} KM / ${defaultHrs} Hrs`
         };
       }
 
       if (tripType === 'Airport Transfer') {
-        const cityData = state.adminLocalRentals[state.pickupCityName || 'bhopal'] || state.adminLocalRentals['bhopal'] || {};
-        const cabPkg = cityData[vehicleType] || cityData['Sedan'];
+        const airportRule = findAirportRule(vehicleType);
+        if (airportRule && Number(airportRule.baseFare) > 0) {
+          const incKm = Number(airportRule.includedKm) || 20;
+          return {
+            baseFare: Number(airportRule.baseFare),
+            driverDays: 1,
+            isCsvPackage: true,
+            includedKmNum: incKm,
+            extraKmRate: Number(airportRule.extraKmCharge) || cfg.extraKmRate,
+            waitingGraceMin: Number(airportRule.waitingGraceMin) || 45,
+            displayKm: `${incKm} KM (Airport)`
+          };
+        }
+        const fallbackDist = Number(oneWayDistanceKm) || 22;
         return {
-          baseFare: cabPkg ? Math.round(Number(cabPkg.baseFare) * 0.9) : 1600,
+          baseFare: Math.max(600, Math.round(fallbackDist * cfg.baseRate * 1.6)),
           driverDays: 1,
-          isCsvPackage: true,
-          displayKm: 'Airport Transfer'
+          isCsvPackage: false,
+          includedKmNum: fallbackDist,
+          extraKmRate: cfg.extraKmRate,
+          waitingGraceMin: 45,
+          displayKm: `${fallbackDist} KM (Airport)`
         };
       }
 
       if (tripType === 'One Way') {
         if (!state.pickupCityName || !state.dropCityName) {
-          return { baseFare: 0, driverDays: 1, isCsvPackage: false, displayKm: '0 KM' };
+          return { baseFare: 0, driverDays: 1, isCsvPackage: false, includedKmNum: 0, extraKmRate: cfg.extraKmRate, waitingGraceMin: 45, displayKm: '0 KM' };
         }
         const fixedPkg = state.adminFixedRoutes[`${state.pickupCityName}-${state.dropCityName}`] ||
                          state.adminFixedRoutes[`${state.dropCityName}-${state.pickupCityName}`];
-        if (fixedPkg?.[vehicleType]) {
-          return {
-            baseFare: Number(fixedPkg[vehicleType]),
-            driverDays: 1,
-            isCsvPackage: true,
-            displayKm: `${oneWayDistanceKm || 56} KM`
-          };
+        const rawFixed = fixedPkg ? fixedPkg[vehicleType] : null;
+        if (rawFixed !== null && rawFixed !== undefined) {
+          const isObj = typeof rawFixed === 'object';
+          const fareVal = isObj ? Number(rawFixed.baseFare) : Number(rawFixed);
+          const incKm = (isObj && Number(rawFixed.includedKm)) ? Number(rawFixed.includedKm) : (Number(oneWayDistanceKm) || 56);
+          const extraRate = (isObj && Number(rawFixed.extraKmCharge)) ? Number(rawFixed.extraKmCharge) : cfg.extraKmRate;
+          if (fareVal > 0) {
+            return {
+              baseFare: fareVal,
+              driverDays: 1,
+              isCsvPackage: true,
+              includedKmNum: incKm,
+              extraKmRate: extraRate,
+              waitingGraceMin: 45,
+              displayKm: `${incKm} KM`
+            };
+          }
         }
-        const cfg = CAB_CONFIG[vehicleType] || CAB_CONFIG['Sedan'];
         const realDist = Number(oneWayDistanceKm) || 0;
-        if (realDist <= 0) return { baseFare: 0, driverDays: 1, isCsvPackage: false, displayKm: '0 KM' };
+        if (realDist <= 0) return { baseFare: 0, driverDays: 1, isCsvPackage: false, includedKmNum: 0, extraKmRate: cfg.extraKmRate, waitingGraceMin: 45, displayKm: '0 KM' };
         return {
           baseFare: Math.round(Math.max(50, realDist) * cfg.baseRate * cfg.oneWayMultiplier),
           driverDays: 1,
           isCsvPackage: false,
+          includedKmNum: realDist,
+          extraKmRate: cfg.extraKmRate,
+          waitingGraceMin: 45,
           displayKm: `${realDist} KM`
         };
       }
 
-      // Round Trip (core min-km-per-day rule, NO double allowance)
+      // Round Trip
       const dropVal = (document.getElementById('dropLocation')?.value || '').toLowerCase();
       let baseMinKmPerDay = 250;
-      if (ROUND_250_KEYS.some(s => dropVal.includes(s))) {
-        baseMinKmPerDay = 250;
-      } else if (ROUND_300_KEYS.some(s => dropVal.includes(s))) {
-        baseMinKmPerDay = 300;
-      }
+      if (ROUND_250_KEYS.some(s => dropVal.includes(s))) baseMinKmPerDay = 250;
+      else if (ROUND_300_KEYS.some(s => dropVal.includes(s))) baseMinKmPerDay = 300;
       const totalMinKm = baseMinKmPerDay * duration.days;
       const realDist = Number(oneWayDistanceKm) || 0;
       const effKm = Math.max(realDist * 2, totalMinKm);
-      const cfg = CAB_CONFIG[vehicleType] || CAB_CONFIG['Sedan'];
-
       return {
         baseFare: Math.round(effKm * cfg.baseRate),
         driverDays: duration.days,
         isCsvPackage: false,
+        includedKmNum: effKm,
+        extraKmRate: cfg.extraKmRate,
+        waitingGraceMin: 45,
         displayKm: `${effKm} KM (${duration.days} Day${duration.days > 1 ? 's' : ''})`
       };
     }
@@ -1591,7 +1446,6 @@
       const dist = state.distanceKm || 0;
       const duration = getTripDuration();
 
-      // Update all 4 vehicle cards
       ['Hatchback', 'Sedan', 'MUV', 'SUV'].forEach(v => {
         const res = calculateSegmentFare(v, dist, state.tripType);
         const allow = res.baseFare > 0 ? res.driverDays * DRIVER_ALLOWANCE_PER_DAY : 0;
@@ -1599,7 +1453,6 @@
         if (tag) tag.textContent = res.baseFare > 0 ? formatINR(res.baseFare + allow) : '₹0';
       });
 
-      // Active vehicle breakdown
       const cur = calculateSegmentFare(state.selectedVehicle, dist, state.tripType);
       const baseFare = cur.baseFare;
       const driverAllowance = baseFare > 0 ? cur.driverDays * DRIVER_ALLOWANCE_PER_DAY : 0;
@@ -1610,38 +1463,20 @@
       const pickupPay = Math.round(total * 0.45);
       const dropPay = total - pickupPay;
 
-      state.lastFareResult = {
-        ...cur,
-        baseFare,
-        driverAllowance,
-        carrierFee,
-        subtotal,
-        discount,
-        total,
-        pickupPay,
-        dropPay,
-        nights: duration.nights
-      };
+      state.lastFareResult = { ...cur, baseFare, driverAllowance, carrierFee, subtotal, discount, total, pickupPay, dropPay, nights: duration.nights };
 
-      // Badges on cards
       document.getElementById('rateModeBadge').textContent = cur.isCsvPackage ? 'Package Fare Active' : 'All Exclusive Fare';
-      document.querySelectorAll('.inc-km-tag').forEach(el => {
-        el.textContent = `Included: ${cur.displayKm}`;
-      });
+      document.querySelectorAll('.inc-km-tag').forEach(el => { el.textContent = `Included: ${cur.displayKm}`; });
 
-      // Right summary card
       document.getElementById('summarySubtitle').textContent = `${state.tripType} • ${state.selectedVehicle}`;
       document.getElementById('summaryBaseLabel').textContent = `Base Fare (${cur.displayKm})`;
       document.getElementById('summaryBaseAmount').textContent = formatINR(baseFare);
       document.getElementById('summaryDriverLabel').textContent = `Driver Allowance (₹300 × ${cur.driverDays} day${cur.driverDays > 1 ? 's' : ''})`;
       document.getElementById('summaryDriverAmount').textContent = formatINR(driverAllowance);
 
-      const carrierRow = document.getElementById('summaryCarrierRow');
-      carrierRow.classList.toggle('hidden', carrierFee === 0);
+      document.getElementById('summaryCarrierRow').classList.toggle('hidden', carrierFee === 0);
       document.getElementById('summaryCarrierAmount').textContent = `+${formatINR(carrierFee)}`;
-
-      const discRow = document.getElementById('summaryDiscountRow');
-      discRow.classList.toggle('hidden', discount === 0);
+      document.getElementById('summaryDiscountRow').classList.toggle('hidden', discount === 0);
       document.getElementById('summaryCouponCode').textContent = state.appliedCoupon || '';
       document.getElementById('summaryDiscountAmount').textContent = `-${formatINR(discount)}`;
 
@@ -1649,7 +1484,6 @@
       document.getElementById('summaryPickupPay').textContent = formatINR(pickupPay);
       document.getElementById('summaryDropPay').textContent = formatINR(dropPay);
 
-      // Night allowance note for Round Trip
       const nightNote = document.getElementById('summaryNightNote');
       if (duration.nights > 0) {
         nightNote.classList.remove('hidden');
@@ -1658,20 +1492,15 @@
         nightNote.classList.add('hidden');
       }
 
-      // Sticky mobile bar
       document.getElementById('stickyVehLabel').textContent = `${state.selectedVehicle} • ${state.tripType}`;
       document.getElementById('stickyTotalFare').textContent = formatINR(total);
     }
 
-    // =========================================================
-    // 7. AUTOCOMPLETE, SWAP & ROUTING (Properly Escaped!)
-    // =========================================================
     function handleAddressSearch(query, type) {
       clearTimeout(searchDebounceTimer);
       const inputEl = document.getElementById(type === 'pickup' ? 'pickupLocation' : 'dropLocation');
       const clearBtn = document.getElementById(type === 'pickup' ? 'clearPickupBtn' : 'clearDropBtn');
       const listContainer = document.getElementById(type === 'pickup' ? 'pickupSuggestions' : 'dropSuggestions');
-
       if (clearBtn) clearBtn.classList.toggle('hidden', !inputEl.value.trim());
 
       if (state.tripType === 'Airport Transfer') {
@@ -1694,9 +1523,7 @@
       }
 
       searchDebounceTimer = setTimeout(() => {
-        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=in&limit=6&addressdetails=1`, {
-          headers: { 'Accept-Language': 'en' }
-        })
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=in&limit=6&addressdetails=1`, { headers: { 'Accept-Language': 'en' } })
           .then(res => res.json())
           .then(data => {
             if (!Array.isArray(data)) { listContainer.classList.add('hidden'); return; }
@@ -1716,15 +1543,7 @@
               const shortName = item.name || item.display_name.split(',')[0];
               const subDetails = item.display_name.split(',').slice(1, 4).join(',');
               const city = item.address?.city || item.address?.town || item.address?.state_district || shortName;
-              return {
-                name: subDetails ? `${shortName}, ${subDetails}` : shortName,
-                shortName,
-                subDetails,
-                city: city.trim().toLowerCase(),
-                lat: parseFloat(item.lat),
-                lon: parseFloat(item.lon),
-                isAirport: false
-              };
+              return { name: subDetails ? `${shortName}, ${subDetails}` : shortName, shortName, subDetails, city: city.trim().toLowerCase(), lat: parseFloat(item.lat), lon: parseFloat(item.lon), isAirport: false };
             });
             renderSuggestions(type, listContainer);
           })
@@ -1736,20 +1555,9 @@
       const items = state[type === 'pickup' ? 'pickupSuggestions' : 'dropSuggestions'];
       container.innerHTML = items.map((item, idx) => {
         if (item.isAirport) {
-          return `
-            <div data-sug-type="${type}" data-sug-idx="${idx}" class="sug-item p-3 hover:bg-blue-50 cursor-pointer flex items-center gap-2.5 font-bold text-blue-900">
-              <i class="fa-solid fa-plane text-blue-600"></i>
-              <span>${escapeHtml(item.name)}</span>
-            </div>`;
+          return `<div data-sug-type="${type}" data-sug-idx="${idx}" class="sug-item p-3 hover:bg-blue-50 cursor-pointer flex items-center gap-2.5 font-bold text-blue-900"><i class="fa-solid fa-plane text-blue-600"></i><span>${escapeHtml(item.name)}</span></div>`;
         }
-        return `
-          <div data-sug-type="${type}" data-sug-idx="${idx}" class="sug-item p-3 hover:bg-blue-50 cursor-pointer flex items-start gap-2.5">
-            <i class="fa-solid fa-location-dot text-blue-600 text-xs mt-1"></i>
-            <div>
-              <p class="font-extrabold text-slate-900">${escapeHtml(item.shortName)}</p>
-              <p class="text-[10px] text-slate-400 font-medium">${escapeHtml(item.subDetails)}</p>
-            </div>
-          </div>`;
+        return `<div data-sug-type="${type}" data-sug-idx="${idx}" class="sug-item p-3 hover:bg-blue-50 cursor-pointer flex items-start gap-2.5"><i class="fa-solid fa-location-dot text-blue-600 text-xs mt-1"></i><div><p class="font-extrabold text-slate-900">${escapeHtml(item.shortName)}</p><p class="text-[10px] text-slate-400 font-medium">${escapeHtml(item.subDetails)}</p></div></div>`;
       }).join('');
       container.classList.remove('hidden');
     }
@@ -1769,42 +1577,26 @@
         state.dropCityName = (item.city || '').trim().toLowerCase();
         document.getElementById('dropSuggestions').classList.add('hidden');
       }
-
       if (state.tripType === 'Airport Transfer' && state.pickupCityName && state.dropCityName && state.pickupCityName !== state.dropCityName) {
         showToast('Airport Transfer rule: Pickup & Drop should be within the same city.', 'warning');
       }
-
-      if (state.pickupCoords && state.dropCoords && state.tripType !== 'Local Rental') {
-        calculateRoadDrivingDistance();
-      } else {
-        updateFareUI();
-        updateRouteMap();
-      }
+      if (state.pickupCoords && state.dropCoords && state.tripType !== 'Local Rental') calculateRoadDrivingDistance();
+      else { updateFareUI(); updateRouteMap(); }
     }
 
     function swapLocations() {
       if (state.tripType === 'Local Rental') return;
       const btn = document.getElementById('swapLocationsBtn');
-      if (btn) {
-        btn.classList.add('swap-spin');
-        setTimeout(() => btn.classList.remove('swap-spin'), 320);
-      }
-
+      if (btn) { btn.classList.add('swap-spin'); setTimeout(() => btn.classList.remove('swap-spin'), 320); }
       const pInput = document.getElementById('pickupLocation');
       const dInput = document.getElementById('dropLocation');
       [pInput.value, dInput.value] = [dInput.value, pInput.value];
       [state.pickupCoords, state.dropCoords] = [state.dropCoords, state.pickupCoords];
       [state.pickupCityName, state.dropCityName] = [state.dropCityName, state.pickupCityName];
-
       document.getElementById('clearPickupBtn').classList.toggle('hidden', !pInput.value);
       document.getElementById('clearDropBtn').classList.toggle('hidden', !dInput.value);
-
-      if (state.pickupCoords && state.dropCoords) {
-        calculateRoadDrivingDistance();
-      } else {
-        updateFareUI();
-        updateRouteMap();
-      }
+      if (state.pickupCoords && state.dropCoords) calculateRoadDrivingDistance();
+      else { updateFareUI(); updateRouteMap(); }
       showToast('Pickup & Drop swapped', 'info');
     }
 
@@ -1812,12 +1604,7 @@
       const badgeBox = document.getElementById('distanceBadgeBox');
       const badgeText = document.getElementById('distanceBadgeText');
       const durBadge = document.getElementById('distanceDurationBadge');
-      if (badgeBox && badgeText) {
-        badgeBox.classList.remove('hidden');
-        badgeText.textContent = 'Calculating driving route...';
-        if (durBadge) durBadge.textContent = '';
-      }
-
+      if (badgeBox && badgeText) { badgeBox.classList.remove('hidden'); badgeText.textContent = 'Calculating driving route...'; if (durBadge) durBadge.textContent = ''; }
       fetch(`https://router.project-osrm.org/route/v1/driving/${state.pickupCoords.lon},${state.pickupCoords.lat};${state.dropCoords.lon},${state.dropCoords.lat}?overview=full&geometries=geojson`)
         .then(res => res.json())
         .then(data => {
@@ -1826,33 +1613,22 @@
             state.distanceKm = Math.round(r.distance / 1000);
             const mins = Math.round(r.duration / 60);
             const hrs = Math.floor(mins / 60);
-            const remMins = mins % 60;
-            state.durationText = hrs > 0 ? `~${hrs} hr ${remMins} min` : `~${remMins} min`;
+            state.durationText = hrs > 0 ? `~${hrs} hr ${mins % 60} min` : `~${mins % 60} min`;
             state.routeGeometry = r.geometry?.coordinates?.map(c => [c[1], c[0]]) || null;
-
             if (badgeText) badgeText.textContent = `Road Distance: ${state.distanceKm} KM (One Way)`;
             if (durBadge) durBadge.textContent = state.durationText;
-          } else {
-            throw new Error('Route not found');
-          }
+          } else throw new Error('Route not found');
         })
         .catch(() => {
-          // Graceful Haversine fallback so fare still calculates
           state.distanceKm = haversineKm(state.pickupCoords.lat, state.pickupCoords.lon, state.dropCoords.lat, state.dropCoords.lon);
           state.durationText = '';
           state.routeGeometry = null;
           if (badgeText) badgeText.textContent = `Est. Distance: ${state.distanceKm} KM`;
           if (durBadge) durBadge.textContent = 'Approx';
         })
-        .finally(() => {
-          updateFareUI();
-          updateRouteMap();
-        });
+        .finally(() => { updateFareUI(); updateRouteMap(); });
     }
 
-    // =========================================================
-    // 8. TRIP TYPE, VEHICLE & COUPON HANDLERS
-    // =========================================================
     function selectTripType(type) {
       state.tripType = type;
       document.querySelectorAll('.trip-type-btn').forEach(btn => {
@@ -1861,7 +1637,6 @@
           ? 'trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-blue-600 text-white shadow-sm transition'
           : 'trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
       });
-
       const wrapper = document.getElementById('localPackageWrapper');
       const selectBox = document.getElementById('localPackageSelect');
       const dropContainer = document.getElementById('dropLocationContainer');
@@ -1904,11 +1679,6 @@
         pickupLabel.textContent = 'From (Pickup City / Locality)';
         if (type === 'Round Trip') syncReturnDateBounds();
       }
-
-      if (state.appliedCoupon && PROMO_CODES[state.appliedCoupon]?.tripType && PROMO_CODES[state.appliedCoupon].tripType !== type) {
-        showToast(`${state.appliedCoupon} only applies to Round Trips`, 'warning');
-      }
-
       updateFareUI();
       updateRouteMap();
     }
@@ -1930,7 +1700,6 @@
       const code = (rawCode || '').trim().toUpperCase();
       const feedback = document.getElementById('couponFeedback');
       if (!code) return;
-
       const rule = PROMO_CODES[code];
       if (!rule) {
         feedback.textContent = 'Invalid promo code. Try TRIPVYOM100, FIRST5 or ROUND10.';
@@ -1938,14 +1707,12 @@
         feedback.classList.remove('hidden');
         return;
       }
-
       if (rule.tripType && rule.tripType !== state.tripType) {
         feedback.textContent = `${code} is valid only for ${rule.tripType} bookings.`;
         feedback.className = 'text-[10px] font-bold text-amber-700';
         feedback.classList.remove('hidden');
         return;
       }
-
       const curSub = (state.lastFareResult?.subtotal) || 0;
       if (curSub > 0 && curSub < rule.minFare) {
         feedback.textContent = `Minimum fare ${formatINR(rule.minFare)} required for ${code}.`;
@@ -1953,7 +1720,6 @@
         feedback.classList.remove('hidden');
         return;
       }
-
       state.appliedCoupon = code;
       document.getElementById('couponInput').value = code;
       feedback.textContent = `Applied ${code}: ${rule.label}`;
@@ -1980,57 +1746,36 @@
       document.getElementById('clearDropBtn').classList.add('hidden');
       document.getElementById('distanceBadgeBox').classList.add('hidden');
       document.getElementById('carrierRequiredCheck').checked = false;
-
-      state.pickupCoords = null;
-      state.dropCoords = null;
-      state.pickupCityName = '';
-      state.dropCityName = '';
-      state.distanceKm = 0;
-      state.durationText = '';
-      state.routeGeometry = null;
-      state.isCarrierRequired = false;
-      state.appliedCoupon = null;
+      state.pickupCoords = null; state.dropCoords = null;
+      state.pickupCityName = ''; state.dropCityName = '';
+      state.distanceKm = 0; state.durationText = ''; state.routeGeometry = null;
+      state.isCarrierRequired = false; state.appliedCoupon = null;
       document.getElementById('couponInput').value = '';
       document.getElementById('couponFeedback').classList.add('hidden');
-
       selectTripType('One Way');
       selectVehicle('Hatchback');
       showToast('Booking form reset', 'info');
     }
 
-    // =========================================================
-    // 9. MODALS, DRAWER & FIREBASE AUTH
-    // =========================================================
     function toggleDrawer(open) {
       const drawer = document.getElementById('sideDrawer');
       const overlay = document.getElementById('drawerOverlay');
       if (!drawer || !overlay) return;
-      if (open) {
-        overlay.classList.remove('hidden');
-        drawer.style.transform = 'translateX(0%)';
-      } else {
-        drawer.style.transform = 'translateX(100%)';
-        setTimeout(() => overlay.classList.add('hidden'), 280);
-      }
+      if (open) { overlay.classList.remove('hidden'); drawer.style.transform = 'translateX(0%)'; }
+      else { drawer.style.transform = 'translateX(100%)'; setTimeout(() => overlay.classList.add('hidden'), 280); }
     }
 
     function openModal(id) {
       toggleDrawer(false);
       const modal = document.getElementById(id);
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-      }
+      if (modal) { modal.classList.remove('hidden'); modal.style.display = 'flex'; }
       if (id === 'historyModal') renderBookingHistory();
       if (id === 'breakdownModal') renderBreakdownModal();
     }
 
     function closeModal(id) {
       const modal = document.getElementById(id);
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.style.display = 'none';
-      }
+      if (modal) { modal.classList.add('hidden'); modal.style.display = 'none'; }
     }
 
     function renderBreakdownModal() {
@@ -2038,66 +1783,42 @@
       const f = state.lastFareResult;
       if (!body || !f) return;
       body.innerHTML = `
-        <div class="flex justify-between text-slate-700 font-semibold">
-          <span>Base Fare (${escapeHtml(f.displayKm)})</span>
-          <span>${formatINR(f.baseFare)}</span>
-        </div>
-        <div class="flex justify-between text-slate-700 font-semibold">
-          <span>Driver Allowance (₹300 × ${f.driverDays} day${f.driverDays > 1 ? 's' : ''})</span>
-          <span class="text-emerald-700">${formatINR(f.driverAllowance)}</span>
-        </div>
+        <div class="flex justify-between text-slate-700 font-semibold"><span>Base Fare (${escapeHtml(f.displayKm)})</span><span>${formatINR(f.baseFare)}</span></div>
+        <div class="flex justify-between text-slate-700 font-semibold"><span>Driver Allowance (₹300 × ${f.driverDays} day${f.driverDays > 1 ? 's' : ''})</span><span class="text-emerald-700">${formatINR(f.driverAllowance)}</span></div>
         ${f.carrierFee > 0 ? `<div class="flex justify-between text-slate-700 font-semibold"><span>Roof Luggage Carrier</span><span>+${formatINR(f.carrierFee)}</span></div>` : ''}
         ${f.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Coupon (${escapeHtml(state.appliedCoupon)})</span><span>-${formatINR(f.discount)}</span></div>` : ''}
-        <div class="border-t border-slate-200 pt-2.5 flex justify-between text-sm font-black text-blue-950">
-          <span>Total Payable</span><span>${formatINR(f.total)}</span>
-        </div>
+        <div class="border-t border-slate-200 pt-2.5 flex justify-between text-sm font-black text-blue-950"><span>Total Payable</span><span>${formatINR(f.total)}</span></div>
         <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 space-y-1 mt-2">
           <div class="flex justify-between font-semibold"><span>Online Advance</span><span class="text-emerald-700 font-extrabold">₹0</span></div>
           <div class="flex justify-between font-semibold"><span>At Pickup (45%)</span><span class="font-extrabold">${formatINR(f.pickupPay)}</span></div>
           <div class="flex justify-between font-semibold"><span>At Drop (55%)</span><span class="font-extrabold">${formatINR(f.dropPay)}</span></div>
         </div>
         ${f.nights > 0 ? `<p class="text-[11px] text-rose-700 font-bold">Night Allowance (10 PM–6 AM): ₹300 × ${f.nights} = ${formatINR(f.nights * 300)} (direct to driver).</p>` : ''}
-        <p class="text-[11px] text-slate-500">Toll, State Tax &amp; Parking are extra as per actuals.</p>
-      `;
+        <p class="text-[11px] text-slate-500">Toll, State Tax &amp; Parking are extra as per actuals.</p>`;
     }
 
     function openBookingPreview() {
-      if (!state.currentUser) {
-        showToast('Please sign in to confirm your booking.', 'warning');
-        openModal('authModal');
-        return;
-      }
-      if (!validateScheduleTiming()) {
-        showToast('Kam se kam 1 ghanta aage ka pickup time select karein.', 'warning');
-        return;
-      }
+      if (!state.currentUser) { showToast('Please sign in to confirm your booking.', 'warning'); openModal('authModal'); return; }
+      if (!validateScheduleTiming()) { showToast('Kam se kam 1 ghanta aage ka pickup time select karein.', 'warning'); return; }
       const from = document.getElementById('pickupLocation').value.trim();
       const to = document.getElementById('dropLocation').value.trim();
       const name = document.getElementById('custName').value.trim();
       const phone = document.getElementById('custPhone').value.trim();
       const f = state.lastFareResult;
-
       if (!from || (state.tripType !== 'Local Rental' && !to) || !name || phone.length < 10 || !f || f.total <= 0) {
         showToast('Please fill all required fields and select a valid route.', 'error');
         return;
       }
-
-      const body = document.getElementById('previewModalBody');
-      const nightText = f.nights > 0
-        ? `₹300 × ${f.nights} = ${formatINR(f.nights * 300)} (Direct to driver)`
-        : '₹300/night if travel occurs between 10 PM – 6 AM (Direct to driver)';
-
-      body.innerHTML = `
+      const nightText = f.nights > 0 ? `₹300 × ${f.nights} = ${formatINR(f.nights * 300)} (Direct to driver)` : '₹300/night if travel occurs between 10 PM – 6 AM (Direct to driver)';
+      document.getElementById('previewModalBody').innerHTML = `
         <div class="space-y-1">
           <p><span class="text-slate-400 font-bold">From:</span> <strong class="text-slate-900">${escapeHtml(from)}</strong></p>
           <p><span class="text-slate-400 font-bold">To:</span> <strong class="text-slate-900">${escapeHtml(to)}</strong></p>
-          <p><span class="text-slate-400 font-bold">Vehicle:</span> <strong class="text-slate-900">${escapeHtml(state.selectedVehicle)} (${escapeHtml(state.tripType)})</strong></p>
+          <p><span class="text-slate-400 font-bold">Vehicle:</span> <strong class="text-slate-900">${escapeHtml(state.selectedVehicle)} (${escapeHtml(getResolvedBookingType())})</strong></p>
           <p><span class="text-slate-400 font-bold">Pickup:</span> <strong class="text-slate-900">${escapeHtml(document.getElementById('pickupDate').value)} • ${formatDisplayTime(document.getElementById('pickupTime').value)}</strong></p>
         </div>
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5">
-          <div class="flex justify-between text-sm font-black text-blue-800">
-            <span>Total Confirm Fare</span><span>${formatINR(f.total)}</span>
-          </div>
+          <div class="flex justify-between text-sm font-black text-blue-800"><span>Total Confirm Fare</span><span>${formatINR(f.total)}</span></div>
           <hr class="border-slate-200" />
           <p>Base Fare: <strong>${formatINR(f.baseFare)}</strong></p>
           <p>Driver Allowance: <strong>${formatINR(f.driverAllowance)}</strong> (Included)</p>
@@ -2105,17 +1826,22 @@
           ${f.discount > 0 ? `<p class="text-emerald-700 font-bold">Promo (${escapeHtml(state.appliedCoupon)}): -${formatINR(f.discount)}</p>` : ''}
           <p class="text-rose-700">Night Allowance: <strong>${nightText}</strong></p>
           <p class="text-blue-700 font-bold">Toll, State Tax &amp; Parking Extra (Paid directly)</p>
-        </div>
-      `;
+        </div>`;
       openModal('previewModal');
+    }
+
+    // EXACT booking type matching Super Admin CSV Export & Partner App Airport badges
+    function getResolvedBookingType() {
+      if (state.tripType === 'Airport Transfer') {
+        const pkg = document.getElementById('localPackageSelect')?.value || 'airport_pickup';
+        return pkg === 'airport_drop' ? 'Airport Transfer - Drop' : 'Airport Transfer - Pickup';
+      }
+      return state.tripType;
     }
 
     function submitBookingConfirmed() {
       closeModal('previewModal');
-      if (!db || !state.currentUser) {
-        showToast('Firebase connection unavailable.', 'error');
-        return;
-      }
+      if (!db || !state.currentUser) { showToast('Firebase connection unavailable.', 'error'); return; }
 
       const from = document.getElementById('pickupLocation').value.trim();
       const to = document.getElementById('dropLocation').value.trim();
@@ -2125,8 +1851,8 @@
       const rawTime = document.getElementById('pickupTime').value;
       const notes = document.getElementById('flightNotes').value.trim();
       const f = state.lastFareResult;
+      const resolvedType = getResolvedBookingType();
 
-      // Save to recent routes
       if (state.pickupCoords && state.dropCoords && state.tripType !== 'Local Rental') {
         saveRecentRoute(
           { name: from, city: state.pickupCityName, lat: state.pickupCoords.lat, lon: state.pickupCoords.lon },
@@ -2139,15 +1865,19 @@
         bookingId: 'MTZ-' + Math.floor(1000 + Math.random() * 9000),
         from,
         to,
-        estimatedDistanceKm: state.distanceKm || 56,
-        includedKm: f.displayKm,
+        estimatedDistanceKm: state.distanceKm || f.includedKmNum || 56,
+        includedKm: f.includedKmNum || state.distanceKm || 56,
+        includedKmLabel: f.displayKm,
+        extraKmRate: f.extraKmRate || CAB_CONFIG[state.selectedVehicle]?.extraKmRate || 12,
+        waitingGraceMin: f.waitingGraceMin || 45,
         date,
         time: formatDisplayTime(rawTime),
         returnDate: state.tripType === 'Round Trip' ? document.getElementById('returnDropDate').value : '',
         returnTime: state.tripType === 'Round Trip' ? formatDisplayTime(document.getElementById('returnDropTime').value) : '',
         flightNotes: notes,
+        flightNumber: notes,
         vehicle: state.selectedVehicle,
-        type: state.tripType,
+        type: resolvedType,
         name,
         phone,
         landmark: document.getElementById('custLandmark').value.trim() || 'Direct',
@@ -2191,52 +1921,28 @@
       document.getElementById('receiptPickup').textContent = data.from;
       document.getElementById('receiptDrop').textContent = data.to;
       document.getElementById('receiptDateTime').textContent = `${data.date} • ${data.time}`;
-
       const retRow = document.getElementById('receiptReturnRow');
-      if (data.returnDate) {
-        retRow.classList.remove('hidden');
-        document.getElementById('receiptReturnDateTime').textContent = `${data.returnDate} • ${data.returnTime || ''}`;
-      } else {
-        retRow.classList.add('hidden');
-      }
-
+      if (data.returnDate) { retRow.classList.remove('hidden'); document.getElementById('receiptReturnDateTime').textContent = `${data.returnDate} • ${data.returnTime || ''}`; }
+      else retRow.classList.add('hidden');
       document.getElementById('receiptTripType').textContent = data.type;
       document.getElementById('receiptVehicle').textContent = data.vehicle;
       document.getElementById('receiptCustName').textContent = data.name;
       document.getElementById('receiptCustPhone').textContent = data.phone;
       document.getElementById('receiptCustLandmark').textContent = data.landmark;
-
       const notesRow = document.getElementById('receiptNotesRow');
-      if (data.flightNotes) {
-        notesRow.classList.remove('hidden');
-        document.getElementById('receiptNotes').textContent = data.flightNotes;
-      } else {
-        notesRow.classList.add('hidden');
-      }
-
+      if (data.flightNotes || data.flightNumber) { notesRow.classList.remove('hidden'); document.getElementById('receiptNotes').textContent = data.flightNotes || data.flightNumber; }
+      else notesRow.classList.add('hidden');
       document.getElementById('receiptBaseFare').textContent = formatINR(data.baseFare || 0);
       document.getElementById('receiptDriverAllowance').textContent = formatINR(data.driverAllowance || DRIVER_ALLOWANCE_PER_DAY);
       document.getElementById('receiptTotalFare').textContent = formatINR(data.total || 0);
       document.getElementById('receiptPickupAmount').textContent = formatINR(data.pickupPay || 0);
       document.getElementById('receiptDropAmount').textContent = formatINR(data.dropPay || 0);
-
       const carrierRow = document.getElementById('receiptCarrierRow');
-      if (data.carrierRequired) {
-        carrierRow.classList.remove('hidden');
-        document.getElementById('receiptCarrierFee').textContent = `+${formatINR(data.carrierCharge || CARRIER_CHARGE)}`;
-      } else {
-        carrierRow.classList.add('hidden');
-      }
-
+      if (data.carrierRequired) { carrierRow.classList.remove('hidden'); document.getElementById('receiptCarrierFee').textContent = `+${formatINR(data.carrierCharge || CARRIER_CHARGE)}`; }
+      else carrierRow.classList.add('hidden');
       const discRow = document.getElementById('receiptDiscountRow');
-      if (data.couponDiscount > 0) {
-        discRow.classList.remove('hidden');
-        document.getElementById('receiptCouponCode').textContent = data.couponCode || '';
-        document.getElementById('receiptDiscountAmount').textContent = `-${formatINR(data.couponDiscount)}`;
-      } else {
-        discRow.classList.add('hidden');
-      }
-
+      if (data.couponDiscount > 0) { discRow.classList.remove('hidden'); document.getElementById('receiptCouponCode').textContent = data.couponCode || ''; document.getElementById('receiptDiscountAmount').textContent = `-${formatINR(data.couponDiscount)}`; }
+      else discRow.classList.add('hidden');
       const isClosed = data.status === 'Trip Completed' || data.status === 'Trip Completed & Closed';
       document.getElementById('closedTripExtraContainer').classList.toggle('hidden', !isClosed);
       document.getElementById('normalPaymentBox').classList.toggle('hidden', isClosed);
@@ -2246,9 +1952,8 @@
         document.getElementById('receiptWaitingCharge').textContent = formatINR(data.waitingCharge || 0);
         document.getElementById('receiptOtherExtras').textContent = formatINR((data.nightCharge || 0) + (data.tollCharge || 0) + (data.parkingCharge || 0));
         document.getElementById('receiptGrandTotal').textContent = formatINR(data.grandTotal || data.total || 0);
-        document.getElementById('receiptCashCollected').textContent = formatINR(data.cashCollected || data.grandTotal || data.total || 0);
+        document.getElementById('receiptCashCollected').textContent = formatINR(data.cashCollected !== undefined ? data.cashCollected : (data.grandTotal || data.total || 0));
       }
-
       document.getElementById('bookingSection').classList.add('hidden');
       document.getElementById('stickyMobileBar').classList.add('hidden');
       document.getElementById('receiptSection').classList.remove('hidden');
@@ -2262,35 +1967,44 @@
         if (!doc.exists) return;
         const data = doc.data();
         state.currentBookingData = data;
-
         const headerBox = document.getElementById('receiptHeaderBox');
         const statusBadge = document.getElementById('receiptStatusBadge');
         const pendingState = document.getElementById('driverPendingState');
         const confirmedState = document.getElementById('driverConfirmedState');
+        const liveBadge = document.getElementById('driverLiveBadge');
         const cancelBtn = document.getElementById('cancelBookingBtn');
 
-        if (data.status === 'Confirmed') {
-          headerBox.className = 'bg-blue-700 text-white rounded-3xl p-5 shadow-xl transition-colors print-card';
-          statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Partner Confirmed &amp; Assigned';
-          pendingState.classList.add('hidden');
-          confirmedState.classList.remove('hidden');
-          cancelBtn.classList.remove('hidden');
+        const populateDriver = () => {
           document.getElementById('assignedDriverName').textContent = data.driverName || 'Verified Partner';
           document.getElementById('assignedCabNumber').textContent = data.cabNumber || 'Assigned';
+          document.getElementById('assignedCabModel').textContent = data.cabSegment || data.cabModelType || 'Commercial Taxi';
           if (data.driverPhone) {
             document.getElementById('assignedDriverPhoneContainer').innerHTML = `<a href="tel:${encodeURIComponent(data.driverPhone)}" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-xl border border-blue-200"><i class="fa-solid fa-phone text-[10px]"></i> ${escapeHtml(data.driverPhone)}</a>`;
           }
+        };
+
+        if (data.status === 'Confirmed' || data.status === 'Dispatched from Garage' || data.status === 'Reached Pickup Point') {
+          headerBox.className = 'bg-blue-700 text-white rounded-3xl p-5 shadow-xl transition-colors print-card';
+          statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span> ${escapeHtml(data.status)}`;
+          liveBadge.textContent = data.status === 'Reached Pickup Point' ? 'At Pickup' : (data.status === 'Dispatched from Garage' ? 'On The Way' : 'Assigned');
+          pendingState.classList.add('hidden');
+          confirmedState.classList.remove('hidden');
+          cancelBtn.classList.remove('hidden');
+          populateDriver();
         } else if (data.status === 'Trip Started') {
           headerBox.className = 'bg-emerald-600 text-white rounded-3xl p-5 shadow-xl transition-colors print-card';
-          statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Trip In Progress (Garage Out Done)';
+          statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Trip In Progress';
+          liveBadge.textContent = 'Live Trip';
           pendingState.classList.add('hidden');
           confirmedState.classList.remove('hidden');
           cancelBtn.classList.add('hidden');
+          populateDriver();
         } else if (data.status === 'Trip Completed' || data.status === 'Trip Completed & Closed') {
           headerBox.className = 'bg-purple-700 text-white rounded-3xl p-5 shadow-xl transition-colors print-card';
-          statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white"></span> Trip Successfully Completed &amp; Settled';
+          statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white"></span> Trip Completed &amp; Settled';
           pendingState.classList.add('hidden');
           cancelBtn.classList.add('hidden');
+          populateDriver();
           displayReceiptView(data);
         } else if (data.status === 'Cancelled') {
           headerBox.className = 'bg-slate-700 text-white rounded-3xl p-5 shadow-xl transition-colors print-card';
@@ -2329,59 +2043,33 @@
         cancelledBy: 'customer',
         customerPenalty: penalty,
         cancelledAt: firebase.firestore.FieldValue.serverTimestamp()
-      })
-        .then(() => showToast('Booking cancelled successfully.', 'info'))
+      }).then(() => showToast('Booking cancelled successfully.', 'info'))
         .catch(err => showToast('Cancel error: ' + err.message, 'error'));
     }
 
-    // Properly scoped Firestore query (Security Fix!)
     function renderBookingHistory() {
       const container = document.getElementById('historyListContainer');
       if (!state.currentUser) {
-        container.innerHTML = `
-          <div class="text-center py-8 space-y-3">
-            <p class="text-slate-500 font-medium">Sign in to view your bookings history.</p>
-            <button type="button" data-open-modal="authModal" class="bg-blue-600 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow">Sign In</button>
-          </div>`;
+        container.innerHTML = `<div class="text-center py-8 space-y-3"><p class="text-slate-500 font-medium">Sign in to view your bookings history.</p><button type="button" data-open-modal="authModal" class="bg-blue-600 text-white px-5 py-2.5 rounded-xl text-xs font-extrabold shadow">Sign In</button></div>`;
         return;
       }
-      if (!db) {
-        container.innerHTML = `<div class="text-center py-8 text-slate-400">Database unavailable.</div>`;
-        return;
-      }
-
+      if (!db) { container.innerHTML = `<div class="text-center py-8 text-slate-400">Database unavailable.</div>`; return; }
       container.innerHTML = `<div class="text-center py-8 text-slate-400 font-medium">Loading your bookings...</div>`;
-      db.collection('bookings')
-        .where('userId', '==', state.currentUser.uid)
-        .limit(25)
-        .get()
+      db.collection('bookings').where('userId', '==', state.currentUser.uid).limit(25).get()
         .then(snapshot => {
-          const docs = snapshot.docs.sort((a, b) => {
-            const ta = a.data().createdAt?.toMillis?.() || 0;
-            const tb = b.data().createdAt?.toMillis?.() || 0;
-            return tb - ta;
-          });
-          if (docs.length === 0) {
-            container.innerHTML = `<div class="text-center py-8 text-slate-400 font-medium">No bookings found in your history.</div>`;
-            return;
-          }
+          const docs = snapshot.docs.sort((a, b) => (b.data().createdAt?.toMillis?.() || 0) - (a.data().createdAt?.toMillis?.() || 0));
+          if (docs.length === 0) { container.innerHTML = `<div class="text-center py-8 text-slate-400 font-medium">No bookings found in your history.</div>`; return; }
           container.innerHTML = docs.map(doc => {
             const item = doc.data();
-            const dispTotal = item.grandTotal || item.total || 0;
             return `
               <div data-booking-doc="${escapeHtml(doc.id)}" class="history-item bg-slate-50 hover:bg-blue-50 border border-slate-200 rounded-2xl p-3.5 text-xs space-y-1 cursor-pointer transition">
-                <div class="flex justify-between font-extrabold text-blue-700">
-                  <span>${escapeHtml(item.bookingId)}</span>
-                  <span>${formatINR(dispTotal)}</span>
-                </div>
+                <div class="flex justify-between font-extrabold text-blue-700"><span>${escapeHtml(item.bookingId)}</span><span>${formatINR(item.grandTotal || item.total || 0)}</span></div>
                 <p class="text-slate-900 font-bold">${escapeHtml(item.from)} ➔ ${escapeHtml(item.to)}</p>
                 <p class="text-[10px] text-slate-400 font-semibold">${escapeHtml(item.date)} • <span class="text-blue-600">${escapeHtml(item.status)}</span></p>
               </div>`;
           }).join('');
         })
-        .catch(err => {
-          container.innerHTML = `<div class="text-center py-8 text-rose-600 font-medium">Unable to load history: ${escapeHtml(err.message)}</div>`;
-        });
+        .catch(err => { container.innerHTML = `<div class="text-center py-8 text-rose-600 font-medium">Unable to load history: ${escapeHtml(err.message)}</div>`; });
     }
 
     function sendToWhatsApp() {
@@ -2393,23 +2081,33 @@
       window.open(`https://wa.me/918889637244?text=${msg}`, '_blank', 'noopener');
     }
 
-    // Auth Handlers
+    function renderCustomerBroadcasts(list) {
+      const container = document.getElementById('customerBroadcastContainer');
+      if (!container) return;
+      const relevant = list.filter(a => a.isActive !== false && (a.target === 'ALL' || a.target === 'CUSTOMERS'));
+      if (relevant.length === 0) { container.classList.add('hidden'); container.innerHTML = ''; return; }
+      const styles = { OFFER: 'bg-emerald-50 border-emerald-200 text-emerald-900', SURGE: 'bg-purple-50 border-purple-200 text-purple-900', ALERT: 'bg-rose-50 border-rose-200 text-rose-900', FESTIVE: 'bg-amber-50 border-amber-200 text-amber-900' };
+      container.classList.remove('hidden');
+      container.innerHTML = relevant.map(a => `
+        <div class="rounded-2xl border p-3 text-xs flex items-start justify-between gap-2.5 shadow-sm ${styles[a.type] || 'bg-blue-50 border-blue-200 text-blue-900'}">
+          <div class="flex items-start gap-2 min-w-0">
+            <i class="fa-solid fa-bullhorn mt-0.5 shrink-0"></i>
+            <div>
+              <p class="font-extrabold leading-snug">${escapeHtml(a.title)}</p>
+              <p class="text-[11px] opacity-90 mt-0.5">${escapeHtml(a.message)}</p>
+            </div>
+          </div>
+          ${a.coupon ? `<span class="font-mono font-black text-[10px] bg-slate-900 text-amber-300 px-2 py-1 rounded-lg shrink-0">${escapeHtml(a.coupon)}</span>` : ''}
+        </div>`).join('');
+    }
+
     function loginWithGoogle() {
       if (!auth) return showToast('Auth unavailable', 'error');
       auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
         .then(result => {
           const u = result.user;
-          if (db) {
-            db.collection('customers').doc(u.uid).set({
-              name: u.displayName || '',
-              email: u.email || '',
-              photo: u.photoURL || '',
-              lastLogin: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
-          }
-          closeModal('authModal');
-          toggleDrawer(false);
-          showToast('Signed in successfully!', 'success');
+          if (db) db.collection('customers').doc(u.uid).set({ name: u.displayName || '', email: u.email || '', photo: u.photoURL || '', lastLogin: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+          closeModal('authModal'); toggleDrawer(false); showToast('Signed in successfully!', 'success');
         })
         .catch(err => showToast('Sign-in error: ' + err.message, 'error'));
     }
@@ -2420,10 +2118,8 @@
       const pass = document.getElementById('loginPassword').value.trim();
       const name = document.getElementById('loginName').value.trim();
       const phone = document.getElementById('loginPhone').value.trim();
-
       if (!email || pass.length < 6) return showToast('Valid email aur 6+ char password daalein!', 'warning');
       if (isSignUp && (!name || phone.length < 10)) return showToast('Full Name aur 10-digit phone mandatory hai!', 'warning');
-
       if (isSignUp) {
         auth.createUserWithEmailAndPassword(email, pass)
           .then(cred => db ? db.collection('customers').doc(cred.user.uid).set({ name, phone, email }) : null)
@@ -2438,25 +2134,14 @@
 
     function logoutCustomer() {
       if (!auth) return;
-      auth.signOut().then(() => {
-        closeModal('authModal');
-        showToast('Logged out successfully', 'info');
-      });
+      auth.signOut().then(() => { closeModal('authModal'); showToast('Logged out successfully', 'info'); });
     }
 
-    // =========================================================
-    // 10. EVENT BINDING & BOOTSTRAP
-    // =========================================================
     function bindEvents() {
-      // Redirect tabs (Flights, Buses, Hotels, Holiday Promo)
+      document.getElementById('brandHomeBtn').addEventListener('click', backToBooking);
       document.querySelectorAll('.redirect-tab').forEach(el => {
-        el.addEventListener('click', () => {
-          const url = el.dataset.redirect;
-          if (url) window.location.href = url;
-        });
+        el.addEventListener('click', () => { const url = el.dataset.redirect; if (url) window.location.href = url; });
       });
-
-      // Header & Drawer
       document.getElementById('menuToggleBtn').addEventListener('click', () => toggleDrawer(true));
       document.getElementById('drawerCloseBtn').addEventListener('click', () => toggleDrawer(false));
       document.getElementById('drawerOverlay').addEventListener('click', () => toggleDrawer(false));
@@ -2464,24 +2149,16 @@
       document.getElementById('headerAuthBtn').addEventListener('click', () => openModal('authModal'));
       document.getElementById('authIndicatorBadge').addEventListener('click', () => openModal('authModal'));
 
-      // Modal delegation
       document.addEventListener('click', (e) => {
         const openBtn = e.target.closest('[data-open-modal]');
-        if (openBtn) {
-          openModal(openBtn.dataset.openModal);
-          return;
-        }
+        if (openBtn) { openModal(openBtn.dataset.openModal); return; }
         const closeBtn = e.target.closest('[data-close-modal]');
-        if (closeBtn) {
-          closeModal(closeBtn.dataset.closeModal);
-          return;
-        }
+        if (closeBtn) { closeModal(closeBtn.dataset.closeModal); return; }
         const sugItem = e.target.closest('.sug-item');
         if (sugItem) {
           const type = sugItem.dataset.sugType;
           const idx = Number(sugItem.dataset.sugIdx);
-          const list = state[type === 'pickup' ? 'pickupSuggestions' : 'dropSuggestions'];
-          applySelectedSuggestion(type, list[idx]);
+          applySelectedSuggestion(type, state[type === 'pickup' ? 'pickupSuggestions' : 'dropSuggestions'][idx]);
           return;
         }
         const routeChip = e.target.closest('.recent-route-chip');
@@ -2507,120 +2184,54 @@
           const docId = histItem.dataset.bookingDoc;
           closeModal('historyModal');
           db.collection('bookings').doc(docId).get().then(doc => {
-            if (doc.exists) {
-              state.currentDocId = docId;
-              state.currentBookingData = doc.data();
-              displayReceiptView(doc.data());
-              listenToBooking(docId);
-            }
+            if (doc.exists) { state.currentDocId = docId; state.currentBookingData = doc.data(); displayReceiptView(doc.data()); listenToBooking(docId); }
           });
           return;
         }
         const couponChip = e.target.closest('.coupon-chip');
-        if (couponChip) {
-          applyCoupon(couponChip.dataset.coupon);
-          return;
-        }
-        // Close suggestion dropdowns when clicking outside
-        if (!e.target.closest('#pickupLocation') && !e.target.closest('#pickupSuggestions')) {
-          document.getElementById('pickupSuggestions').classList.add('hidden');
-        }
-        if (!e.target.closest('#dropLocation') && !e.target.closest('#dropSuggestions')) {
-          document.getElementById('dropSuggestions').classList.add('hidden');
-        }
+        if (couponChip) { applyCoupon(couponChip.dataset.coupon); return; }
+        if (!e.target.closest('#pickupLocation') && !e.target.closest('#pickupSuggestions')) document.getElementById('pickupSuggestions').classList.add('hidden');
+        if (!e.target.closest('#dropLocation') && !e.target.closest('#dropSuggestions')) document.getElementById('dropSuggestions').classList.add('hidden');
       });
 
-      // Trip type buttons
-      document.querySelectorAll('.trip-type-btn').forEach(btn => {
-        btn.addEventListener('click', () => selectTripType(btn.dataset.tripType));
-      });
-
-      // Vehicle cards
-      document.querySelectorAll('.vehicle-card').forEach(card => {
-        card.addEventListener('click', () => selectVehicle(card.dataset.vehicle));
-      });
-
-      // Inputs
+      document.querySelectorAll('.trip-type-btn').forEach(btn => btn.addEventListener('click', () => selectTripType(btn.dataset.tripType)));
+      document.querySelectorAll('.vehicle-card').forEach(card => card.addEventListener('click', () => selectVehicle(card.dataset.vehicle)));
       document.getElementById('pickupLocation').addEventListener('input', (e) => handleAddressSearch(e.target.value, 'pickup'));
-      document.getElementById('dropLocation').addEventListener('input', (e) => {
-        handleAddressSearch(e.target.value, 'drop');
-        updateFareUI();
-      });
-
+      document.getElementById('dropLocation').addEventListener('input', (e) => { handleAddressSearch(e.target.value, 'drop'); updateFareUI(); });
       document.getElementById('clearPickupBtn').addEventListener('click', () => {
-        document.getElementById('pickupLocation').value = '';
-        document.getElementById('clearPickupBtn').classList.add('hidden');
-        state.pickupCoords = null;
-        state.pickupCityName = '';
-        state.distanceKm = 0;
-        state.routeGeometry = null;
-        document.getElementById('distanceBadgeBox').classList.add('hidden');
-        updateFareUI();
-        updateRouteMap();
+        document.getElementById('pickupLocation').value = ''; document.getElementById('clearPickupBtn').classList.add('hidden');
+        state.pickupCoords = null; state.pickupCityName = ''; state.distanceKm = 0; state.routeGeometry = null;
+        document.getElementById('distanceBadgeBox').classList.add('hidden'); updateFareUI(); updateRouteMap();
       });
-
       document.getElementById('clearDropBtn').addEventListener('click', () => {
-        document.getElementById('dropLocation').value = '';
-        document.getElementById('clearDropBtn').classList.add('hidden');
-        state.dropCoords = null;
-        state.dropCityName = '';
-        state.distanceKm = 0;
-        state.routeGeometry = null;
-        document.getElementById('distanceBadgeBox').classList.add('hidden');
-        updateFareUI();
-        updateRouteMap();
+        document.getElementById('dropLocation').value = ''; document.getElementById('clearDropBtn').classList.add('hidden');
+        state.dropCoords = null; state.dropCityName = ''; state.distanceKm = 0; state.routeGeometry = null;
+        document.getElementById('distanceBadgeBox').classList.add('hidden'); updateFareUI(); updateRouteMap();
       });
-
       document.getElementById('swapLocationsBtn').addEventListener('click', swapLocations);
       document.getElementById('localPackageSelect').addEventListener('change', () => updateFareUI());
       document.getElementById('resetFormBtn').addEventListener('click', resetBookingForm);
-
-      document.getElementById('clearRecentBtn').addEventListener('click', () => {
-        try { localStorage.removeItem(RECENT_ROUTES_KEY); } catch (e) {}
-        renderRecentRoutes();
-        showToast('Saved routes cleared', 'info');
-      });
-
-      // Schedule changes (event-driven, replaces setInterval)
-      ['pickupDate', 'pickupTime', 'returnDropDate', 'returnDropTime'].forEach(id => {
-        document.getElementById(id).addEventListener('change', () => {
-          syncReturnDateBounds();
-          updateFareUI();
-        });
-      });
-
-      // Carrier toggle
-      document.getElementById('carrierRequiredCheck').addEventListener('change', (e) => {
-        state.isCarrierRequired = e.target.checked;
-        updateFareUI();
-      });
-
-      // Coupons
+      document.getElementById('clearRecentBtn').addEventListener('click', () => { try { localStorage.removeItem(RECENT_ROUTES_KEY); } catch (e) {} renderRecentRoutes(); showToast('Saved routes cleared', 'info'); });
+      ['pickupDate', 'pickupTime', 'returnDropDate', 'returnDropTime'].forEach(id => document.getElementById(id).addEventListener('change', () => { syncReturnDateBounds(); updateFareUI(); }));
+      document.getElementById('carrierRequiredCheck').addEventListener('change', (e) => { state.isCarrierRequired = e.target.checked; updateFareUI(); });
       document.getElementById('applyCouponBtn').addEventListener('click', () => applyCoupon(document.getElementById('couponInput').value));
       document.getElementById('removeCouponInline').addEventListener('click', removeCoupon);
       document.getElementById('showCouponsBtn').addEventListener('click', () => document.getElementById('couponsTray').classList.toggle('hidden'));
       document.getElementById('hideCouponsBtn').addEventListener('click', () => document.getElementById('couponsTray').classList.add('hidden'));
-
-      // Booking actions
       document.getElementById('bookSubmitBtn').addEventListener('click', openBookingPreview);
       document.getElementById('stickyConfirmBtn').addEventListener('click', openBookingPreview);
       document.getElementById('openBreakdownBtn').addEventListener('click', () => openModal('breakdownModal'));
       document.getElementById('finalConfirmBookingBtn').addEventListener('click', submitBookingConfirmed);
-
-      // Receipt actions
       document.getElementById('backToBookingBtn').addEventListener('click', backToBooking);
       document.getElementById('printReceiptBtn').addEventListener('click', () => window.print());
       document.getElementById('whatsappConfirmBtn').addEventListener('click', sendToWhatsApp);
       document.getElementById('cancelBookingBtn').addEventListener('click', promptCancelBooking);
       document.getElementById('confirmCancelBtn').addEventListener('click', executeCancelBooking);
-
-      // Auth actions
       document.getElementById('googleLoginBtn').addEventListener('click', loginWithGoogle);
       document.getElementById('emailSignInBtn').addEventListener('click', () => handleEmailAuth(false));
       document.getElementById('emailSignUpBtn').addEventListener('click', () => handleEmailAuth(true));
       document.getElementById('logoutBtn').addEventListener('click', logoutCustomer);
 
-      // Firebase live listeners
       if (db) {
         db.collection('pricing_rules').doc('fixed_routes').onSnapshot(doc => {
           if (doc.exists) { state.adminFixedRoutes = doc.data() || {}; updateFareUI(); }
@@ -2628,6 +2239,12 @@
         db.collection('pricing_rules').doc('local_rentals').onSnapshot(doc => {
           if (doc.exists) { state.adminLocalRentals = doc.data() || {}; updateFareUI(); }
         });
+        db.collection('pricing_rules').doc('airport_routes').onSnapshot(doc => {
+          if (doc.exists) { state.adminAirportRoutes = doc.data() || {}; updateFareUI(); }
+        });
+        db.collection('broadcast_announcements').orderBy('createdAt', 'desc').limit(10).onSnapshot(snap => {
+          renderCustomerBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+        }, () => {});
       }
 
       if (auth) {
