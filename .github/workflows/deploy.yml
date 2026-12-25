@@ -10,8 +10,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure Firebase Hosting for Customer, Vendor & Admin
+      - name: Prepare folders & Firebase Hosting config
         run: |
+          mkdir -p dist/customer dist/vendor dist/admin
+
+          cp index.html dist/customer/index.html
+          cp partner.html dist/vendor/index.html
+          cp admin.html dist/admin/index.html
+
+          # Copy favicon if present
+          cp favicon.png dist/customer/ 2>/dev/null || true
+          cp favicon.png dist/vendor/ 2>/dev/null || true
+          cp favicon.png dist/admin/ 2>/dev/null || true
+
           cat << 'EOF' > .firebaserc
           {
             "projects": {
@@ -40,7 +51,7 @@ jobs:
             "hosting": [
               {
                 "target": "customer",
-                "public": "customer",
+                "public": "dist/customer",
                 "ignore": [
                   "firebase.json",
                   ".firebaserc",
@@ -50,7 +61,7 @@ jobs:
               },
               {
                 "target": "vendor",
-                "public": "vendor",
+                "public": "dist/vendor",
                 "ignore": [
                   "firebase.json",
                   ".firebaserc",
@@ -60,7 +71,7 @@ jobs:
               },
               {
                 "target": "admin",
-                "public": "admin",
+                "public": "dist/admin",
                 "ignore": [
                   "firebase.json",
                   ".firebaserc",
@@ -72,7 +83,7 @@ jobs:
           }
           EOF
 
-      - name: Deploy index (tripvyom.in)
+      - name: Deploy Customer (tripvyom.in)
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
@@ -81,7 +92,7 @@ jobs:
           projectId: maketripzy
           target: customer
 
-      - name: Deploy partner (vendor.tripvyom.in)
+      - name: Deploy Vendor (vendor.tripvyom.in)
         uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: '${{ secrets.GITHUB_TOKEN }}'
