@@ -147,7 +147,7 @@
               <i class="fa-solid fa-file-csv text-emerald-600 text-base"></i> Segmented CSV Export Engine
               <span id="exportMatchCount" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-bold tabular-nums">0 matching</span>
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Trip category, date range, peak window aur status ke hisaab se CSV download karein</p>
+            <p class="text-xs text-slate-500 mt-0.5">Download CSV filtered by trip category, date range, peak window, and status</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
@@ -467,7 +467,7 @@
             <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
               <i class="fa-solid fa-bullhorn text-amber-500"></i> Broadcast Announcements, Alerts &amp; Offers
             </h3>
-            <p class="text-xs text-slate-500">Customer aur Vendor screens par instant banners aur promo codes push karein</p>
+            <p class="text-xs text-slate-500">Push instant banners and promo codes to Customer and Partner screens</p>
           </div>
           <span class="text-[10px] bg-blue-100 text-blue-800 font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">Real-time Push</span>
         </div>
@@ -599,7 +599,7 @@
           <select id="editVendorDropdown" class="w-full bg-white border border-blue-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500">
             <option value="">-- Open Pool (Unassigned) --</option>
           </select>
-          <p class="text-[10px] text-blue-700">Kisi doosre partner ko yeh ride assign karne ke liye select karein. Completed/Cancelled status preserve rahega unless manually changed.</p>
+          <p class="text-[10px] text-blue-700">Select another partner to reassign this ride. Completed/Cancelled status will be preserved unless manually changed.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -651,7 +651,7 @@
       </div>
 
       <input type="hidden" id="cancelModalDocId" />
-      <p class="text-slate-600 leading-relaxed">Aap is booking ko bina penalty ke cancel karna chahte hain ya late fee penalty charge karna chahte hain?</p>
+      <p class="text-slate-600 leading-relaxed">Would you like to cancel this booking with no penalty or apply a late cancellation fee?</p>
 
       <div class="space-y-1.5">
         <label for="cancelPenaltyInput" class="block font-semibold text-slate-700">Custom Penalty Amount (₹)</label>
@@ -684,7 +684,7 @@
       <input type="hidden" id="blockModalVendorUid" />
       <div>
         <p class="font-bold text-slate-800 mb-1" id="blockModalVendorName">Vendor Name</p>
-        <p class="text-slate-500">Block hone par is partner ka Available Leads pool freeze ho jayega.</p>
+        <p class="text-slate-500">Blocking this partner will freeze their access to the Available Leads pool.</p>
       </div>
 
       <div>
@@ -908,8 +908,11 @@
       function normalizeCabType(raw) {
         const upper = String(raw || '').toUpperCase();
         if (upper.includes('HATCH')) return 'Hatchback';
-        if (upper.includes('MUV') || upper.includes('ERTIGA')) return 'MUV';
-        if (upper.includes('SUV') || upper.includes('INNOVA')) return 'SUV';
+        if (upper.includes('MUV') || upper.includes('ERTIGA') || upper.includes('TRIBER') || upper.includes('RUMION')) return 'MUV';
+        if (upper.includes('23') && (upper.includes('TEMPO') || upper.includes('BUS') || upper.includes('TRAVELLER'))) return 'Tempo 23';
+      if (upper.includes('16') && (upper.includes('TEMPO') || upper.includes('BUS') || upper.includes('TRAVELLER') || upper.includes('WINGER'))) return 'Tempo 16';
+      if (upper.includes('12') || upper.includes('TEMPO') || upper.includes('TRAVELLER') || upper.includes('URBANIA') || upper.includes('MINI BUS')) return 'Tempo 12';
+      if (upper.includes('SUV') || upper.includes('INNOVA') || upper.includes('CARENS')) return 'SUV';
         return 'Sedan';
       }
 
@@ -1458,7 +1461,7 @@
               </td>
               <td class="p-3.5 whitespace-nowrap">
                 <p class="font-bold text-slate-700">Inc: ${escapeHtml(b.includedKm || b.estimatedDistanceKm || 56)} KM</p>
-                <p class="text-[10px] text-slate-500">${escapeHtml(b.vehicle || 'Sedan')} (Extra: ₹${escapeHtml(b.extraKmRate || 12)}/KM)</p>
+                <p class="text-[10px] text-slate-500">${escapeHtml(b.vehicleDisplay || ((b.vehicle || 'Sedan') + ' or similar'))} (Extra: ₹${escapeHtml(b.extraKmRate || 12)}/KM)</p>
               </td>
               <td class="p-3.5 whitespace-nowrap">
                 <span class="font-extrabold text-slate-900 tabular-nums">${formatCurrency(total)}</span>
