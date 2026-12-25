@@ -26,6 +26,17 @@
     }
     .toast-enter { animation: slideInToast 0.2s ease-out forwards; }
   </style>
+  <link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#0f2554" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+</script>
+</head>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen relative overflow-x-hidden">
 
