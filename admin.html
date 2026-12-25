@@ -222,6 +222,7 @@
           <button type="button" data-quick-segment="One Way" class="quick-csv-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200 transition">One-Way CSV</button>
           <button type="button" data-quick-segment="Round Trip" class="quick-csv-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200 transition">Round-Trip CSV</button>
           <button type="button" data-quick-segment="Local Rental" class="quick-csv-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200 transition">Local Rental CSV</button>
+          <button type="button" data-quick-segment="Airport Transfer" class="quick-csv-btn bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold px-3 py-2 rounded-xl text-xs border border-sky-200 transition"><i class="fa-solid fa-plane-departure mr-1"></i> Airport CSV</button>
           <button type="button" id="resetExportFiltersBtn" class="ml-auto text-slate-500 hover:text-slate-800 font-semibold px-3 py-2 rounded-xl text-xs transition">
             <i class="fa-solid fa-rotate-left mr-1"></i> Reset Filters
           </button>
@@ -384,6 +385,28 @@
               </button>
             </div>
             <p id="localUploadStatus" class="hidden text-[10px] font-semibold text-blue-800"></p>
+          </div>
+
+          <!-- 3. AIRPORT TRANSFERS CSV UPLOAD (EXCEL-COMPATIBLE) -->
+          <div class="bg-sky-50/80 border border-sky-200 p-3.5 rounded-2xl space-y-2 text-xs">
+            <div class="flex justify-between items-center gap-2">
+              <span class="font-bold text-sky-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-plane-arrival text-sky-600"></i> Airport Transfers CSV (Pickup / Drop)
+              </span>
+              <button type="button" id="sampleAirportBtn" class="text-[10px] bg-white border border-sky-300 text-sky-700 font-bold px-2.5 py-1 rounded-lg hover:bg-sky-100 transition whitespace-nowrap">
+                <i class="fa-solid fa-file-arrow-down mr-1"></i> Sample CSV
+              </button>
+            </div>
+            <p class="text-[10px] text-sky-800 leading-relaxed">
+              <code>FARE ID, FARE NAME, DIRECTION, CAB TYPE, AIRPORT, CITY/LOCALITY, BASE FARE, INCLUDED KM, EXTRA KM CHARGE, WAITING GRACE MIN</code>
+            </p>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input id="airportCsvInput" type="file" accept=".csv" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-sky-600 file:text-white file:font-bold file:text-xs cursor-pointer" />
+              <button type="button" id="uploadAirportBtn" class="bg-sky-700 hover:bg-sky-800 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap shadow-sm transition">
+                Upload Airport
+              </button>
+            </div>
+            <p id="airportUploadStatus" class="hidden text-[10px] font-semibold text-sky-800"></p>
           </div>
         </div>
       </section>
@@ -1574,7 +1597,7 @@
 
       function promptCancelOptions(docId, totalFare) {
         document.getElementById('cancelModalDocId').value = docId;
-        document.getElementById('cancelPenaltyInput').value = Math.max(300, Math.round((Number(totalFare) || 0) * 0.10));
+        document.getElementById('cancelPenaltyInput').value = Math.min(1000, Math.max(300, Math.round((Number(totalFare) || 0) * 0.10)));
         openModal('cancelBookingModal');
       }
 
@@ -2398,6 +2421,113 @@
         reader.readAsText(file);
       }
 
+      function slugifyKey(raw) {
+        return String(raw || '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+      }
+
+      function downloadSampleAirportCsv() {
+        const sample = [
+          'FARE ID,FARE NAME,DIRECTION,CAB TYPE,AIRPORT,CITY/LOCALITY,BASE FARE,INCLUDED KM,EXTRA KM CHARGE,WAITING GRACE MIN',
+          '2001,BHOPAL AIRPORT PICKUP,PICKUP,HATCHBACK,Raja Bhoj Airport,MP Nagar,650,22,11,45',
+          '2002,BHOPAL AIRPORT PICKUP,PICKUP,SEDAN,Raja Bhoj Airport,Arera Colony,850,22,12,45',
+          '2003,BHOPAL AIRPORT PICKUP,PICKUP,MUV,Raja Bhoj Airport,Arera Colony,1150,22,14,45',
+          '2004,BHOPAL AIRPORT PICKUP,PICKUP,SUV,Raja Bhoj Airport,Arera Colony,1450,22,20,45',
+          '2005,BHOPAL AIRPORT DROP,DROP,SEDAN,Raja Bhoj Airport,Bhopal Railway Station,600,15,12,30',
+          '2006,INDORE AIRPORT PICKUP,PICKUP,SEDAN,Devi Ahilya Bai Airport,Vijay Nagar,700,18,12,45'
+        ].join('\r\n');
+        triggerCsvDownload('Tripvyom_AirportRoutes_Sample.csv', sample);
+      }
+
+      function uploadAirportCsv() {
+        const file = document.getElementById('airportCsvInput').files[0];
+        if (!file) {
+          showToast('Please select an Airport Transfers CSV file.', 'warning');
+          return;
+        }
+
+        const btn = document.getElementById('uploadAirportBtn');
+        const statusEl = document.getElementById('airportUploadStatus');
+        btn.textContent = 'Parsing...';
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const lines = String(e.target.result || '').split(/\r\n|\n/).filter(l => l.trim().length > 0);
+          if (lines.length < 2) {
+            btn.textContent = 'Upload Airport'; btn.disabled = false;
+            showToast('Airport CSV file appears empty or invalid.', 'error');
+            return;
+          }
+
+          const airportPackages = {};
+          let count = 0;
+
+          for (let i = 1; i < lines.length; i++) {
+            const p = parseCsvLine(lines[i]);
+            if (p.length >= 7) {
+              const fareId = p[0] || '';
+              const fareName = p[1] || '';
+              const directionRaw = (p[2] || 'PICKUP').toUpperCase();
+              const directions = directionRaw === 'BOTH' ? ['pickup', 'drop'] : [directionRaw.includes('DROP') ? 'drop' : 'pickup'];
+              const cabType = p[3] || '';
+              const airport = p[4] || '';
+              const locality = p[5] || '';
+              const baseFare = Number(p[6]);
+              const includedKm = Number(p[7]) || 20;
+              const extraKmCharge = Number(p[8]) || 12;
+              const waitingGraceMin = Number(p[9]) || 45;
+
+              if (airport && locality && cabType && !isNaN(baseFare) && baseFare > 0) {
+                const normCab = normalizeCabType(cabType);
+                directions.forEach(dir => {
+                  const routeKey = `${dir}_${slugifyKey(airport)}-${slugifyKey(locality)}`;
+                  if (!airportPackages[routeKey]) airportPackages[routeKey] = {};
+                  airportPackages[routeKey][normCab] = {
+                    fareId,
+                    fareName,
+                    direction: dir.toUpperCase(),
+                    airport,
+                    city: locality,
+                    baseFare,
+                    includedKm,
+                    extraKmCharge,
+                    waitingGraceMin
+                  };
+                  count++;
+                });
+              }
+            }
+          }
+
+          if (count === 0) {
+            btn.textContent = 'Upload Airport'; btn.disabled = false;
+            showToast('No valid airport route rows found in CSV.', 'error');
+            return;
+          }
+
+          if (isDemoMode || !db) {
+            btn.textContent = 'Upload Airport'; btn.disabled = false;
+            document.getElementById('airportCsvInput').value = '';
+            statusEl.textContent = `Demo parsed ${count} airport route rules (Pickup & Drop separated).`;
+            statusEl.classList.remove('hidden');
+            showToast(`Parsed ${count} airport transfer rules (demo mode).`, 'success');
+            return;
+          }
+
+          db.collection('pricing_rules').doc('airport_routes').set(airportPackages, { merge: true }).then(() => {
+            btn.textContent = 'Upload Airport'; btn.disabled = false;
+            document.getElementById('airportCsvInput').value = '';
+            statusEl.textContent = `Uploaded ${count} airport transfer rules to Firestore (pricing_rules/airport_routes).`;
+            statusEl.classList.remove('hidden');
+            showToast(`Uploaded ${count} airport route records!`, 'success');
+          }).catch(err => {
+            btn.textContent = 'Upload Airport'; btn.disabled = false;
+            showToast('Upload error: ' + err.message, 'error');
+          });
+        };
+        reader.readAsText(file);
+      }
+
       // ============================================================
       // 16. EVENT LISTENERS & DELEGATION
       // ============================================================
@@ -2475,6 +2605,8 @@
         document.getElementById('uploadOutstationBtn').addEventListener('click', uploadOutstationCsv);
         document.getElementById('sampleLocalBtn').addEventListener('click', downloadSampleLocalCsv);
         document.getElementById('uploadLocalBtn').addEventListener('click', uploadLocalCsv);
+        document.getElementById('sampleAirportBtn').addEventListener('click', downloadSampleAirportCsv);
+        document.getElementById('uploadAirportBtn').addEventListener('click', uploadAirportCsv);
 
         // Modal forms & action buttons
         document.getElementById('editBookingForm').addEventListener('submit', saveEditedBooking);
