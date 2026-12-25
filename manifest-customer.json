@@ -1,0 +1,25 @@
+{
+  "name": "Tripvyom - Cab & Travel Booking",
+  "short_name": "Tripvyom",
+  "description": "Book outstation cabs, airport transfers, local rentals & Tempo Travellers across 250+ Indian cities.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f2554",
+  "theme_color": "#0f2554",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
