@@ -3,124 +3,177 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tripvyom - Super Admin</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>Tripvyom Operations Hub - Super Admin</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
 
-  <!-- Firebase SDKs -->
+  <!-- Firebase SDKs (compat) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+
+  <style>
+    body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes slideInToast {
+      from { opacity: 0; transform: translateY(-10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter { animation: slideInToast 0.2s ease-out forwards; }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen">
+<body class="bg-slate-100 text-slate-800 antialiased min-h-screen">
+
+  <!-- TOAST STACK -->
+  <div id="toastContainer" class="fixed top-16 right-4 z-[60] flex flex-col gap-2 w-80 max-w-[calc(100vw-2rem)] pointer-events-none"></div>
 
   <!-- TOP ADMIN BAR -->
-  <header class="bg-slate-900 text-white px-6 py-3.5 sticky top-0 z-40 flex items-center justify-between shadow-md">
-    <div class="flex items-center gap-3">
-      <div class="bg-blue-600 text-white p-2 rounded-xl flex items-center justify-center font-bold">
-        <i class="fa-solid fa-headset text-base"></i>
-      </div>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-base font-bold tracking-tight">Tripvyom Operations Hub</h1>
-          <span id="roleBadge" class="text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider bg-slate-800 text-slate-400">Authenticating...</span>
+  <header class="bg-slate-900 text-white px-4 md:px-6 py-3 sticky top-0 z-40 border-b border-slate-800 shadow-lg">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="bg-gradient-to-br from-blue-500 to-indigo-600 text-white w-9 h-9 rounded-xl flex items-center justify-center shadow-sm shrink-0">
+          <i class="fa-solid fa-headset text-sm"></i>
         </div>
-        <p class="text-[11px] text-slate-400">Bookings, KYC Audits, Fleet & Broadcast Engine</p>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm md:text-base font-extrabold tracking-tight truncate">Tripvyom Operations Hub</h1>
+            <span id="roleBadge" class="text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">Authenticating...</span>
+            <span id="demoModeBadge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">Demo Data</span>
+          </div>
+          <p class="text-[11px] text-slate-400 truncate hidden sm:block">Bookings, KYC Audits, Fleet &amp; Broadcast Engine</p>
+        </div>
       </div>
-    </div>
-    
-    <div class="flex items-center gap-3">
-      <span id="adminUserEmail" class="text-xs text-slate-300 hidden md:inline"></span>
-      <button onclick="handleAdminLogout()" class="text-xs bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 border border-rose-500/40 px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5">
-        <i class="fa-solid fa-right-from-bracket"></i> Logout
-      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="adminUserEmail" class="text-xs text-slate-300 hidden md:inline font-medium"></span>
+        <button id="logoutBtn" type="button" class="text-xs bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 border border-rose-500/35 px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span class="hidden sm:inline">Logout</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <!-- MAIN CONTAINER -->
-  <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-6">
+  <main class="max-w-7xl mx-auto p-4 md:p-6 space-y-5">
 
     <!-- KPI STATS STRIP -->
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <p class="text-[10px] uppercase font-bold text-slate-400">Total Bookings</p>
-        <p id="kpiTotalBookings" class="text-2xl font-black text-slate-900 mt-1">0</p>
-        <span class="text-[10px] text-blue-600 font-semibold">Lifetime volume</span>
+    <section class="grid grid-cols-2 lg:grid-cols-5 gap-3" aria-label="Key metrics">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Total Bookings</p>
+          <p id="kpiTotalBookings" class="text-2xl font-black text-slate-900 mt-1 tabular-nums">0</p>
+          <span class="text-[11px] text-blue-600 font-semibold">Lifetime volume</span>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-receipt text-sm"></i>
+        </div>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <p class="text-[10px] uppercase font-bold text-slate-400">Pending Pool</p>
-        <p id="kpiPending" class="text-2xl font-black text-amber-500 mt-1">0</p>
-        <span class="text-[10px] text-amber-600 font-semibold">Open leads</span>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Pending Pool</p>
+          <p id="kpiPending" class="text-2xl font-black text-amber-500 mt-1 tabular-nums">0</p>
+          <span class="text-[11px] text-amber-600 font-semibold">Open leads</span>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-clock text-sm"></i>
+        </div>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <p class="text-[10px] uppercase font-bold text-slate-400">Active / Confirmed</p>
-        <p id="kpiConfirmed" class="text-2xl font-black text-emerald-600 mt-1">0</p>
-        <span class="text-[10px] text-emerald-600 font-semibold">Fleet locked</span>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Active / Confirmed</p>
+          <p id="kpiConfirmed" class="text-2xl font-black text-emerald-600 mt-1 tabular-nums">0</p>
+          <span class="text-[11px] text-emerald-600 font-semibold">Fleet locked</span>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-car-side text-sm"></i>
+        </div>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-        <p class="text-[10px] uppercase font-bold text-slate-400">Gross Business</p>
-        <p id="kpiGrossVolume" class="text-2xl font-black text-slate-900 mt-1">₹0</p>
-        <span class="text-[10px] text-slate-500 font-semibold">Customer GMV</span>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between">
+        <div>
+          <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Gross Business</p>
+          <p id="kpiGrossVolume" class="text-2xl font-black text-slate-900 mt-1 tabular-nums">₹0</p>
+          <span class="text-[11px] text-slate-500 font-semibold">Customer GMV</span>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-indian-rupee-sign text-sm"></i>
+        </div>
       </div>
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm col-span-2 md:col-span-1">
-        <p class="text-[10px] uppercase font-bold text-slate-400">Platform Cut (15%)</p>
-        <p id="kpiPlatformCut" class="text-2xl font-black text-indigo-600 mt-1">₹0</p>
-        <span class="text-[10px] text-indigo-600 font-semibold">Net margin</span>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex items-start justify-between col-span-2 lg:col-span-1">
+        <div>
+          <p class="text-[10px] uppercase font-bold tracking-wider text-slate-400">Platform Cut (15%)</p>
+          <p id="kpiPlatformCut" class="text-2xl font-black text-indigo-600 mt-1 tabular-nums">₹0</p>
+          <span class="text-[11px] text-indigo-600 font-semibold">Net margin</span>
+        </div>
+        <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <i class="fa-solid fa-chart-line text-sm"></i>
+        </div>
       </div>
-    </div>
+    </section>
 
     <!-- MAIN CONSOLE TABS -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-1.5 flex gap-2 text-xs font-bold">
-      <button onclick="switchAdminTab('bookings')" id="tabBtnBookings" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white flex items-center justify-center gap-1.5 shadow-sm transition">
-        <i class="fa-solid fa-list-check"></i> Bookings & Dispatch Hub
+    <nav class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-1.5 flex gap-1.5 text-xs font-bold overflow-x-auto no-scrollbar" aria-label="Console sections">
+      <button type="button" data-tab="bookings" id="tabBtnBookings" class="tab-btn flex-1 min-w-[160px] py-2.5 px-3 rounded-xl bg-blue-600 text-white flex items-center justify-center gap-1.5 shadow-sm transition whitespace-nowrap">
+        <i class="fa-solid fa-list-check"></i> Bookings &amp; Dispatch
       </button>
-      <button onclick="switchAdminTab('partners')" id="tabBtnPartners" class="flex-1 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition">
-        <i class="fa-solid fa-id-badge"></i> Vendors & KYC Hub (<span id="pendingKycCountBadge">0</span>)
+      <button type="button" data-tab="partners" id="tabBtnPartners" class="tab-btn flex-1 min-w-[160px] py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+        <i class="fa-solid fa-id-badge"></i> Vendors &amp; KYC
+        <span id="pendingKycCountBadge" class="ml-0.5 bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums">0</span>
       </button>
-      <button onclick="switchAdminTab('fleet')" id="tabBtnFleet" class="flex-1 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition">
-        <i class="fa-solid fa-taxi"></i> Drivers & Cabs Directory
+      <button type="button" data-tab="fleet" id="tabBtnFleet" class="tab-btn flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+        <i class="fa-solid fa-taxi"></i> Drivers &amp; Cabs
       </button>
-      <button onclick="switchAdminTab('broadcast')" id="tabBtnBroadcast" class="flex-1 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition">
-        <i class="fa-solid fa-bullhorn text-amber-500"></i> Broadcast & Offers
+      <button type="button" data-tab="broadcast" id="tabBtnBroadcast" class="tab-btn flex-1 min-w-[155px] py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+        <i class="fa-solid fa-bullhorn text-amber-500"></i> Broadcast &amp; Offers
       </button>
-    </div>
+    </nav>
 
     <!-- VIEW 1: BOOKINGS & DISPATCH HUB -->
-    <div id="viewBookings" class="space-y-6">
-      
+    <div id="viewBookings" class="space-y-5">
+
       <!-- MODULAR CSV EXPORT & FILTER HUB -->
-      <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+      <section class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div>
             <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
               <i class="fa-solid fa-file-csv text-emerald-600 text-base"></i> Segmented CSV Export Engine
+              <span id="exportMatchCount" class="text-[10px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full font-bold tabular-nums">0 matching</span>
             </h2>
-            <p class="text-xs text-slate-500">Trip category aur date ke hisab se separated CSV download karein</p>
+            <p class="text-xs text-slate-500 mt-0.5">Trip category, date range, peak window aur status ke hisaab se CSV download karein</p>
           </div>
-          
-          <div class="flex items-center gap-2 text-xs">
-            <span class="text-slate-400 text-[11px] font-medium">Auto-Peak Detection:</span>
-            <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-lg font-bold text-[10px]">Morning: 07:00-11:00 AM</span>
-            <span class="bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-lg font-bold text-[10px]">Evening: 05:00-09:00 PM</span>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+            <span class="text-slate-400 font-semibold mr-1">Peak Windows:</span>
+            <span class="bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-lg font-bold">Morning 07:00–11:00 AM</span>
+            <span class="bg-purple-50 text-purple-700 border border-purple-200 px-2 py-0.5 rounded-lg font-bold">Evening 05:00–09:00 PM</span>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Trip Segment</label>
-            <select id="exportTripSegment" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
+            <label for="exportTripSegment" class="block font-semibold text-slate-600 mb-1">Trip Segment</label>
+            <select id="exportTripSegment" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
               <option value="ALL">All Segments (Master Report)</option>
               <option value="One Way">One Way Trips Only</option>
               <option value="Round Trip">Round Trips Only</option>
-              <option value="Airport Transfer - Pickup">Airport ➔ City Transfers</option>
-              <option value="Airport Transfer - Drop">City ➔ Airport Transfers</option>
+              <option value="Airport Transfer">All Airport Transfers</option>
+              <option value="Airport Transfer - Pickup">Airport → City Transfers</option>
+              <option value="Airport Transfer - Drop">City → Airport Transfers</option>
               <option value="Local Rental">Local City Rentals</option>
             </select>
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Date Range</label>
-            <select id="exportDateRange" onchange="toggleCustomDateInputs(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
+            <label for="exportDateRange" class="block font-semibold text-slate-600 mb-1">Date Range</label>
+            <select id="exportDateRange" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
               <option value="ALL">Lifetime (All Dates)</option>
               <option value="TODAY">Today Only</option>
               <option value="LAST_7_DAYS">Last 7 Days</option>
@@ -130,74 +183,92 @@
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Peak Time Window</label>
-            <select id="exportPeakWindow" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
-              <option value="ALL">All Times (Regular & Peak)</option>
-              <option value="PEAK_ONLY">Peak Hours Only (07-11 AM & 05-09 PM)</option>
+            <label for="exportPeakWindow" class="block font-semibold text-slate-600 mb-1">Peak Time Window</label>
+            <select id="exportPeakWindow" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
+              <option value="ALL">All Times (Regular &amp; Peak)</option>
+              <option value="PEAK_ONLY">Peak Hours Only (07–11 AM &amp; 05–09 PM)</option>
               <option value="NON_PEAK">Off-Peak Hours Only</option>
             </select>
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Booking Status</label>
-            <select id="exportStatus" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
+            <label for="exportStatus" class="block font-semibold text-slate-600 mb-1">Booking Status</label>
+            <select id="exportStatus" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100">
               <option value="ALL">All Statuses</option>
               <option value="Confirmation Pending">Pending Pool</option>
               <option value="Confirmed">Confirmed / Active</option>
+              <option value="Trip Started">Trip Started</option>
               <option value="Trip Completed">Completed Trips</option>
               <option value="Cancelled">Cancelled Only</option>
             </select>
           </div>
         </div>
 
-        <div id="customDateRow" class="hidden grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <div id="customDateRow" class="hidden grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3 rounded-2xl border border-slate-200">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">From Date</label>
-            <input id="customStartDate" type="date" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs" />
+            <label for="customStartDate" class="block font-semibold text-slate-600 mb-1">From Date</label>
+            <input id="customStartDate" type="date" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">To Date</label>
-            <input id="customEndDate" type="date" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs" />
+            <label for="customEndDate" class="block font-semibold text-slate-600 mb-1">To Date</label>
+            <input id="customEndDate" type="date" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-2 pt-2">
-          <button onclick="downloadSegmentedCsv()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95">
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button type="button" id="downloadFilteredCsvBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 py-2.5 rounded-xl text-xs flex items-center gap-1.5 shadow-sm transition active:scale-95">
             <i class="fa-solid fa-download"></i> Download Filtered CSV
           </button>
-          <button onclick="downloadSpecificSegment('One Way')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200">One-Way CSV</button>
-          <button onclick="downloadSpecificSegment('Round Trip')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200">Round-Trip CSV</button>
-          <button onclick="downloadSpecificSegment('Local Rental')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200">Local Rental CSV</button>
+          <button type="button" data-quick-segment="One Way" class="quick-csv-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200 transition">One-Way CSV</button>
+          <button type="button" data-quick-segment="Round Trip" class="quick-csv-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200 transition">Round-Trip CSV</button>
+          <button type="button" data-quick-segment="Local Rental" class="quick-csv-btn bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-2 rounded-xl text-xs border border-slate-200 transition">Local Rental CSV</button>
+          <button type="button" id="resetExportFiltersBtn" class="ml-auto text-slate-500 hover:text-slate-800 font-semibold px-3 py-2 rounded-xl text-xs transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Filters
+          </button>
         </div>
-      </div>
+      </section>
 
       <!-- DISPATCH & LIVE BOOKINGS TABLE -->
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-2">
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-bold text-slate-800">Operational Dispatch & Booking Editor</h3>
-            <p class="text-[11px] text-slate-500">Edit parameters, inspect driving routes, review partner KYC and waive penalties</p>
+            <h3 class="text-sm font-bold text-slate-800">Operational Dispatch &amp; Booking Editor</h3>
+            <p class="text-[11px] text-slate-500">Edit parameters, inspect driving routes, review partner KYC and manage cancellations</p>
           </div>
-          <div class="flex items-center gap-2">
-            <input id="tableSearchInput" oninput="filterTableLocally(this.value)" type="text" placeholder="Search ID, passenger, driver, city..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500 font-medium" />
-            <button onclick="fetchLiveBookings()" class="text-blue-600 hover:text-blue-700 p-2 text-xs font-bold">
-              <i class="fa-solid fa-rotate-right"></i>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 sm:flex-none sm:w-64">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="tableSearchInput" type="text" placeholder="Search ID, passenger, driver, city..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 font-medium" />
+            </div>
+            <button type="button" id="refreshBookingsBtn" class="text-blue-600 hover:text-blue-700 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-blue-100">
+              <i class="fa-solid fa-rotate-right"></i> Refresh
             </button>
           </div>
+        </div>
+
+        <!-- QUICK STATUS FILTER PILLS -->
+        <div class="px-4 py-2.5 bg-slate-50/70 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-bold">
+          <button type="button" data-status-pill="ALL" class="status-pill px-3 py-1 rounded-full bg-slate-900 text-white transition whitespace-nowrap">All</button>
+          <button type="button" data-status-pill="Confirmation Pending" class="status-pill px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition whitespace-nowrap">Pending</button>
+          <button type="button" data-status-pill="Confirmed" class="status-pill px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition whitespace-nowrap">Confirmed</button>
+          <button type="button" data-status-pill="Trip Started" class="status-pill px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition whitespace-nowrap">In Progress</button>
+          <button type="button" data-status-pill="Trip Completed" class="status-pill px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition whitespace-nowrap">Completed</button>
+          <button type="button" data-status-pill="Cancelled" class="status-pill px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition whitespace-nowrap">Cancelled</button>
+          <span id="tableResultCount" class="ml-auto text-slate-400 font-semibold whitespace-nowrap pl-2">0 rows</span>
         </div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
               <tr class="bg-slate-50 text-slate-400 font-bold border-b border-slate-200 text-[10px] uppercase tracking-wider">
-                <th class="p-3.5">Booking / Date</th>
-                <th class="p-3.5">Passenger</th>
-                <th class="p-3.5">Route & Map</th>
-                <th class="p-3.5">Distance & Vehicle</th>
-                <th class="p-3.5">Total & Split</th>
-                <th class="p-3.5">Assigned Partner / KYC</th>
-                <th class="p-3.5">Status & Penalty</th>
-                <th class="p-3.5 text-right">Actions</th>
+                <th class="p-3.5 whitespace-nowrap">Booking / Date</th>
+                <th class="p-3.5 whitespace-nowrap">Passenger</th>
+                <th class="p-3.5 whitespace-nowrap">Route &amp; Map</th>
+                <th class="p-3.5 whitespace-nowrap">Distance &amp; Vehicle</th>
+                <th class="p-3.5 whitespace-nowrap">Total &amp; Split</th>
+                <th class="p-3.5 whitespace-nowrap">Assigned Partner / KYC</th>
+                <th class="p-3.5 whitespace-nowrap">Status &amp; Penalty</th>
+                <th class="p-3.5 text-right whitespace-nowrap">Actions</th>
               </tr>
             </thead>
             <tbody id="bookingsTableBody" class="divide-y divide-slate-100 font-medium">
@@ -210,162 +281,177 @@
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       <!-- SUPER ADMIN CONFIG: STAFF & PRICING -->
-      <div id="superAdminSettingsSection" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6">
-        
+      <section id="superAdminSettingsSection" class="hidden grid-cols-1 lg:grid-cols-2 gap-5">
+
         <!-- STAFF OPERATOR MANAGEMENT -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
-          <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex justify-between items-center gap-2 pb-3 border-b border-slate-100">
             <div>
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                 <i class="fa-solid fa-user-gear text-blue-600"></i> Staff Admin Management
               </h3>
-              <p class="text-[10px] text-slate-500">Add, activate, inactivate or delete operators</p>
+              <p class="text-[11px] text-slate-500">Add, toggle active status, or delete operators</p>
             </div>
-            <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-md">Super Admin Only</span>
+            <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">Super Admin</span>
           </div>
 
-          <div class="space-y-2.5 text-xs">
+          <div class="space-y-3 text-xs">
             <div>
-              <label class="block font-semibold text-slate-600 mb-1">Staff Google Email Address</label>
-              <input id="staffEmailInput" type="email" placeholder="operator@gmail.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+              <label for="staffEmailInput" class="block font-semibold text-slate-600 mb-1">Staff Google Email Address</label>
+              <input id="staffEmailInput" type="email" placeholder="operator@gmail.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
             </div>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label class="block font-semibold text-slate-600 mb-1">Operational Role</label>
-                <select id="staffRoleSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
-                  <option value="staff">Staff Admin (Dispatch & View-Only)</option>
-                  <option value="superadmin">Super Admin (Full Financial & Pricing)</option>
+                <label for="staffRoleSelect" class="block font-semibold text-slate-600 mb-1">Operational Role</label>
+                <select id="staffRoleSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
+                  <option value="staff">Staff Admin (Dispatch)</option>
+                  <option value="superadmin">Super Admin (Full Access)</option>
                 </select>
               </div>
               <div>
-                <label class="block font-semibold text-slate-600 mb-1">Initial Status</label>
-                <select id="staffStatusSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                <label for="staffStatusSelect" class="block font-semibold text-slate-600 mb-1">Initial Status</label>
+                <select id="staffStatusSelect" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500">
                   <option value="active">Active (Access Allowed)</option>
-                  <option value="inactive">Inactive (Access Suspended)</option>
+                  <option value="inactive">Inactive (Suspended)</option>
                 </select>
               </div>
             </div>
-            <button onclick="addStaffMember()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition">
-              Grant Role Access
+            <button type="button" id="addStaffBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-[0.99]">
+              <i class="fa-solid fa-user-plus mr-1"></i> Grant Role Access
             </button>
           </div>
 
-          <div class="pt-2">
-            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">Active & Registered Staff</p>
-            <div id="staffListContainer" class="space-y-2 text-xs max-h-56 overflow-y-auto"></div>
+          <div class="pt-1">
+            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">Active &amp; Registered Staff</p>
+            <div id="staffListContainer" class="space-y-2 text-xs max-h-60 overflow-y-auto pr-1"></div>
           </div>
         </div>
 
         <!-- DYNAMIC PRICING & SEPARATE CSV UPLOADS -->
-        <div class="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-4">
-          <div class="flex justify-between items-center pb-2 border-b border-slate-100">
+        <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex justify-between items-center gap-2 pb-3 border-b border-slate-100">
             <div>
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <i class="fa-solid fa-route text-emerald-600"></i> Route & Local Pricing CSV Upload
+                <i class="fa-solid fa-route text-emerald-600"></i> Route &amp; Local Pricing CSV Upload
               </h3>
-              <p class="text-[10px] text-slate-500">Outstation aur Local Rentals ke liye alag-alag CSV upload karein</p>
+              <p class="text-[11px] text-slate-500">Preserves full fare rules including KM, hours &amp; extra charges</p>
             </div>
-            <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-md">Super Admin Only</span>
+            <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">Super Admin</span>
           </div>
 
           <!-- 1. OUTSTATION CSV UPLOAD -->
-          <div class="bg-emerald-50/70 border border-emerald-200 p-3 rounded-2xl space-y-2 text-xs">
-            <div class="flex justify-between items-center">
+          <div class="bg-emerald-50/70 border border-emerald-200 p-3.5 rounded-2xl space-y-2 text-xs">
+            <div class="flex justify-between items-center gap-2">
               <span class="font-bold text-emerald-900 flex items-center gap-1.5">
                 <i class="fa-solid fa-file-arrow-up text-emerald-600"></i> Outstation Routes CSV
               </span>
-              <button onclick="downloadSampleOutstationCsv()" class="text-[10px] bg-white border border-emerald-300 text-emerald-700 font-bold px-2 py-1 rounded-lg hover:bg-emerald-100 transition">
-                <i class="fa-solid fa-file-arrow-down"></i> Outstation Sample
+              <button type="button" id="sampleOutstationBtn" class="text-[10px] bg-white border border-emerald-300 text-emerald-700 font-bold px-2.5 py-1 rounded-lg hover:bg-emerald-100 transition whitespace-nowrap">
+                <i class="fa-solid fa-file-arrow-down mr-1"></i> Sample CSV
               </button>
             </div>
-            <p class="text-[10px] text-emerald-800">Format: <code>FARE ID, FARE NAME, CAB TYPE, SOURCE CITY, DESTINATION CITY, BASE FARE, INCLUDED KM, EXTRA KM CHARGE</code></p>
-            <div class="flex items-center gap-2">
-              <input id="outstationCsvInput" type="file" accept=".csv" class="w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-xl file:border-0 file:bg-emerald-600 file:text-white cursor-pointer" />
-              <button onclick="uploadOutstationCsv()" id="uploadOutstationBtn" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-xl text-xs whitespace-nowrap shadow-sm">
+            <p class="text-[10px] text-emerald-800 leading-relaxed">
+              <code>FARE ID, FARE NAME, CAB TYPE, SOURCE CITY, DESTINATION CITY, BASE FARE, INCLUDED KM, EXTRA KM CHARGE</code>
+            </p>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input id="outstationCsvInput" type="file" accept=".csv" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-emerald-600 file:text-white file:font-bold file:text-xs cursor-pointer" />
+              <button type="button" id="uploadOutstationBtn" class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap shadow-sm transition">
                 Upload Outstation
               </button>
             </div>
+            <p id="outstationUploadStatus" class="hidden text-[10px] font-semibold text-emerald-800"></p>
           </div>
 
           <!-- 2. LOCAL RENTALS CSV UPLOAD -->
-          <div class="bg-blue-50/70 border border-blue-200 p-3 rounded-2xl space-y-2 text-xs">
-            <div class="flex justify-between items-center">
+          <div class="bg-blue-50/70 border border-blue-200 p-3.5 rounded-2xl space-y-2 text-xs">
+            <div class="flex justify-between items-center gap-2">
               <span class="font-bold text-blue-900 flex items-center gap-1.5">
                 <i class="fa-solid fa-file-arrow-up text-blue-600"></i> Local City Rentals CSV
               </span>
-              <button onclick="downloadSampleLocalCsv()" class="text-[10px] bg-white border border-blue-300 text-blue-700 font-bold px-2 py-1 rounded-lg hover:bg-blue-100 transition">
-                <i class="fa-solid fa-file-arrow-down"></i> Local Sample
+              <button type="button" id="sampleLocalBtn" class="text-[10px] bg-white border border-blue-300 text-blue-700 font-bold px-2.5 py-1 rounded-lg hover:bg-blue-100 transition whitespace-nowrap">
+                <i class="fa-solid fa-file-arrow-down mr-1"></i> Sample CSV
               </button>
             </div>
-            <p class="text-[10px] text-blue-800">Format: <code>FARE ID, FARE NAME, CAB TYPE, CITY, BASE FARE, INCLUDED KM, INCLUDED HOURS, EXTRA KM CHARGE, EXTRA HOURS CHARGE</code></p>
-            <div class="flex items-center gap-2">
-              <input id="localCsvInput" type="file" accept=".csv" class="w-full text-xs text-slate-600 file:mr-2 file:py-1 file:px-2.5 file:rounded-xl file:border-0 file:bg-blue-600 file:text-white cursor-pointer" />
-              <button onclick="uploadLocalCsv()" id="uploadLocalBtn" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1.5 rounded-xl text-xs whitespace-nowrap shadow-sm">
+            <p class="text-[10px] text-blue-800 leading-relaxed">
+              <code>FARE ID, FARE NAME, CAB TYPE, CITY, BASE FARE, INCLUDED KM, INCLUDED HOURS, EXTRA KM CHARGE, EXTRA HOURS CHARGE</code>
+            </p>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input id="localCsvInput" type="file" accept=".csv" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-blue-600 file:text-white file:font-bold file:text-xs cursor-pointer" />
+              <button type="button" id="uploadLocalBtn" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap shadow-sm transition">
                 Upload Local
               </button>
             </div>
+            <p id="localUploadStatus" class="hidden text-[10px] font-semibold text-blue-800"></p>
           </div>
         </div>
-      </div>
+      </section>
     </div>
 
     <!-- VIEW 2: REGISTERED PARTNERS & KYC AUDIT HUB -->
-    <div id="viewPartners" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
+    <section id="viewPartners" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div>
-          <h3 class="text-sm font-bold text-slate-800">Partner & Vendor Directory (KYC & Suspension Hub)</h3>
-          <p class="text-xs text-slate-500">Live Camera Selfie, PAN, Aadhaar status, DL & Account Block/Unblock toggle</p>
+          <h3 class="text-sm font-bold text-slate-800">Partner &amp; Vendor Directory (KYC &amp; Suspension Hub)</h3>
+          <p class="text-xs text-slate-500">Live Camera Selfie, PAN, Aadhaar status, DL &amp; Account Block/Unblock toggle</p>
         </div>
-        <div class="flex items-center gap-2">
-          <select id="partnerKycFilterSelect" onchange="fetchRegisteredPartners()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:flex-none sm:w-52">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="partnerSearchInput" type="text" placeholder="Search agency, city, phone..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
+          </div>
+          <select id="partnerKycFilterSelect" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-blue-500">
             <option value="ALL">All Partner Accounts</option>
             <option value="PENDING">Pending Approval Only</option>
             <option value="VERIFIED">Verified / Approved Only</option>
             <option value="BLOCKED">Suspended / Blocked Only</option>
           </select>
-          <button onclick="fetchRegisteredPartners()" class="text-blue-600 font-bold text-xs p-1.5 hover:bg-blue-50 rounded-lg">
-            <i class="fa-solid fa-rotate-right"></i> Refresh
+          <button type="button" id="refreshPartnersBtn" class="text-blue-600 font-bold text-xs px-2.5 py-1.5 hover:bg-blue-50 rounded-xl border border-blue-100 transition">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Refresh
           </button>
         </div>
       </div>
-      <div id="partnersGridContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-        <div class="text-center py-10 text-slate-400 col-span-3">Loading partner records...</div>
+      <div id="partnersGridContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+        <div class="text-center py-10 text-slate-400 col-span-full">Loading partner records...</div>
       </div>
-    </div>
+    </section>
 
     <!-- VIEW 3: DRIVERS & CABS CENTRAL DIRECTORY -->
-    <div id="viewFleet" class="hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
-      <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+    <section id="viewFleet" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100">
         <div>
-          <h3 class="text-sm font-bold text-slate-800">Commercial Cabs & Drivers Directory</h3>
-          <p class="text-xs text-slate-500">All registered taxis and active duty drivers across the network</p>
+          <h3 class="text-sm font-bold text-slate-800">Commercial Cabs &amp; Drivers Directory</h3>
+          <p class="text-xs text-slate-500">Unique registered taxis and active duty drivers across bookings</p>
         </div>
-        <button onclick="fetchFleetDirectory()" class="text-blue-600 font-bold text-xs"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+        <div class="flex items-center gap-2">
+          <input id="fleetSearchInput" type="text" placeholder="Search cab number, driver..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
+          <button type="button" id="refreshFleetBtn" class="text-blue-600 font-bold text-xs px-2.5 py-1.5 hover:bg-blue-50 rounded-xl border border-blue-100 transition whitespace-nowrap">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Refresh
+          </button>
+        </div>
       </div>
-      <div id="fleetGridContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
-        <div class="text-center py-10 text-slate-400 col-span-3">Aggregating assigned vehicle records...</div>
+      <div id="fleetGridContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+        <div class="text-center py-10 text-slate-400 col-span-full">Aggregating assigned vehicle records...</div>
       </div>
-    </div>
+    </section>
 
     <!-- VIEW 4: BROADCAST & OFFERS -->
-    <div id="viewBroadcast" class="hidden space-y-6">
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <div class="flex justify-between items-center pb-3 border-b border-slate-100">
+    <div id="viewBroadcast" class="hidden space-y-5">
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex justify-between items-center gap-2 pb-3 border-b border-slate-100">
           <div>
             <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
-              <i class="fa-solid fa-bullhorn text-amber-500"></i> Broadcast Announcements, Alerts & Offers
+              <i class="fa-solid fa-bullhorn text-amber-500"></i> Broadcast Announcements, Alerts &amp; Offers
             </h3>
             <p class="text-xs text-slate-500">Customer aur Vendor screens par instant banners aur promo codes push karein</p>
           </div>
-          <span class="text-[10px] bg-blue-100 text-blue-800 font-bold px-2.5 py-0.5 rounded-full">Real-time Push</span>
+          <span class="text-[10px] bg-blue-100 text-blue-800 font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">Real-time Push</span>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Target Audience *</label>
+            <label for="broadcastTarget" class="block font-semibold text-slate-600 mb-1">Target Audience *</label>
             <select id="broadcastTarget" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
               <option value="ALL">All Users (Customers + Vendors)</option>
               <option value="CUSTOMERS">Customers Only (Booking Portal)</option>
@@ -374,7 +460,7 @@
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Notification / Banner Type *</label>
+            <label for="broadcastType" class="block font-semibold text-slate-600 mb-1">Notification / Banner Type *</label>
             <select id="broadcastType" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
               <option value="OFFER">Special Discount / Promo Code</option>
               <option value="SURGE">Surge / High Demand Bonus</option>
@@ -384,163 +470,176 @@
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Promo Coupon Code (Optional)</label>
-            <input id="broadcastCoupon" type="text" placeholder="e.g. DIWALI100" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs uppercase font-mono font-bold" />
+            <label for="broadcastCoupon" class="block font-semibold text-slate-600 mb-1">Promo Coupon Code (Optional)</label>
+            <input id="broadcastCoupon" type="text" placeholder="e.g. DIWALI100" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs uppercase font-mono font-bold focus:outline-none focus:border-blue-500" />
           </div>
         </div>
 
         <div class="space-y-3 text-xs">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Broadcast Title *</label>
-            <input id="broadcastTitle" type="text" placeholder="e.g. Flat ₹100 Discount on Indore Route!" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+            <label for="broadcastTitle" class="block font-semibold text-slate-600 mb-1">Broadcast Title *</label>
+            <input id="broadcastTitle" type="text" placeholder="e.g. Flat ₹100 Discount on Indore Route!" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Detailed Message / Description *</label>
-            <textarea id="broadcastMessage" rows="2" placeholder="Announcement details..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs"></textarea>
+            <label for="broadcastMessage" class="block font-semibold text-slate-600 mb-1">Detailed Message / Description *</label>
+            <textarea id="broadcastMessage" rows="2" placeholder="Announcement details..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500"></textarea>
           </div>
-          <button onclick="publishBroadcastAnnouncement()" id="publishBroadcastBtn" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-6 rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition">
+          <button type="button" id="publishBroadcastBtn" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-6 rounded-xl text-xs shadow-sm flex items-center gap-1.5 transition active:scale-95">
             <i class="fa-solid fa-paper-plane"></i> Publish Live Announcement
           </button>
         </div>
-      </div>
+      </section>
 
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 space-y-3">
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3">
         <div class="flex justify-between items-center pb-2 border-b border-slate-100">
           <h4 class="text-xs font-bold text-slate-800 uppercase tracking-wider">Active Published Announcements</h4>
-          <button onclick="loadActiveBroadcasts()" class="text-blue-600 font-bold text-xs"><i class="fa-solid fa-rotate-right"></i> Refresh</button>
+          <button type="button" id="refreshBroadcastsBtn" class="text-blue-600 font-bold text-xs hover:bg-blue-50 px-2 py-1 rounded-lg transition">
+            <i class="fa-solid fa-rotate-right mr-1"></i> Refresh
+          </button>
         </div>
-        <div id="activeBroadcastsContainer" class="space-y-2 text-xs">
+        <div id="activeBroadcastsContainer" class="space-y-2.5 text-xs">
           <p class="text-slate-400 text-center py-4">Loading active broadcasts...</p>
         </div>
-      </div>
+      </section>
     </div>
 
   </main>
 
   <!-- MODAL: EDIT BOOKING & REASSIGN VENDOR -->
-  <div id="editBookingModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+  <div id="editBookingModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
     <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
       <div class="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
         <div>
-          <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-pen-to-square text-blue-600"></i> Edit Booking & Reassign Vendor
+          <h3 id="editModalTitle" class="font-bold text-sm text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-blue-600"></i> Edit Booking &amp; Reassign Vendor
           </h3>
           <p class="text-[10px] text-slate-500 font-mono" id="editModalBookingId">MTZ-XXXX</p>
         </div>
-        <button onclick="closeModal('editBookingModal')" class="text-slate-400 hover:text-slate-600 text-lg p-1">
+        <button type="button" data-close-modal="editBookingModal" class="text-slate-400 hover:text-slate-700 w-8 h-8 rounded-lg hover:bg-slate-200/70 flex items-center justify-center transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-3.5 text-xs">
+      <form id="editBookingForm" class="p-5 overflow-y-auto space-y-3.5 text-xs">
         <input type="hidden" id="editModalDocId" />
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Pickup Location</label>
-            <input id="editPickupLocation" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium" />
+            <label for="editPickupLocation" class="block font-semibold text-slate-600 mb-1">Pickup Location</label>
+            <input id="editPickupLocation" type="text" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Drop Location</label>
-            <input id="editDropLocation" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium" />
+            <label for="editDropLocation" class="block font-semibold text-slate-600 mb-1">Drop Location</label>
+            <input id="editDropLocation" type="text" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:border-blue-500" />
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Pickup Date</label>
-            <input id="editDate" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+            <label for="editDate" class="block font-semibold text-slate-600 mb-1">Pickup Date</label>
+            <input id="editDate" type="date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Pickup Time</label>
-            <input id="editTime" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+            <label for="editTime" class="block font-semibold text-slate-600 mb-1">Pickup Time</label>
+            <input id="editTime" type="text" placeholder="08:30 AM" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="editStatus" class="block font-semibold text-slate-600 mb-1">Status</label>
+            <select id="editStatus" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:border-blue-500">
+              <option value="Confirmation Pending">Confirmation Pending</option>
+              <option value="Confirmed">Confirmed</option>
+              <option value="Trip Started">Trip Started</option>
+              <option value="Trip Completed">Trip Completed</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
           </div>
         </div>
 
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Included KM</label>
-            <input id="editIncludedKm" type="number" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+            <label for="editIncludedKm" class="block font-semibold text-slate-600 mb-1">Included KM</label>
+            <input id="editIncludedKm" type="number" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Extra KM Rate (₹)</label>
-            <input id="editExtraKmRate" type="number" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+            <label for="editExtraKmRate" class="block font-semibold text-slate-600 mb-1">Extra KM (₹)</label>
+            <input id="editExtraKmRate" type="number" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Total Fare (₹)</label>
-            <input id="editTotalFare" type="number" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-black text-slate-900" />
+            <label for="editTotalFare" class="block font-semibold text-slate-600 mb-1">Total Fare (₹)</label>
+            <input id="editTotalFare" type="number" min="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-black text-slate-900 focus:outline-none focus:border-blue-500" />
           </div>
         </div>
 
         <!-- REASSIGN VENDOR DROPDOWN -->
         <div class="bg-blue-50/70 p-3 rounded-2xl border border-blue-200 space-y-1.5">
-          <label class="block font-bold text-blue-900">Reassign to Another Verified Vendor</label>
-          <select id="editVendorDropdown" class="w-full bg-white border border-blue-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none">
-            <option value="">-- Keep Current / Open Pool --</option>
+          <label for="editVendorDropdown" class="block font-bold text-blue-900">Assign / Reassign Verified Vendor</label>
+          <select id="editVendorDropdown" class="w-full bg-white border border-blue-300 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-blue-500">
+            <option value="">-- Open Pool (Unassigned) --</option>
           </select>
-          <p class="text-[10px] text-blue-700">Kisi doosre partner ko yeh ride assign karne ke liye select karein.</p>
+          <p class="text-[10px] text-blue-700">Kisi doosre partner ko yeh ride assign karne ke liye select karein. Completed/Cancelled status preserve rahega unless manually changed.</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Passenger Name</label>
-            <input id="editCustName" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs" />
+            <label for="editCustName" class="block font-semibold text-slate-600 mb-1">Passenger Name</label>
+            <input id="editCustName" type="text" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Passenger Mobile</label>
-            <input id="editCustPhone" type="tel" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Driver Name</label>
-            <input id="editDriverName" type="text" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Driver Phone</label>
-            <input id="editDriverPhone" type="tel" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs" />
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Cab Number</label>
-            <input id="editCabNumber" type="text" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-1.5 text-xs uppercase font-mono font-bold" />
+            <label for="editCustPhone" class="block font-semibold text-slate-600 mb-1">Passenger Mobile</label>
+            <input id="editCustPhone" type="tel" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
           </div>
         </div>
 
-        <div class="pt-2">
-          <button type="button" onclick="saveEditedBooking()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl text-xs shadow-md transition">
-            Save & Reassign Booking Parameters
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          <div>
+            <label for="editDriverName" class="block font-semibold text-slate-600 mb-1">Driver Name</label>
+            <input id="editDriverName" type="text" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="editDriverPhone" class="block font-semibold text-slate-600 mb-1">Driver Phone</label>
+            <input id="editDriverPhone" type="tel" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label for="editCabNumber" class="block font-semibold text-slate-600 mb-1">Cab Number</label>
+            <input id="editCabNumber" type="text" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs uppercase font-mono font-bold focus:outline-none focus:border-blue-500" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="button" data-close-modal="editBookingModal" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">Cancel</button>
+          <button type="submit" class="flex-[2] bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-md transition">
+            Save Booking Changes
           </button>
         </div>
-      </div>
+      </form>
     </div>
   </div>
 
   <!-- MODAL: CANCELLATION CONTROL -->
-  <div id="cancelBookingModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+  <div id="cancelBookingModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 text-xs">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
         <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
           <i class="fa-solid fa-triangle-exclamation text-rose-600"></i> Cancel Ride Order
         </h3>
-        <button onclick="closeModal('cancelBookingModal')" class="text-slate-400 hover:text-slate-600 text-lg">
+        <button type="button" data-close-modal="cancelBookingModal" class="text-slate-400 hover:text-slate-700 w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <input type="hidden" id="cancelModalDocId" />
-      <p class="text-slate-600">Aap is booking ko bina penalty ke cancel karna chahte hain ya late fee penalty charge karna chahte hain?</p>
+      <p class="text-slate-600 leading-relaxed">Aap is booking ko bina penalty ke cancel karna chahte hain ya late fee penalty charge karna chahte hain?</p>
 
-      <div class="space-y-2">
-        <label class="block font-semibold text-slate-700">Custom Penalty Amount (₹)</label>
-        <input id="cancelPenaltyInput" type="number" value="300" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+      <div class="space-y-1.5">
+        <label for="cancelPenaltyInput" class="block font-semibold text-slate-700">Custom Penalty Amount (₹)</label>
+        <input id="cancelPenaltyInput" type="number" min="0" value="300" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold focus:outline-none focus:border-rose-500" />
       </div>
 
-      <div class="grid grid-cols-2 gap-2 pt-2">
-        <button onclick="executeCancelBooking(true)" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm">
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button type="button" id="cancelWithPenaltyBtn" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition">
           Cancel with Penalty
         </button>
-        <button onclick="executeCancelBooking(false)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs border border-slate-200">
+        <button type="button" id="cancelWaivedBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs border border-slate-200 transition">
           Cancel (₹0 Waived)
         </button>
       </div>
@@ -548,13 +647,13 @@
   </div>
 
   <!-- MODAL: VENDOR BLOCK -->
-  <div id="vendorBlockModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+  <div id="vendorBlockModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl space-y-4 text-xs">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
         <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-          <i class="fa-solid fa-ban text-rose-600"></i> Suspend / Block Partner Account
+          <i class="fa-solid fa-ban text-rose-600"></i> Suspend / Block Partner
         </h3>
-        <button onclick="closeModal('vendorBlockModal')" class="text-slate-400 hover:text-slate-600 text-lg">
+        <button type="button" data-close-modal="vendorBlockModal" class="text-slate-400 hover:text-slate-700 w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -566,29 +665,30 @@
       </div>
 
       <div>
-        <label class="block font-semibold text-slate-700 mb-1">Reason for Suspension *</label>
-        <textarea id="blockReasonInput" rows="2.5" placeholder="Reason..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500"></textarea>
+        <label for="blockReasonInput" class="block font-semibold text-slate-700 mb-1">Reason for Suspension *</label>
+        <textarea id="blockReasonInput" rows="3" placeholder="e.g. Expired commercial permit or repeated no-shows..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-rose-500"></textarea>
       </div>
 
-      <div class="pt-1">
-        <button onclick="confirmBlockVendor()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm">
-          Confirm & Block Partner Immediately
+      <div class="flex gap-2">
+        <button type="button" data-close-modal="vendorBlockModal" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition">Cancel</button>
+        <button type="button" id="confirmBlockVendorBtn" class="flex-[2] bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition">
+          Confirm &amp; Block Partner
         </button>
       </div>
     </div>
   </div>
 
   <!-- MODAL: PARTNER KYC AUDIT -->
-  <div id="partnerDetailsModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-4">
+  <div id="partnerDetailsModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-[2px] z-50 hidden items-center justify-center p-4" role="dialog" aria-modal="true">
     <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4 text-xs max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-2.5">
         <div>
           <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
-            <i class="fa-solid fa-shield-halved text-blue-600"></i> Partner Profile & Details
+            <i class="fa-solid fa-shield-halved text-blue-600"></i> Partner Profile &amp; KYC Audit
           </h3>
-          <p class="text-[10px] text-slate-500" id="kycModalVendorUid">Vendor UID: -</p>
+          <p class="text-[10px] text-slate-500 font-mono" id="kycModalVendorUid">Vendor UID: -</p>
         </div>
-        <button onclick="closeModal('partnerDetailsModal')" class="text-slate-400 hover:text-slate-600 text-lg">
+        <button type="button" data-close-modal="partnerDetailsModal" class="text-slate-400 hover:text-slate-700 w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -599,657 +699,1831 @@
     </div>
   </div>
 
+  <!-- MODAL: REUSABLE CONFIRMATION DIALOG -->
+  <div id="confirmDialogModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-[2px] z-[55] hidden items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="bg-white w-full max-w-xs rounded-3xl p-5 shadow-2xl space-y-4 text-xs">
+      <div class="space-y-1">
+        <h3 id="confirmDialogTitle" class="font-bold text-slate-900 text-sm">Confirm Action</h3>
+        <p id="confirmDialogMessage" class="text-slate-600 leading-relaxed">Are you sure?</p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" data-close-modal="confirmDialogModal" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl transition">Cancel</button>
+        <button type="button" id="confirmDialogAcceptBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <!-- AUTH / 1-CLICK GOOGLE LOGIN OVERLAY -->
-  <div id="adminAuthModal" class="fixed inset-0 bg-slate-950/90 z-50 flex items-center justify-center p-4">
+  <div id="adminAuthModal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4 text-center">
-      <div class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-xl mx-auto mb-2 shadow-md">
+      <div class="w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-600 text-white rounded-2xl flex items-center justify-center text-xl mx-auto shadow-md">
         <i class="fa-solid fa-user-shield"></i>
       </div>
-      <h3 class="text-base font-bold text-slate-900">Tripvyom Operations Console</h3>
-      <p class="text-xs text-slate-500">Super Admin & Authorized Staff Operators</p>
+      <div>
+        <h3 class="text-base font-extrabold text-slate-900">Tripvyom Operations Console</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Super Admin &amp; Authorized Staff Operators</p>
+      </div>
 
-      <div class="pt-2">
-        <button onclick="loginAdminWithGoogle()" class="w-full bg-white hover:bg-slate-50 text-slate-700 font-bold py-3 px-4 rounded-xl border border-slate-300 flex items-center justify-center gap-2 shadow-sm transition active:scale-95 text-xs">
-          <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
+      <div class="space-y-2.5 pt-1">
+        <button type="button" id="googleLoginBtn" class="w-full bg-white hover:bg-slate-50 text-slate-700 font-bold py-3 px-4 rounded-xl border border-slate-300 flex items-center justify-center gap-2 shadow-sm transition active:scale-95 text-xs">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"/></svg>
           Continue with Google
         </button>
+
+        <div class="relative flex py-1 items-center">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="flex-shrink mx-3 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">or</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <button type="button" id="enterDemoModeBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 px-4 rounded-xl flex items-center justify-center gap-2 shadow-sm transition active:scale-95 text-xs">
+          <i class="fa-solid fa-flask text-amber-400"></i> Preview Demo Console
+        </button>
       </div>
-      <p class="text-[10px] text-slate-400">Authorized: mewada1995, & mewada95</p>
+
+      <p class="text-[10px] text-slate-400 leading-relaxed">
+        Authorized emails: <code>admin@tripvyom.in</code>, <code>mewada1995@gmail.com</code>, <code>mewada95@gmail.com</code>
+      </p>
     </div>
   </div>
 
   <!-- SCRIPT ENGINE -->
   <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyAaHO2PxI2e_C82sN7lX3SIsobUWcKGVsQ",
-      authDomain: "maketripzy.firebaseapp.com",
-      projectId: "maketripzy",
-      storageBucket: "maketripzy.firebasestorage.app",
-      messagingSenderId: "484778826837",
-      appId: "1:484778826837:web:b9652dbd1fee4c1ccd08dc",
-      measurementId: "G-ZBZZHGGTQX"
-    };
+    (function () {
+      'use strict';
 
-    if (!firebase.apps.length) {
-      firebase.initializeApp(firebaseConfig);
-    }
-    const db = firebase.firestore();
-    const auth = firebase.auth();
+      // ============================================================
+      // 1. FIREBASE CONFIG & STATE
+      // ============================================================
+      const firebaseConfig = {
+        apiKey: "AIzaSyAaHO2PxI2e_C82sN7lX3SIsobUWcKGVsQ",
+        authDomain: "maketripzy.firebaseapp.com",
+        projectId: "maketripzy",
+        storageBucket: "maketripzy.firebasestorage.app",
+        messagingSenderId: "484778826837",
+        appId: "1:484778826837:web:b9652dbd1fee4c1ccd08dc",
+        measurementId: "G-ZBZZHGGTQX"
+      };
 
-    let currentAdminUser = null;
-    let currentUserRole = null;
-    let allMasterBookings = [];
-    let allVendorsCache = [];
+      let db = null;
+      let auth = null;
+      const firebaseAvailable = typeof window.firebase !== 'undefined';
+      if (firebaseAvailable) {
+        try {
+          if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+          db = firebase.firestore();
+          auth = firebase.auth();
+        } catch (err) {
+          console.warn('Firebase init warning:', err);
+        }
+      }
 
-    const HARDCODED_SUPER_ADMINS = ["admin@tripvyom.in", "mewada1995@gmail.com"];
-    const HARDCODED_STAFF_ADMINS = ["mewada95@gmail.com"];
+      const HARDCODED_SUPER_ADMINS = ["admin@tripvyom.in", "mewada1995@gmail.com"];
+      const HARDCODED_STAFF_ADMINS = ["mewada95@gmail.com"];
 
-    function openModal(id) {
-      const el = document.getElementById(id);
-      if (el) { el.classList.remove('hidden'); el.style.display = 'flex'; }
-    }
+      let isDemoMode = false;
+      let currentAdminUser = null;
+      let currentUserRole = null;
+      let allMasterBookings = [];
+      let allVendorsCache = [];
+      let allBroadcastsCache = [];
+      let allStaffCache = [];
+      let activeStatusPill = 'ALL';
+      let currentSearchQuery = '';
+      let pendingConfirmCallback = null;
+      let bookingsUnsub = null;
+      let vendorsUnsub = null;
+      let staffUnsub = null;
 
-    function closeModal(id) {
-      const el = document.getElementById(id);
-      if (el) { el.classList.add('hidden'); el.style.display = 'none'; }
-    }
+      // ============================================================
+      // 2. SECURITY & FORMATTING HELPERS
+      // ============================================================
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return '';
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
-    function switchAdminTab(tab) {
-      const vBook = document.getElementById('viewBookings');
-      const vPart = document.getElementById('viewPartners');
-      const vFleet = document.getElementById('viewFleet');
-      const vBroad = document.getElementById('viewBroadcast');
-      const bBook = document.getElementById('tabBtnBookings');
-      const bPart = document.getElementById('tabBtnPartners');
-      const bFleet = document.getElementById('tabBtnFleet');
-      const bBroad = document.getElementById('tabBtnBroadcast');
+      function safeUrl(url) {
+        if (!url) return '';
+        const s = String(url).trim();
+        if (s.startsWith('https://') || s.startsWith('http://') || s.startsWith('data:image/')) return s;
+        return '';
+      }
 
-      vBook.classList.add('hidden'); vPart.classList.add('hidden'); vFleet.classList.add('hidden'); vBroad.classList.add('hidden');
-      bBook.className = "flex-1 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition";
-      bPart.className = "flex-1 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition";
-      bFleet.className = "flex-1 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition";
-      bBroad.className = "flex-1 py-2.5 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition";
+      function csvCell(value) {
+        const s = String(value === null || value === undefined ? '' : value);
+        const safe = /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+        return '"' + safe.replace(/"/g, '""') + '"';
+      }
 
-      if (tab === 'bookings') { vBook.classList.remove('hidden'); bBook.className = "flex-1 py-2.5 rounded-xl bg-blue-600 text-white flex items-center justify-center gap-1.5 shadow-sm transition"; }
-      else if (tab === 'partners') { vPart.classList.remove('hidden'); bPart.className = "flex-1 py-2.5 rounded-xl bg-blue-600 text-white flex items-center justify-center gap-1.5 shadow-sm transition"; fetchRegisteredPartners(); }
-      else if (tab === 'fleet') { vFleet.classList.remove('hidden'); bFleet.className = "flex-1 py-2.5 rounded-xl bg-blue-600 text-white flex items-center justify-center gap-1.5 shadow-sm transition"; fetchFleetDirectory(); }
-      else if (tab === 'broadcast') { vBroad.classList.remove('hidden'); bBroad.className = "flex-1 py-2.5 rounded-xl bg-blue-600 text-white flex items-center justify-center gap-1.5 shadow-sm transition"; loadActiveBroadcasts(); }
-    }
-
-    function loginAdminWithGoogle() {
-      const provider = new firebase.auth.GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      auth.signInWithPopup(provider).catch(err => alert("Login Error: " + err.message));
-    }
-
-    auth.onAuthStateChanged(async (user) => {
-      if (user) {
-        const userEmail = (user.email || '').toLowerCase();
-        let role = null;
-        let isActive = true;
-
-        if (HARDCODED_SUPER_ADMINS.includes(userEmail)) { role = "superadmin"; }
-        else if (HARDCODED_STAFF_ADMINS.includes(userEmail)) { role = "staff"; }
-        else {
-          try {
-            const roleDoc = await db.collection("staff_roles").doc(userEmail).get();
-            if (roleDoc.exists) {
-              const data = roleDoc.data();
-              role = data.role;
-              if (data.status === "inactive") isActive = false;
+      function parseCsvLine(line) {
+        const result = [];
+        let current = '';
+        let inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+              current += '"';
+              i++;
+            } else {
+              inQuotes = !inQuotes;
             }
-          } catch (e) { console.warn(e); }
+          } else if (ch === ',' && !inQuotes) {
+            result.push(current.trim());
+            current = '';
+          } else {
+            current += ch;
+          }
         }
+        result.push(current.trim());
+        return result;
+      }
 
-        if (!role || !isActive) {
-          alert("⛔ Unauthorized or Suspended Access.");
-          auth.signOut();
-          return;
+      function formatCurrency(num) {
+        const n = Number(num) || 0;
+        return '₹' + Math.round(n).toLocaleString('en-IN');
+      }
+
+      function toIsoDate(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseHour24(timeStr) {
+        if (!timeStr) return null;
+        const s = String(timeStr).trim().toUpperCase();
+        const m12 = s.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/);
+        if (m12) {
+          let h = parseInt(m12[1], 10);
+          const ampm = m12[3];
+          if (ampm === 'PM' && h < 12) h += 12;
+          if (ampm === 'AM' && h === 12) h = 0;
+          return h + parseInt(m12[2], 10) / 60;
         }
+        const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+        if (m24) {
+          return parseInt(m24[1], 10) + parseInt(m24[2], 10) / 60;
+        }
+        return null;
+      }
 
-        currentAdminUser = user;
+      function isPeakTime(timeStr) {
+        const h = parseHour24(timeStr);
+        if (h === null) return false;
+        // Morning: 07:00 - 11:00 AM, Evening: 05:00 - 09:00 PM
+        return (h >= 7 && h <= 11) || (h >= 17 && h <= 21);
+      }
+
+      function normalizeCabType(raw) {
+        const upper = String(raw || '').toUpperCase();
+        if (upper.includes('HATCH')) return 'Hatchback';
+        if (upper.includes('MUV') || upper.includes('ERTIGA')) return 'MUV';
+        if (upper.includes('SUV') || upper.includes('INNOVA')) return 'SUV';
+        return 'Sedan';
+      }
+
+      // ============================================================
+      // 3. UI FEEDBACK: TOASTS, MODALS & CONFIRM DIALOG
+      // ============================================================
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const styles = {
+          success: 'bg-emerald-600 text-white border-emerald-700',
+          error: 'bg-rose-600 text-white border-rose-700',
+          warning: 'bg-amber-500 text-white border-amber-600',
+          info: 'bg-slate-900 text-white border-slate-800'
+        };
+        const icons = {
+          success: 'fa-circle-check',
+          error: 'fa-circle-exclamation',
+          warning: 'fa-triangle-exclamation',
+          info: 'fa-circle-info'
+        };
+        const toast = document.createElement('div');
+        toast.className = `toast-enter pointer-events-auto flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl border shadow-xl text-xs font-semibold ${styles[type] || styles.info}`;
+        toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} mt-0.5 shrink-0"></i><span class="flex-1 leading-snug">${escapeHtml(message)}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(-6px)';
+          toast.style.transition = 'all 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 3200);
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        el.classList.remove('flex');
+      }
+
+      function openConfirmModal({ title, message, confirmLabel = 'Confirm', variant = 'primary', onConfirm }) {
+        document.getElementById('confirmDialogTitle').textContent = title;
+        document.getElementById('confirmDialogMessage').textContent = message;
+        const btn = document.getElementById('confirmDialogAcceptBtn');
+        btn.textContent = confirmLabel;
+        btn.className = variant === 'danger'
+          ? 'flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition'
+          : 'flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl shadow-sm transition';
+        pendingConfirmCallback = onConfirm;
+        openModal('confirmDialogModal');
+      }
+
+      // ============================================================
+      // 4. DEMO SEED DATA (FOR SANDBOX / PREVIEW MODE)
+      // ============================================================
+      function seedDemoData() {
+        const today = toIsoDate(new Date());
+        const dMinus2 = toIsoDate(new Date(Date.now() - 2 * 86400000));
+        const dMinus5 = toIsoDate(new Date(Date.now() - 5 * 86400000));
+        const dMinus18 = toIsoDate(new Date(Date.now() - 18 * 86400000));
+
+        allVendorsCache = [
+          {
+            uid: 'vnd-101',
+            agencyName: 'Narmada Fleet Services',
+            name: 'Rajesh Patidar',
+            phone: '9826011223',
+            city: 'Bhopal',
+            email: 'rajesh@narmadafleet.in',
+            address: 'MP Nagar Zone II, Bhopal',
+            kycVerified: true,
+            isBlocked: false,
+            blockReason: ''
+          },
+          {
+            uid: 'vnd-102',
+            agencyName: 'Malwa Express Cabs',
+            name: 'Vikram Solanki',
+            phone: '9826099887',
+            city: 'Indore',
+            email: 'vikram@malwaexpress.in',
+            address: 'Vijay Nagar, Indore',
+            kycVerified: false,
+            isBlocked: false,
+            blockReason: ''
+          },
+          {
+            uid: 'vnd-103',
+            agencyName: 'Mahakal Tours & Travels',
+            name: 'Anil Sharma',
+            phone: '9425077665',
+            city: 'Ujjain',
+            email: 'anil@mahakaltours.in',
+            address: 'Freeganj, Ujjain',
+            kycVerified: true,
+            isBlocked: true,
+            blockReason: 'Commercial permit renewal pending'
+          }
+        ];
+
+        allMasterBookings = [
+          {
+            docId: 'bk-001',
+            bookingId: 'MTZ-9042',
+            date: today,
+            time: '08:30 AM',
+            name: 'Aarav Kulkarni',
+            phone: '9893012345',
+            from: 'Bhopal',
+            to: 'Indore',
+            type: 'One Way',
+            includedKm: 196,
+            extraKmRate: 12,
+            vehicle: 'Sedan',
+            total: 2400,
+            pickupPay: 1080,
+            dropPay: 1320,
+            vendorId: 'vnd-101',
+            driverName: 'Mahesh Verma',
+            driverPhone: '9755011224',
+            cabNumber: 'MP04TA4821',
+            cabSegment: 'Dzire',
+            status: 'Confirmed',
+            customerPenalty: 0
+          },
+          {
+            docId: 'bk-002',
+            bookingId: 'MTZ-9041',
+            date: today,
+            time: '06:15 PM',
+            name: 'Priya Nair',
+            phone: '9827054321',
+            from: 'Raja Bhoj Airport',
+            to: 'Arera Colony, Bhopal',
+            type: 'Airport Transfer - Pickup',
+            includedKm: 22,
+            extraKmRate: 14,
+            vehicle: 'SUV',
+            total: 1250,
+            pickupPay: 563,
+            dropPay: 687,
+            vendorId: '',
+            driverName: '',
+            driverPhone: '',
+            cabNumber: '',
+            cabSegment: '',
+            status: 'Confirmation Pending',
+            customerPenalty: 0
+          },
+          {
+            docId: 'bk-003',
+            bookingId: 'MTZ-9038',
+            date: dMinus2,
+            time: '01:30 PM',
+            name: 'Rohan Joshi',
+            phone: '9981122334',
+            from: 'Bhopal',
+            to: 'Sanchi',
+            type: 'Round Trip',
+            includedKm: 120,
+            extraKmRate: 13,
+            vehicle: 'MUV',
+            total: 3200,
+            pickupPay: 1440,
+            dropPay: 1760,
+            vendorId: 'vnd-101',
+            driverName: 'Deepak Yadav',
+            driverPhone: '9425199001',
+            cabNumber: 'MP04ZC1109',
+            cabSegment: 'Ertiga',
+            status: 'Trip Completed',
+            customerPenalty: 0
+          },
+          {
+            docId: 'bk-004',
+            bookingId: 'MTZ-9034',
+            date: dMinus5,
+            time: '09:00 AM',
+            name: 'Sneha Tiwari',
+            phone: '9179088776',
+            from: 'Bhopal City',
+            to: 'Bhopal Local 8H/80KM',
+            type: 'Local Rental',
+            includedKm: 80,
+            extraKmRate: 15,
+            vehicle: 'Hatchback',
+            total: 1850,
+            pickupPay: 833,
+            dropPay: 1017,
+            vendorId: 'vnd-102',
+            driverName: 'Suresh Chouhan',
+            driverPhone: '9826544332',
+            cabNumber: 'MP09HB7732',
+            cabSegment: 'WagonR',
+            status: 'Trip Started',
+            customerPenalty: 0
+          },
+          {
+            docId: 'bk-005',
+            bookingId: 'MTZ-9029',
+            date: dMinus18,
+            time: '03:00 PM',
+            name: 'Karan Mehta',
+            phone: '9009066554',
+            from: 'Bhopal',
+            to: 'Ujjain',
+            type: 'One Way',
+            includedKm: 190,
+            extraKmRate: 12,
+            vehicle: 'Sedan',
+            total: 2650,
+            pickupPay: 1193,
+            dropPay: 1457,
+            vendorId: '',
+            driverName: '',
+            driverPhone: '',
+            cabNumber: '',
+            cabSegment: '',
+            status: 'Cancelled',
+            customerPenalty: 300
+          }
+        ];
+
+        allStaffCache = [
+          { email: 'mewada95@gmail.com', role: 'staff', status: 'active' },
+          { email: 'dispatch@tripvyom.in', role: 'staff', status: 'inactive' }
+        ];
+
+        allBroadcastsCache = [
+          {
+            id: 'bc-1',
+            target: 'CUSTOMERS',
+            type: 'OFFER',
+            coupon: 'INDORE100',
+            title: 'Flat ₹100 Off on Bhopal → Indore One-Way!',
+            message: 'Apply code INDORE100 at checkout for instant savings on Sedan & SUV rides.',
+            isActive: true
+          },
+          {
+            id: 'bc-2',
+            target: 'VENDORS',
+            type: 'SURGE',
+            coupon: '',
+            title: 'Peak Hour Incentive Active (07–11 AM)',
+            message: 'Extra ₹150 bonus on every completed morning airport transfer this weekend.',
+            isActive: true
+          }
+        ];
+      }
+
+      // ============================================================
+      // 5. NAVIGATION & TABS
+      // ============================================================
+      function switchAdminTab(tab) {
+        const views = {
+          bookings: document.getElementById('viewBookings'),
+          partners: document.getElementById('viewPartners'),
+          fleet: document.getElementById('viewFleet'),
+          broadcast: document.getElementById('viewBroadcast')
+        };
+        const btns = {
+          bookings: document.getElementById('tabBtnBookings'),
+          partners: document.getElementById('tabBtnPartners'),
+          fleet: document.getElementById('tabBtnFleet'),
+          broadcast: document.getElementById('tabBtnBroadcast')
+        };
+
+        Object.keys(views).forEach(key => {
+          views[key].classList.toggle('hidden', key !== tab);
+          if (key === tab) {
+            btns[key].className = "tab-btn flex-1 min-w-[160px] py-2.5 px-3 rounded-xl bg-blue-600 text-white flex items-center justify-center gap-1.5 shadow-sm transition whitespace-nowrap";
+          } else {
+            btns[key].className = "tab-btn flex-1 min-w-[160px] py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition whitespace-nowrap";
+          }
+        });
+
+        if (tab === 'partners') fetchRegisteredPartners();
+        else if (tab === 'fleet') fetchFleetDirectory();
+        else if (tab === 'broadcast') loadActiveBroadcasts();
+      }
+
+      // ============================================================
+      // 6. AUTHENTICATION & DEMO MODE
+      // ============================================================
+      function applySessionUI(email, role, demo) {
         currentUserRole = role;
-        document.getElementById('adminUserEmail').innerText = user.email;
+        isDemoMode = demo;
+        document.getElementById('adminUserEmail').textContent = email;
 
         const roleBadge = document.getElementById('roleBadge');
-        if (role === "superadmin") {
-          roleBadge.innerText = "SUPER ADMIN";
+        const demoBadge = document.getElementById('demoModeBadge');
+        const superSection = document.getElementById('superAdminSettingsSection');
+
+        demoBadge.classList.toggle('hidden', !demo);
+
+        if (role === 'superadmin') {
+          roleBadge.textContent = 'SUPER ADMIN';
           roleBadge.className = "text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider bg-purple-500/20 text-purple-300 border border-purple-500/40";
-          document.getElementById('superAdminSettingsSection').classList.remove('hidden');
+          superSection.classList.remove('hidden');
+          superSection.classList.add('grid');
           loadStaffList();
         } else {
-          roleBadge.innerText = "STAFF ADMIN";
+          roleBadge.textContent = 'STAFF ADMIN';
           roleBadge.className = "text-[10px] font-black px-2 py-0.5 rounded-md uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-500/40";
-          document.getElementById('superAdminSettingsSection').classList.add('hidden');
+          superSection.classList.add('hidden');
+          superSection.classList.remove('grid');
         }
 
         document.getElementById('adminAuthModal').classList.add('hidden');
-        listenToVendorsForCache();
-        fetchLiveBookings();
-      } else {
-        currentAdminUser = null; currentUserRole = null;
-        document.getElementById('adminAuthModal').classList.remove('hidden');
       }
-    });
 
-    function handleAdminLogout() { auth.signOut().then(() => location.reload()); }
+      function enterDemoMode() {
+        currentAdminUser = { email: 'admin@tripvyom.in' };
+        seedDemoData();
+        applySessionUI('admin@tripvyom.in', 'superadmin', true);
+        updatePendingKycBadge();
+        updateKpis();
+        applyBookingFiltersAndRender();
+        updateExportMatchCount();
+        showToast('Loaded Demo Operations Console with sample records.', 'info');
+      }
 
-    function listenToVendorsForCache() {
-      db.collection("vendors").onSnapshot(snap => {
-        allVendorsCache = [];
-        let pendingKyc = 0;
-        snap.forEach(doc => {
-          const data = { uid: doc.id, ...doc.data() };
-          allVendorsCache.push(data);
-          if (data.kycVerified !== true) pendingKyc++;
+      function loginAdminWithGoogle() {
+        if (!auth) {
+          showToast('Firebase Auth is unavailable here. Use Preview Demo Console.', 'warning');
+          return;
+        }
+        const provider = new firebase.auth.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        auth.signInWithPopup(provider).catch(err => {
+          showToast('Login error: ' + err.message, 'error');
         });
+      }
+
+      function handleAdminLogout() {
+        if (bookingsUnsub) { bookingsUnsub(); bookingsUnsub = null; }
+        if (vendorsUnsub) { vendorsUnsub(); vendorsUnsub = null; }
+        if (staffUnsub) { staffUnsub(); staffUnsub = null; }
+
+        if (isDemoMode) {
+          isDemoMode = false;
+          currentAdminUser = null;
+          currentUserRole = null;
+          document.getElementById('demoModeBadge').classList.add('hidden');
+          document.getElementById('adminAuthModal').classList.remove('hidden');
+          showToast('Exited demo mode.', 'info');
+          return;
+        }
+        if (auth) {
+          auth.signOut().then(() => {
+            showToast('Signed out successfully.', 'info');
+            document.getElementById('adminAuthModal').classList.remove('hidden');
+          });
+        }
+      }
+
+      if (auth) {
+        auth.onAuthStateChanged(async (user) => {
+          if (isDemoMode) return;
+          if (!user) {
+            currentAdminUser = null;
+            currentUserRole = null;
+            document.getElementById('adminAuthModal').classList.remove('hidden');
+            return;
+          }
+
+          const userEmail = (user.email || '').toLowerCase();
+          let role = null;
+          let isActive = true;
+
+          if (HARDCODED_SUPER_ADMINS.includes(userEmail)) {
+            role = 'superadmin';
+          } else if (HARDCODED_STAFF_ADMINS.includes(userEmail)) {
+            role = 'staff';
+          } else if (db) {
+            try {
+              const roleDoc = await db.collection('staff_roles').doc(userEmail).get();
+              if (roleDoc.exists) {
+                const data = roleDoc.data();
+                role = data.role;
+                if (data.status === 'inactive') isActive = false;
+              }
+            } catch (e) {
+              console.warn('Role lookup failed:', e);
+            }
+          }
+
+          if (!role || !isActive) {
+            showToast('Unauthorized or suspended account.', 'error');
+            auth.signOut();
+            return;
+          }
+
+          currentAdminUser = user;
+          applySessionUI(user.email, role, false);
+          listenToVendorsForCache();
+          fetchLiveBookings();
+        });
+      }
+
+      // ============================================================
+      // 7. VENDORS CACHE & KPIS
+      // ============================================================
+      function updatePendingKycBadge() {
+        const pendingKyc = allVendorsCache.filter(v => v.kycVerified !== true && !v.isBlocked).length;
         const badge = document.getElementById('pendingKycCountBadge');
-        if (badge) badge.innerText = pendingKyc;
-      });
-    }
-
-    function fetchLiveBookings() {
-      db.collection("bookings").orderBy("createdAt", "desc").onSnapshot((snap) => {
-        allMasterBookings = [];
-        let pending = 0, confirmed = 0, gross = 0;
-
-        snap.forEach(doc => {
-          const item = { docId: doc.id, ...doc.data() };
-          allMasterBookings.push(item);
-          if (item.status === "Confirmation Pending") pending++;
-          if (item.status === "Confirmed" || item.status === "Trip Started" || item.status === "Trip Completed") confirmed++;
-          if (item.status !== "Cancelled") gross += (Number(item.total) || 0);
-        });
-
-        document.getElementById('kpiTotalBookings').innerText = allMasterBookings.length;
-        document.getElementById('kpiPending').innerText = pending;
-        document.getElementById('kpiConfirmed').innerText = confirmed;
-        document.getElementById('kpiGrossVolume').innerText = `₹${gross.toLocaleString('en-IN')}`;
-        document.getElementById('kpiPlatformCut').innerText = `₹${Math.round(gross * 0.15).toLocaleString('en-IN')}`;
-
-        renderTable(allMasterBookings);
-      });
-    }
-
-    function renderTable(list) {
-      const tbody = document.getElementById('bookingsTableBody');
-      if (!tbody) return;
-
-      if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-8 text-slate-400">No matching bookings.</td></tr>`;
-        return;
+        if (badge) badge.textContent = pendingKyc;
       }
 
-      tbody.innerHTML = list.map(b => {
-        const isConfirmed = b.status === "Confirmed";
-        const isPending = b.status === "Confirmation Pending";
-        const isCompleted = b.status === "Trip Completed";
-        const isCancelled = b.status === "Cancelled";
+      function listenToVendorsForCache() {
+        if (isDemoMode || !db) {
+          updatePendingKycBadge();
+          return;
+        }
+        if (vendorsUnsub) vendorsUnsub();
+        vendorsUnsub = db.collection('vendors').onSnapshot(snap => {
+          allVendorsCache = [];
+          snap.forEach(doc => allVendorsCache.push({ uid: doc.id, ...doc.data() }));
+          updatePendingKycBadge();
+          applyBookingFiltersAndRender();
+        }, err => showToast('Vendor sync error: ' + err.message, 'error'));
+      }
 
-        const assignedVendor = allVendorsCache.find(v => v.uid === b.vendorId);
-        const isVendorKycVerified = assignedVendor?.kycVerified === true;
+      function updateKpis() {
+        let pending = 0, confirmed = 0, gross = 0;
+        allMasterBookings.forEach(item => {
+          if (item.status === 'Confirmation Pending') pending++;
+          if (item.status === 'Confirmed' || item.status === 'Trip Started' || item.status === 'Trip Completed') confirmed++;
+          if (item.status !== 'Cancelled') gross += (Number(item.total) || 0);
+        });
+        document.getElementById('kpiTotalBookings').textContent = allMasterBookings.length;
+        document.getElementById('kpiPending').textContent = pending;
+        document.getElementById('kpiConfirmed').textContent = confirmed;
+        document.getElementById('kpiGrossVolume').textContent = formatCurrency(gross);
+        document.getElementById('kpiPlatformCut').textContent = formatCurrency(gross * 0.15);
+      }
+
+      // ============================================================
+      // 8. BOOKINGS TABLE, SEARCH & FILTERING
+      // ============================================================
+      function fetchLiveBookings() {
+        if (isDemoMode || !db) {
+          updateKpis();
+          applyBookingFiltersAndRender();
+          updateExportMatchCount();
+          return;
+        }
+        if (bookingsUnsub) bookingsUnsub();
+        bookingsUnsub = db.collection('bookings').orderBy('createdAt', 'desc').onSnapshot(snap => {
+          allMasterBookings = [];
+          snap.forEach(doc => allMasterBookings.push({ docId: doc.id, ...doc.data() }));
+          updateKpis();
+          applyBookingFiltersAndRender();
+          updateExportMatchCount();
+        }, err => {
+          showToast('Error loading bookings: ' + err.message, 'error');
+        });
+      }
+
+      function filterTableLocally(query) {
+        currentSearchQuery = String(query || '').trim().toLowerCase();
+        applyBookingFiltersAndRender();
+      }
+
+      function applyBookingFiltersAndRender() {
+        let filtered = [...allMasterBookings];
+        if (activeStatusPill !== 'ALL') {
+          filtered = filtered.filter(b => b.status === activeStatusPill);
+        }
+        if (currentSearchQuery) {
+          filtered = filtered.filter(b => {
+            const vendor = allVendorsCache.find(v => v.uid === b.vendorId);
+            const hay = [
+              b.bookingId, b.name, b.phone, b.from, b.to, b.type, b.vehicle,
+              b.driverName, b.driverPhone, b.cabNumber, b.status,
+              vendor ? vendor.agencyName : '', vendor ? vendor.name : ''
+            ].join(' ').toLowerCase();
+            return hay.includes(currentSearchQuery);
+          });
+        }
+        document.getElementById('tableResultCount').textContent = `${filtered.length} ${filtered.length === 1 ? 'row' : 'rows'}`;
+        renderTable(filtered);
+      }
+
+      function statusBadgeClasses(status) {
+        if (status === 'Trip Completed') return 'bg-purple-100 text-purple-800 border-purple-200';
+        if (status === 'Trip Started') return 'bg-blue-100 text-blue-800 border-blue-200';
+        if (status === 'Confirmed') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+        if (status === 'Confirmation Pending') return 'bg-amber-100 text-amber-800 border-amber-200';
+        return 'bg-rose-100 text-rose-800 border-rose-200';
+      }
+
+      function renderTable(list) {
+        const tbody = document.getElementById('bookingsTableBody');
+        if (!tbody) return;
+
+        if (list.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="text-center py-12 text-slate-400">
+                <i class="fa-solid fa-inbox text-2xl mb-2 text-slate-300"></i>
+                <p class="font-semibold text-slate-500">No matching bookings found.</p>
+                <p class="text-[11px] mt-0.5">Try clearing your search or status filter.</p>
+              </td>
+            </tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(b => {
+          const isCancelled = b.status === 'Cancelled';
+          const assignedVendor = allVendorsCache.find(v => v.uid === b.vendorId);
+          const isVendorKycVerified = assignedVendor && assignedVendor.kycVerified === true;
+          const total = Number(b.total) || 0;
+          const pickupPay = b.pickupPay !== undefined ? Number(b.pickupPay) : Math.round(total * 0.45);
+          const peakTag = isPeakTime(b.time)
+            ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 text-[9px] font-bold ml-1">Peak</span>`
+            : '';
+
+          const mapUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(b.from || '')}&destination=${encodeURIComponent(b.to || '')}`;
+
+          return `
+            <tr class="hover:bg-slate-50/90 transition align-top">
+              <td class="p-3.5 whitespace-nowrap">
+                <span class="font-extrabold font-mono text-blue-700">${escapeHtml(b.bookingId || b.docId)}</span>
+                <p class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(b.date || '-')} ${b.time ? '(' + escapeHtml(b.time) + ')' : ''}${peakTag}</p>
+              </td>
+              <td class="p-3.5 whitespace-nowrap">
+                <p class="font-bold text-slate-800">${escapeHtml(b.name || '-')}</p>
+                ${b.phone ? `<a href="tel:${encodeURIComponent(b.phone)}" class="text-[11px] text-blue-600 hover:underline font-semibold">${escapeHtml(b.phone)}</a>` : '<span class="text-[11px] text-slate-400">-</span>'}
+              </td>
+              <td class="p-3.5 min-w-[200px]">
+                <p class="font-semibold text-slate-800 text-xs">${escapeHtml(b.from || '-')} <span class="text-slate-400">→</span> ${escapeHtml(b.to || '-')}</p>
+                <div class="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+                  <span class="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-bold">${escapeHtml(b.type || 'One Way')}</span>
+                  <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" class="text-emerald-700 hover:text-emerald-800 font-bold inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">
+                    <i class="fa-solid fa-map-location-dot"></i> Route Map
+                  </a>
+                </div>
+              </td>
+              <td class="p-3.5 whitespace-nowrap">
+                <p class="font-bold text-slate-700">Inc: ${escapeHtml(b.includedKm || b.estimatedDistanceKm || 56)} KM</p>
+                <p class="text-[10px] text-slate-500">${escapeHtml(b.vehicle || 'Sedan')} (Extra: ₹${escapeHtml(b.extraKmRate || 12)}/KM)</p>
+              </td>
+              <td class="p-3.5 whitespace-nowrap">
+                <span class="font-extrabold text-slate-900 tabular-nums">${formatCurrency(total)}</span>
+                <p class="text-[10px] text-slate-500 mt-0.5 tabular-nums">Pick(45%): ${formatCurrency(pickupPay)}</p>
+              </td>
+              <td class="p-3.5 min-w-[170px]">
+                ${b.vendorId ? `
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button type="button" data-action="inspect-partner" data-vendor-id="${escapeHtml(b.vendorId)}" class="text-[11px] text-blue-700 hover:text-blue-800 font-bold underline text-left">
+                      ${escapeHtml(assignedVendor ? (assignedVendor.agencyName || assignedVendor.name) : 'Partner Dossier')}
+                    </button>
+                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${isVendorKycVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                      ${isVendorKycVerified ? 'Verified ✓' : 'Pending'}
+                    </span>
+                  </div>
+                ` : `<span class="text-[10px] text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-md font-bold">Unassigned Pool</span>`}
+                ${b.driverName ? `
+                  <p class="font-bold text-emerald-800 mt-1 text-[11px]">${escapeHtml(b.driverName)} (${escapeHtml(b.driverPhone || '-')})</p>
+                  <p class="text-[10px] font-mono font-bold text-slate-600">${escapeHtml(b.cabNumber || '')} ${b.cabSegment ? '(' + escapeHtml(b.cabSegment) + ')' : ''}</p>
+                ` : ''}
+              </td>
+              <td class="p-3.5 whitespace-nowrap">
+                <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${statusBadgeClasses(b.status)}">
+                  ${escapeHtml(b.status || 'Unknown')}
+                </span>
+                ${isCancelled && Number(b.customerPenalty) > 0 ? `<p class="text-[10px] text-rose-600 font-bold mt-1">Penalty: ${formatCurrency(b.customerPenalty)}</p>` : ''}
+                ${isCancelled && (!b.customerPenalty || Number(b.customerPenalty) === 0) ? `<p class="text-[10px] text-slate-400 font-semibold mt-1">Penalty waived</p>` : ''}
+              </td>
+              <td class="p-3.5 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" data-action="edit-booking" data-doc-id="${escapeHtml(b.docId)}" title="Edit / Reassign Vendor" class="text-blue-600 hover:text-blue-800 bg-blue-50 hover:bg-blue-100 p-2 rounded-lg border border-blue-200 transition">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                  </button>
+                  ${!isCancelled ? `
+                    <button type="button" data-action="cancel-booking" data-doc-id="${escapeHtml(b.docId)}" data-total="${escapeHtml(total)}" title="Cancel Ride" class="text-rose-600 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 p-2 rounded-lg border border-rose-200 transition">
+                      <i class="fa-solid fa-ban"></i>
+                    </button>
+                  ` : ''}
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      // ============================================================
+      // 9. EDIT & CANCEL BOOKING
+      // ============================================================
+      function openEditBookingModal(docId) {
+        const b = allMasterBookings.find(x => x.docId === docId);
+        if (!b) return;
+
+        document.getElementById('editModalDocId').value = docId;
+        document.getElementById('editModalBookingId').textContent = b.bookingId || docId;
+        document.getElementById('editPickupLocation').value = b.from || '';
+        document.getElementById('editDropLocation').value = b.to || '';
+        document.getElementById('editDate').value = b.date || '';
+        document.getElementById('editTime').value = b.time || '';
+        document.getElementById('editStatus').value = b.status || 'Confirmation Pending';
+        document.getElementById('editIncludedKm').value = b.includedKm || b.estimatedDistanceKm || 56;
+        document.getElementById('editExtraKmRate').value = b.extraKmRate || 12;
+        document.getElementById('editTotalFare').value = b.total || 0;
+        document.getElementById('editCustName').value = b.name || '';
+        document.getElementById('editCustPhone').value = b.phone || '';
+        document.getElementById('editDriverName').value = b.driverName || '';
+        document.getElementById('editDriverPhone').value = b.driverPhone || '';
+        document.getElementById('editCabNumber').value = b.cabNumber || '';
+
+        const dropdown = document.getElementById('editVendorDropdown');
+        dropdown.innerHTML = `<option value="">-- Open Pool (Unassigned) --</option>` +
+          allVendorsCache.map(v => `
+            <option value="${escapeHtml(v.uid)}" ${b.vendorId === v.uid ? 'selected' : ''}>
+              ${escapeHtml(v.agencyName || v.name || 'Partner')} (${escapeHtml(v.city || v.email || '')})${v.isBlocked ? ' [BLOCKED]' : ''}
+            </option>`).join('');
+
+        openModal('editBookingModal');
+      }
+
+      function saveEditedBooking(e) {
+        e.preventDefault();
+        const docId = document.getElementById('editModalDocId').value;
+        const existing = allMasterBookings.find(x => x.docId === docId);
+        if (!existing) return;
+
+        const total = Math.max(0, Number(document.getElementById('editTotalFare').value) || 0);
+        const newVendorId = document.getElementById('editVendorDropdown').value;
+        let selectedStatus = document.getElementById('editStatus').value;
+
+        // Preserve terminal/in-progress statuses; auto-sync only between Pending <-> Confirmed if user didn't pick another terminal state
+        const preserveStates = ['Trip Started', 'Trip Completed', 'Cancelled'];
+        if (!preserveStates.includes(selectedStatus) && selectedStatus === existing.status) {
+          if (newVendorId && existing.status === 'Confirmation Pending') selectedStatus = 'Confirmed';
+          if (!newVendorId && existing.status === 'Confirmed') selectedStatus = 'Confirmation Pending';
+        }
+
+        const pickupPay = Math.round(total * 0.45);
+        const updates = {
+          from: document.getElementById('editPickupLocation').value.trim(),
+          to: document.getElementById('editDropLocation').value.trim(),
+          date: document.getElementById('editDate').value,
+          time: document.getElementById('editTime').value.trim(),
+          includedKm: Math.max(0, Number(document.getElementById('editIncludedKm').value) || 0),
+          extraKmRate: Math.max(0, Number(document.getElementById('editExtraKmRate').value) || 0),
+          total,
+          pickupPay,
+          dropPay: total - pickupPay,
+          name: document.getElementById('editCustName').value.trim(),
+          phone: document.getElementById('editCustPhone').value.trim(),
+          driverName: document.getElementById('editDriverName').value.trim(),
+          driverPhone: document.getElementById('editDriverPhone').value.trim(),
+          cabNumber: document.getElementById('editCabNumber').value.trim().toUpperCase(),
+          status: selectedStatus
+        };
+
+        if (isDemoMode || !db) {
+          Object.assign(existing, updates, { vendorId: newVendorId || '' });
+          closeModal('editBookingModal');
+          updateKpis();
+          applyBookingFiltersAndRender();
+          updateExportMatchCount();
+          showToast('Booking updated successfully!', 'success');
+          return;
+        }
+
+        const payload = {
+          ...updates,
+          vendorId: newVendorId ? newVendorId : firebase.firestore.FieldValue.delete(),
+          editedBy: currentAdminUser ? currentAdminUser.email : 'admin',
+          editedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+
+        db.collection('bookings').doc(docId).update(payload).then(() => {
+          closeModal('editBookingModal');
+          showToast('Booking and vendor assignment saved!', 'success');
+        }).catch(err => showToast('Update failed: ' + err.message, 'error'));
+      }
+
+      function promptCancelOptions(docId, totalFare) {
+        document.getElementById('cancelModalDocId').value = docId;
+        document.getElementById('cancelPenaltyInput').value = Math.max(300, Math.round((Number(totalFare) || 0) * 0.10));
+        openModal('cancelBookingModal');
+      }
+
+      function executeCancelBooking(withPenalty) {
+        const docId = document.getElementById('cancelModalDocId').value;
+        const penalty = withPenalty ? Math.max(0, Number(document.getElementById('cancelPenaltyInput').value) || 0) : 0;
+
+        if (isDemoMode || !db) {
+          const item = allMasterBookings.find(x => x.docId === docId);
+          if (item) {
+            item.status = 'Cancelled';
+            item.customerPenalty = penalty;
+            item.cancelledBy = 'Admin Console';
+          }
+          closeModal('cancelBookingModal');
+          updateKpis();
+          applyBookingFiltersAndRender();
+          updateExportMatchCount();
+          showToast(withPenalty ? `Ride cancelled with ${formatCurrency(penalty)} penalty.` : 'Ride cancelled (penalty waived).', 'success');
+          return;
+        }
+
+        db.collection('bookings').doc(docId).update({
+          status: 'Cancelled',
+          cancelledBy: 'Admin Console',
+          customerPenalty: penalty,
+          cancelledAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+          closeModal('cancelBookingModal');
+          showToast('Ride cancelled successfully.', 'success');
+        }).catch(err => showToast('Cancel error: ' + err.message, 'error'));
+      }
+
+      // ============================================================
+      // 10. PARTNERS & KYC AUDIT HUB
+      // ============================================================
+      function renderPartnerCard(v) {
+        const statusLabel = v.isBlocked ? 'Blocked ⛔' : v.kycVerified ? 'Verified ✓' : 'Pending KYC';
+        const statusClass = v.isBlocked
+          ? 'bg-rose-600 text-white'
+          : v.kycVerified
+            ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+            : 'bg-amber-100 text-amber-800 border border-amber-200';
 
         return `
-          <tr class="hover:bg-slate-50/80 transition">
-            <td class="p-3.5">
-              <span class="font-bold font-mono text-blue-700">${b.bookingId || 'MTZ'}</span>
-              <p class="text-[10px] text-slate-400 mt-0.5">${b.date || ''} (${b.time || ''})</p>
-            </td>
-            <td class="p-3.5">
-              <p class="font-bold text-slate-800">${b.name || '-'}</p>
-              <a href="tel:${b.phone}" class="text-[11px] text-blue-600 hover:underline font-semibold">${b.phone || '-'}</a>
-            </td>
-            <td class="p-3.5">
-              <p class="font-semibold text-slate-800 text-xs">${b.from} ➔ ${b.to}</p>
-              <div class="flex items-center gap-2 mt-1 text-[10px]">
-                <span class="bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-bold">${b.type || 'One Way'}</span>
-                <a href="https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(b.from)}&destination=${encodeURIComponent(b.to)}" target="_blank" class="text-emerald-700 hover:text-emerald-800 font-bold inline-flex items-center gap-1 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
-                  <i class="fa-solid fa-map-location-dot"></i> Route Map
-                </a>
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5 flex flex-col">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h4 class="font-bold text-slate-900 text-sm truncate">${escapeHtml(v.agencyName || v.name || 'Partner Agency')}</h4>
+                <p class="text-[11px] text-slate-500 truncate">${escapeHtml(v.name || '-')}</p>
               </div>
-            </td>
-            <td class="p-3.5">
-              <p class="font-bold text-slate-700">Inc: ${b.includedKm || b.estimatedDistanceKm || 56} KM</p>
-              <p class="text-[10px] text-slate-500">${b.vehicle || ''} (Extra: ₹${b.extraKmRate || 12}/KM)</p>
-            </td>
-            <td class="p-3.5">
-              <span class="font-bold text-slate-900">₹${b.total || 0}</span>
-              <div class="text-[10px] text-slate-500 mt-0.5">
-                <span>Pick(45%): ₹${b.pickupPay || Math.round(b.total * 0.45)}</span>
-              </div>
-            </td>
-            <td class="p-3.5">
-              ${b.vendorId ? `
-                <div class="flex items-center gap-1.5">
-                  <button onclick="inspectPartnerProfile('${b.vendorId}')" class="text-[11px] text-blue-700 font-bold underline text-left">
-                    ${assignedVendor?.agencyName || assignedVendor?.name || 'Partner Dossier'}
-                  </button>
-                  <span class="text-[9px] font-bold px-1.5 py-0.2 rounded ${isVendorKycVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                    ${isVendorKycVerified ? 'Verified ✓' : 'Profile'}
-                  </span>
-                </div>
-              ` : `
-                <span class="text-[10px] text-amber-600 bg-amber-50 px-2 py-0.5 rounded font-bold">Unassigned Pool</span>
-              `}
-              ${b.driverName ? `
-                <p class="font-bold text-emerald-800 mt-0.5">${b.driverName} (${b.driverPhone || '-'})</p>
-                <p class="text-[10px] font-mono font-bold text-slate-700">${b.cabNumber || ''} ${b.cabSegment ? '(' + b.cabSegment + ')' : ''}</p>
-              ` : ''}
-            </td>
-            <td class="p-3.5">
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                isCompleted ? 'bg-purple-100 text-purple-800' :
-                isConfirmed ? 'bg-emerald-100 text-emerald-800' :
-                isPending ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'
-              }">
-                ${b.status}
-              </span>
-            </td>
-            <td class="p-3.5 text-right space-x-1 whitespace-nowrap">
-              <button onclick="openEditBookingModal('${b.docId}')" title="Edit / Reassign Vendor" class="text-blue-600 hover:text-blue-800 bg-blue-50 p-1.5 rounded-lg border border-blue-200">
-                <i class="fa-solid fa-pen-to-square"></i>
-              </button>
-              ${!isCancelled ? `
-                <button onclick="promptCancelOptions('${b.docId}', '${b.total}')" title="Cancel Ride" class="text-rose-600 hover:text-rose-800 bg-rose-50 p-1.5 rounded-lg border border-rose-200">
-                  <i class="fa-solid fa-ban"></i>
-                </button>
-              ` : ''}
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function openEditBookingModal(docId) {
-      const b = allMasterBookings.find(x => x.docId === docId);
-      if (!b) return;
-
-      document.getElementById('editModalDocId').value = docId;
-      document.getElementById('editModalBookingId').innerText = b.bookingId || docId;
-      document.getElementById('editPickupLocation').value = b.from || '';
-      document.getElementById('editDropLocation').value = b.to || '';
-      document.getElementById('editDate').value = b.date || '';
-      document.getElementById('editTime').value = b.time || '';
-      document.getElementById('editIncludedKm').value = b.includedKm || b.estimatedDistanceKm || 56;
-      document.getElementById('editExtraKmRate').value = b.extraKmRate || 12;
-      document.getElementById('editTotalFare').value = b.total || 0;
-      document.getElementById('editCustName').value = b.name || '';
-      document.getElementById('editCustPhone').value = b.phone || '';
-      document.getElementById('editDriverName').value = b.driverName || '';
-      document.getElementById('editDriverPhone').value = b.driverPhone || '';
-      document.getElementById('editCabNumber').value = b.cabNumber || '';
-
-      const dropdown = document.getElementById('editVendorDropdown');
-      dropdown.innerHTML = `<option value="">-- Keep Current / Open Pool --</option>` + allVendorsCache.map(v => `
-        <option value="${v.uid}" ${b.vendorId === v.uid ? 'selected' : ''}>${v.agencyName || v.name || 'Partner'} (${v.email})</option>
-      `).join('');
-
-      openModal('editBookingModal');
-    }
-
-    function saveEditedBooking() {
-      const docId = document.getElementById('editModalDocId').value;
-      const total = Number(document.getElementById('editTotalFare').value) || 0;
-      const newVendorId = document.getElementById('editVendorDropdown').value;
-
-      const updateData = {
-        from: document.getElementById('editPickupLocation').value.trim(),
-        to: document.getElementById('editDropLocation').value.trim(),
-        date: document.getElementById('editDate').value,
-        time: document.getElementById('editTime').value,
-        includedKm: Number(document.getElementById('editIncludedKm').value) || 56,
-        extraKmRate: Number(document.getElementById('editExtraKmRate').value) || 12,
-        total: total,
-        pickupPay: Math.round(total * 0.45),
-        dropPay: total - Math.round(total * 0.45),
-        name: document.getElementById('editCustName').value.trim(),
-        phone: document.getElementById('editCustPhone').value.trim(),
-        driverName: document.getElementById('editDriverName').value.trim(),
-        driverPhone: document.getElementById('editDriverPhone').value.trim(),
-        cabNumber: document.getElementById('editCabNumber').value.trim().toUpperCase(),
-        vendorId: newVendorId ? newVendorId : firebase.firestore.FieldValue.delete(),
-        status: newVendorId ? "Confirmed" : "Confirmation Pending",
-        editedBy: currentAdminUser.email,
-        editedAt: firebase.firestore.FieldValue.serverTimestamp()
-      };
-
-      db.collection("bookings").doc(docId).update(updateData).then(() => {
-        closeModal('editBookingModal');
-        alert("Booking and vendor reassignment updated successfully!");
-      }).catch(err => alert("Error: " + err.message));
-    }
-
-    function promptCancelOptions(docId, totalFare) {
-      document.getElementById('cancelModalDocId').value = docId;
-      document.getElementById('cancelPenaltyInput').value = Math.max(300, Math.round(Number(totalFare) * 0.10));
-      openModal('cancelBookingModal');
-    }
-
-    function executeCancelBooking(withPenalty) {
-      const docId = document.getElementById('cancelModalDocId').value;
-      db.collection("bookings").doc(docId).update({
-        status: "Cancelled", cancelledBy: "Admin Console", customerPenalty: withPenalty ? Number(document.getElementById('cancelPenaltyInput').value) : 0,
-        cancelledAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(() => { closeModal('cancelBookingModal'); alert("Ride cancelled."); });
-    }
-
-    function inspectPartnerProfile(vendorId) {
-      openModal('partnerDetailsModal');
-      const body = document.getElementById('partnerDetailsBody');
-      db.collection("vendors").doc(vendorId).get().then(doc => {
-        if (!doc.exists) { body.innerHTML = `<p>Not found</p>`; return; }
-        const v = doc.data();
-        body.innerHTML = `
-          <div class="space-y-2 text-xs">
-            <p><b>Agency Name:</b> ${v.agencyName || v.name || '-'}</p>
-            <p><b>Owner Name:</b> ${v.name || '-'}</p>
-            <p><b>Mobile Number:</b> <a href="tel:${v.phone}" class="text-blue-600 font-bold">${v.phone || '-'}</a></p>
-            <p><b>City:</b> ${v.city || '-'}</p>
-            <p><b>Email:</b> ${v.email || '-'}</p>
-            <p><b>Address:</b> ${v.address || '-'}</p>
-            <p><b>Status:</b> <span class="px-2 py-0.5 rounded font-bold ${v.kycVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">${v.kycVerified ? 'Verified ✓' : 'Pending'}</span></p>
-            ${v.selfieUrl ? `<div class="pt-2 text-center"><p class="font-bold text-slate-500 mb-1">Partner Selfie:</p><img src="${v.selfieUrl}" class="w-24 h-24 object-cover rounded-xl mx-auto border shadow-sm" /></div>` : ''}
-            <div class="grid grid-cols-2 gap-2 pt-3">
-              <button onclick="setPartnerKycStatus('${vendorId}', true)" class="bg-emerald-600 text-white py-2 rounded-xl font-bold">Approve Profile</button>
-              <button onclick="promptBlockVendor('${vendorId}', '${(v.agencyName || v.name || '').replace(/'/g, "\\'")}')" class="bg-rose-600 text-white py-2 rounded-xl font-bold">Block Partner</button>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${statusClass}">${statusLabel}</span>
             </div>
-          </div>
-        `;
-      });
-    }
 
-    function setPartnerKycStatus(vendorId, isApproved) {
-      db.collection("vendors").doc(vendorId).update({ kycVerified: isApproved }).then(() => {
-        alert("Partner status updated!"); closeModal('partnerDetailsModal'); fetchRegisteredPartners();
-      });
-    }
+            <div class="space-y-1 text-[11px] text-slate-600">
+              <p><i class="fa-solid fa-phone w-4 text-slate-400"></i> ${v.phone ? `<a href="tel:${encodeURIComponent(v.phone)}" class="hover:text-blue-600 font-semibold">${escapeHtml(v.phone)}</a>` : 'No phone'}</p>
+              <p><i class="fa-solid fa-city w-4 text-blue-500"></i> ${escapeHtml(v.city || 'City not specified')}</p>
+              <p class="truncate"><i class="fa-solid fa-envelope w-4 text-slate-400"></i> ${escapeHtml(v.email || '-')}</p>
+            </div>
 
-    function promptBlockVendor(uid, name) {
-      closeModal('partnerDetailsModal');
-      document.getElementById('blockModalVendorUid').value = uid;
-      document.getElementById('blockModalVendorName').innerText = name;
-      openModal('vendorBlockModal');
-    }
+            ${v.isBlocked && v.blockReason ? `<p class="text-[10px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 font-medium">Reason: ${escapeHtml(v.blockReason)}</p>` : ''}
 
-    function confirmBlockVendor() {
-      const uid = document.getElementById('blockModalVendorUid').value;
-      const reason = document.getElementById('blockReasonInput').value.trim();
-      if (!reason) return alert("Reason daalein!");
+            <div class="grid grid-cols-2 gap-1.5 pt-1 mt-auto">
+              <button type="button" data-action="inspect-partner" data-vendor-id="${escapeHtml(v.uid)}" class="bg-white border border-slate-200 text-slate-700 text-xs py-1.5 rounded-xl font-semibold hover:bg-slate-100 transition">
+                View Details
+              </button>
+              ${v.isBlocked ? `
+                <button type="button" data-action="unblock-partner" data-vendor-id="${escapeHtml(v.uid)}" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs py-1.5 rounded-xl font-semibold transition">
+                  Unblock
+                </button>` : `
+                <button type="button" data-action="block-partner" data-vendor-id="${escapeHtml(v.uid)}" class="bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs py-1.5 rounded-xl font-semibold transition">
+                  Block
+                </button>`}
+            </div>
+          </div>`;
+      }
 
-      db.collection("vendors").doc(uid).update({
-        isBlocked: true, blockReason: reason, blockedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(() => { closeModal('vendorBlockModal'); alert("Partner blocked!"); fetchRegisteredPartners(); });
-    }
+      function renderFilteredPartners(list) {
+        const container = document.getElementById('partnersGridContainer');
+        const filterVal = document.getElementById('partnerKycFilterSelect').value;
+        const q = (document.getElementById('partnerSearchInput').value || '').trim().toLowerCase();
 
-    function unblockVendorDirectly(uid) {
-      if (confirm("Unblock this partner?")) {
-        db.collection("vendors").doc(uid).update({ isBlocked: false, blockReason: '' }).then(() => {
-          alert("Partner unblocked!"); fetchRegisteredPartners();
+        let filtered = [...list];
+        if (filterVal === 'PENDING') filtered = filtered.filter(v => !v.kycVerified && !v.isBlocked);
+        else if (filterVal === 'VERIFIED') filtered = filtered.filter(v => v.kycVerified === true && !v.isBlocked);
+        else if (filterVal === 'BLOCKED') filtered = filtered.filter(v => v.isBlocked === true);
+
+        if (q) {
+          filtered = filtered.filter(v =>
+            [v.agencyName, v.name, v.phone, v.city, v.email].join(' ').toLowerCase().includes(q)
+          );
+        }
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="text-center py-10 text-slate-400 col-span-full font-medium">No partners match the current filter.</div>`;
+          return;
+        }
+        container.innerHTML = filtered.map(renderPartnerCard).join('');
+      }
+
+      function fetchRegisteredPartners() {
+        const container = document.getElementById('partnersGridContainer');
+        if (isDemoMode || !db) {
+          renderFilteredPartners(allVendorsCache);
+          return;
+        }
+        container.innerHTML = `<div class="text-center py-8 text-slate-400 col-span-full"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Loading partners...</div>`;
+        db.collection('vendors').get().then(snap => {
+          allVendorsCache = snap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
+          updatePendingKycBadge();
+          renderFilteredPartners(allVendorsCache);
+        }).catch(err => showToast('Error loading partners: ' + err.message, 'error'));
+      }
+
+      function renderPartnerProfileModal(vendorId, v) {
+        document.getElementById('kycModalVendorUid').textContent = 'Vendor UID: ' + vendorId;
+        const body = document.getElementById('partnerDetailsBody');
+        const selfie = safeUrl(v.selfieUrl);
+
+        body.innerHTML = `
+          <div class="space-y-2.5 text-xs">
+            <div class="grid grid-cols-1 gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+              <p><span class="font-semibold text-slate-500">Agency Name:</span> <b class="text-slate-900">${escapeHtml(v.agencyName || v.name || '-')}</b></p>
+              <p><span class="font-semibold text-slate-500">Owner Name:</span> ${escapeHtml(v.name || '-')}</p>
+              <p><span class="font-semibold text-slate-500">Mobile:</span> ${v.phone ? `<a href="tel:${encodeURIComponent(v.phone)}" class="text-blue-600 font-bold hover:underline">${escapeHtml(v.phone)}</a>` : '-'}</p>
+              <p><span class="font-semibold text-slate-500">City:</span> ${escapeHtml(v.city || '-')}</p>
+              <p><span class="font-semibold text-slate-500">Email:</span> ${escapeHtml(v.email || '-')}</p>
+              <p><span class="font-semibold text-slate-500">Address:</span> ${escapeHtml(v.address || '-')}</p>
+              <p><span class="font-semibold text-slate-500">Status:</span>
+                <span class="px-2 py-0.5 rounded-full font-bold ${v.isBlocked ? 'bg-rose-600 text-white' : v.kycVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                  ${v.isBlocked ? 'Blocked ⛔' : v.kycVerified ? 'Verified ✓' : 'Pending KYC'}
+                </span>
+              </p>
+            </div>
+            ${selfie ? `<div class="pt-1 text-center"><p class="font-bold text-slate-500 mb-1.5">Partner Live Selfie</p><img src="${selfie}" alt="Partner Selfie" class="w-28 h-28 object-cover rounded-2xl mx-auto border border-slate-200 shadow-sm" /></div>` : ''}
+            <div class="grid grid-cols-2 gap-2 pt-2">
+              <button type="button" data-action="approve-partner" data-vendor-id="${escapeHtml(vendorId)}" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 rounded-xl font-bold transition">
+                Approve Profile
+              </button>
+              <button type="button" data-action="block-partner" data-vendor-id="${escapeHtml(vendorId)}" class="bg-rose-600 hover:bg-rose-700 text-white py-2.5 rounded-xl font-bold transition">
+                Block Partner
+              </button>
+            </div>
+          </div>`;
+      }
+
+      function inspectPartnerProfile(vendorId) {
+        document.getElementById('kycModalVendorUid').textContent = 'Vendor UID: ' + vendorId;
+        document.getElementById('partnerDetailsBody').innerHTML = `<p class="text-slate-400 text-center py-6"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Fetching vendor details...</p>`;
+        openModal('partnerDetailsModal');
+
+        if (isDemoMode || !db) {
+          const v = allVendorsCache.find(x => x.uid === vendorId);
+          if (!v) {
+            document.getElementById('partnerDetailsBody').innerHTML = `<p class="text-center text-slate-500 py-4">Partner not found.</p>`;
+            return;
+          }
+          renderPartnerProfileModal(vendorId, v);
+          return;
+        }
+
+        db.collection('vendors').doc(vendorId).get().then(doc => {
+          if (!doc.exists) {
+            document.getElementById('partnerDetailsBody').innerHTML = `<p class="text-center text-slate-500 py-4">Partner not found.</p>`;
+            return;
+          }
+          renderPartnerProfileModal(vendorId, doc.data());
+        }).catch(err => showToast('Failed to load vendor: ' + err.message, 'error'));
+      }
+
+      function setPartnerKycStatus(vendorId, isApproved) {
+        if (isDemoMode || !db) {
+          const v = allVendorsCache.find(x => x.uid === vendorId);
+          if (v) { v.kycVerified = isApproved; v.isBlocked = false; v.blockReason = ''; }
+          updatePendingKycBadge();
+          closeModal('partnerDetailsModal');
+          renderFilteredPartners(allVendorsCache);
+          applyBookingFiltersAndRender();
+          showToast('Partner KYC approved!', 'success');
+          return;
+        }
+        db.collection('vendors').doc(vendorId).update({ kycVerified: isApproved }).then(() => {
+          closeModal('partnerDetailsModal');
+          showToast('Partner status updated!', 'success');
+          fetchRegisteredPartners();
+        }).catch(err => showToast('Error: ' + err.message, 'error'));
+      }
+
+      function promptBlockVendor(uid) {
+        const v = allVendorsCache.find(x => x.uid === uid);
+        closeModal('partnerDetailsModal');
+        document.getElementById('blockModalVendorUid').value = uid;
+        document.getElementById('blockModalVendorName').textContent = v ? (v.agencyName || v.name || 'Partner') : 'Partner';
+        document.getElementById('blockReasonInput').value = '';
+        openModal('vendorBlockModal');
+      }
+
+      function confirmBlockVendor() {
+        const uid = document.getElementById('blockModalVendorUid').value;
+        const reason = document.getElementById('blockReasonInput').value.trim();
+        if (!reason) {
+          showToast('Please enter a reason for blocking this partner.', 'warning');
+          return;
+        }
+        if (isDemoMode || !db) {
+          const v = allVendorsCache.find(x => x.uid === uid);
+          if (v) { v.isBlocked = true; v.blockReason = reason; }
+          updatePendingKycBadge();
+          closeModal('vendorBlockModal');
+          renderFilteredPartners(allVendorsCache);
+          showToast('Partner blocked.', 'success');
+          return;
+        }
+        db.collection('vendors').doc(uid).update({
+          isBlocked: true,
+          blockReason: reason,
+          blockedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+          closeModal('vendorBlockModal');
+          showToast('Partner blocked immediately.', 'success');
+          fetchRegisteredPartners();
+        }).catch(err => showToast('Error: ' + err.message, 'error'));
+      }
+
+      function unblockVendorDirectly(uid) {
+        openConfirmModal({
+          title: 'Unblock Partner?',
+          message: 'This partner will regain access to the Available Leads pool immediately.',
+          confirmLabel: 'Unblock',
+          variant: 'primary',
+          onConfirm: () => {
+            if (isDemoMode || !db) {
+              const v = allVendorsCache.find(x => x.uid === uid);
+              if (v) { v.isBlocked = false; v.blockReason = ''; }
+              updatePendingKycBadge();
+              renderFilteredPartners(allVendorsCache);
+              showToast('Partner unblocked.', 'success');
+              return;
+            }
+            db.collection('vendors').doc(uid).update({ isBlocked: false, blockReason: '' }).then(() => {
+              showToast('Partner unblocked!', 'success');
+              fetchRegisteredPartners();
+            }).catch(err => showToast('Error: ' + err.message, 'error'));
+          }
         });
       }
-    }
 
-    function fetchRegisteredPartners() {
-      const container = document.getElementById('partnersGridContainer');
-      container.innerHTML = `<div class="text-center py-6 text-slate-400 col-span-3">Loading...</div>`;
+      // ============================================================
+      // 11. FLEET DIRECTORY
+      // ============================================================
+      function renderFleetList(records) {
+        const container = document.getElementById('fleetGridContainer');
+        const q = (document.getElementById('fleetSearchInput').value || '').trim().toLowerCase();
+        const unique = [];
+        const seen = new Set();
 
-      db.collection("vendors").get().then(snap => {
-        if (snap.empty) { container.innerHTML = `<div class="text-center py-6 text-slate-400 col-span-3">No partners registered yet.</div>`; return; }
-        container.innerHTML = snap.docs.map(doc => {
-          const v = { uid: doc.id, ...doc.data() };
-          return `
-            <div class="bg-slate-50 border rounded-2xl p-4 space-y-2">
-              <h4 class="font-bold text-slate-800 text-sm">${v.agencyName || v.name || 'Partner Agency'}</h4>
-              <p class="text-[11px] text-slate-600"><i class="fa-solid fa-phone mr-1"></i> ${v.phone || 'No Phone'}</p>
-              <p class="text-[11px] text-blue-600"><i class="fa-solid fa-city mr-1"></i> ${v.city || 'City not specified'}</p>
-              <p class="text-[11px] text-slate-500">${v.email || '-'}</p>
-              <div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded ${v.isBlocked ? 'bg-rose-600 text-white' : v.kycVerified ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                  ${v.isBlocked ? 'Blocked ⛔' : v.kycVerified ? 'Verified ✓' : 'Profile Pending'}
-                </span>
-              </div>
-              <div class="grid grid-cols-2 gap-1 pt-2">
-                <button onclick="inspectPartnerProfile('${v.uid}')" class="bg-white border text-xs py-1.5 rounded-lg font-semibold hover:bg-slate-100">View Details</button>
-                ${v.isBlocked ? `<button onclick="unblockVendorDirectly('${v.uid}')" class="bg-emerald-600 text-white text-xs py-1.5 rounded-lg font-semibold">Unblock</button>` : `<button onclick="promptBlockVendor('${v.uid}', '${(v.agencyName || v.name || '').replace(/'/g, "\\'")}')" class="bg-rose-50 border text-rose-700 text-xs py-1.5 rounded-lg font-semibold">Block</button>`}
-              </div>
+        records.forEach(b => {
+          const cab = (b.cabNumber || '').trim().toUpperCase();
+          if (cab && !seen.has(cab)) {
+            seen.add(cab);
+            unique.push(b);
+          }
+        });
+
+        const filtered = q
+          ? unique.filter(f => [f.cabNumber, f.cabSegment, f.driverName, f.driverPhone, f.vehicle].join(' ').toLowerCase().includes(q))
+          : unique;
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<div class="text-center py-10 text-slate-400 col-span-full font-medium">No active cabs found.</div>`;
+          return;
+        }
+
+        container.innerHTML = filtered.map(f => `
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5 flex items-start justify-between gap-2">
+            <div>
+              <p class="font-mono font-extrabold text-slate-900 text-sm">${escapeHtml(f.cabNumber)}</p>
+              <p class="text-[11px] font-bold text-slate-700">${escapeHtml(f.driverName || 'Driver')}</p>
+              <p class="text-[11px] text-blue-600 font-semibold">${f.driverPhone ? `<a href="tel:${encodeURIComponent(f.driverPhone)}" class="hover:underline">${escapeHtml(f.driverPhone)}</a>` : 'N/A'}</p>
             </div>
-          `;
-        }).join('');
-      });
-    }
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-white border border-slate-200 text-slate-600 whitespace-nowrap">
+              ${escapeHtml(f.cabSegment || f.vehicle || 'Cab')}
+            </span>
+          </div>`).join('');
+      }
 
-    function fetchFleetDirectory() {
-      const container = document.getElementById('fleetGridContainer');
-      db.collection("bookings").where("cabNumber", "!=", "").get().then(snap => {
-        if (snap.empty) { container.innerHTML = `<div class="text-center py-6 text-slate-400 col-span-3">No active cabs.</div>`; return; }
-        const unique = []; const seen = new Set();
-        snap.forEach(d => { const b = d.data(); if (b.cabNumber && !seen.has(b.cabNumber)) { seen.add(b.cabNumber); unique.push(b); } });
-        
-        container.innerHTML = unique.map(f => `
-          <div class="bg-slate-50 border rounded-2xl p-4 space-y-1">
-            <p class="font-mono font-bold text-slate-900">${f.cabNumber} ${f.cabSegment ? '(' + f.cabSegment + ')' : ''}</p>
-            <p class="font-bold text-slate-800 text-xs">${f.driverName || 'Driver'} (${f.driverPhone || 'N/A'})</p>
-          </div>
-        `).join('');
-      });
-    }
+      function fetchFleetDirectory() {
+        if (isDemoMode || !db) {
+          renderFleetList(allMasterBookings);
+          return;
+        }
+        db.collection('bookings').where('cabNumber', '!=', '').get().then(snap => {
+          renderFleetList(snap.docs.map(d => d.data()));
+        }).catch(err => showToast('Fleet load error: ' + err.message, 'error'));
+      }
 
-    function publishBroadcastAnnouncement() {
-      const title = document.getElementById('broadcastTitle').value.trim();
-      const message = document.getElementById('broadcastMessage').value.trim();
-      if (!title || !message) return alert("Title aur Message bharein!");
+      // ============================================================
+      // 12. BROADCAST & OFFERS
+      // ============================================================
+      function publishBroadcastAnnouncement() {
+        const target = document.getElementById('broadcastTarget').value;
+        const type = document.getElementById('broadcastType').value;
+        const coupon = document.getElementById('broadcastCoupon').value.trim().toUpperCase();
+        const title = document.getElementById('broadcastTitle').value.trim();
+        const message = document.getElementById('broadcastMessage').value.trim();
 
-      db.collection("broadcast_announcements").add({
-        target: document.getElementById('broadcastTarget').value,
-        title, message, isActive: true, createdAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(() => { alert("Published!"); loadActiveBroadcasts(); });
-    }
+        if (!title || !message) {
+          showToast('Please enter both Title and Message.', 'warning');
+          return;
+        }
 
-    function loadActiveBroadcasts() {
-      const container = document.getElementById('activeBroadcastsContainer');
-      db.collection("broadcast_announcements").orderBy("createdAt", "desc").limit(10).get().then(snap => {
-        if (snap.empty) { container.innerHTML = `<p class="text-slate-400 text-center">No broadcasts.</p>`; return; }
-        container.innerHTML = snap.docs.map(doc => {
-          const a = doc.data();
-          return `<div class="bg-slate-50 border rounded-xl p-3 flex justify-between"><div><b>${a.title}</b><p>${a.message}</p></div><button onclick="db.collection('broadcast_announcements').doc('${doc.id}').delete().then(()=>loadActiveBroadcasts())" class="text-rose-600"><i class="fa-solid fa-trash"></i></button></div>`;
-        }).join('');
-      });
-    }
+        const payload = {
+          target,
+          type,
+          coupon,
+          title,
+          message,
+          isActive: true,
+          createdBy: currentAdminUser ? currentAdminUser.email : 'admin'
+        };
 
-    function toggleCustomDateInputs(val) {
-      const row = document.getElementById('customDateRow');
-      if (val === 'CUSTOM') row.classList.remove('hidden'); else row.classList.add('hidden');
-    }
+        if (isDemoMode || !db) {
+          allBroadcastsCache.unshift({ id: 'bc-' + Date.now(), ...payload });
+          clearBroadcastForm();
+          renderBroadcasts(allBroadcastsCache);
+          showToast('Announcement published!', 'success');
+          return;
+        }
 
-    // WORKING CSV EXPORT ENGINE
-    function downloadSpecificSegment(s) { document.getElementById('exportTripSegment').value = s; downloadSegmentedCsv(); }
-    
-    function downloadSegmentedCsv() {
-      const segment = document.getElementById('exportTripSegment').value;
-      const statusFilter = document.getElementById('exportStatus').value;
+        const btn = document.getElementById('publishBroadcastBtn');
+        btn.disabled = true;
+        db.collection('broadcast_announcements').add({
+          ...payload,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).then(() => {
+          btn.disabled = false;
+          clearBroadcastForm();
+          loadActiveBroadcasts();
+          showToast('Live announcement published!', 'success');
+        }).catch(err => {
+          btn.disabled = false;
+          showToast('Publish failed: ' + err.message, 'error');
+        });
+      }
 
-      let list = [...allMasterBookings];
-      if (segment !== "ALL") {
-        if (segment === "Airport Transfer") {
-          list = list.filter(b => b.type && b.type.includes("Airport Transfer"));
+      function clearBroadcastForm() {
+        document.getElementById('broadcastCoupon').value = '';
+        document.getElementById('broadcastTitle').value = '';
+        document.getElementById('broadcastMessage').value = '';
+      }
+
+      function renderBroadcasts(list) {
+        const container = document.getElementById('activeBroadcastsContainer');
+        if (list.length === 0) {
+          container.innerHTML = `<p class="text-slate-400 text-center py-6">No active announcements yet.</p>`;
+          return;
+        }
+
+        const typeStyles = {
+          OFFER: 'bg-emerald-100 text-emerald-800',
+          SURGE: 'bg-purple-100 text-purple-800',
+          ALERT: 'bg-rose-100 text-rose-800',
+          FESTIVE: 'bg-amber-100 text-amber-800'
+        };
+
+        container.innerHTML = list.map(a => `
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                <span class="px-2 py-0.5 rounded-full ${typeStyles[a.type] || 'bg-slate-200 text-slate-700'}">${escapeHtml(a.type || 'ALERT')}</span>
+                <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${escapeHtml(a.target || 'ALL')}</span>
+                ${a.coupon ? `<span class="px-2 py-0.5 rounded-md bg-slate-900 text-amber-300 font-mono">${escapeHtml(a.coupon)}</span>` : ''}
+              </div>
+              <p class="font-bold text-slate-900 text-xs">${escapeHtml(a.title)}</p>
+              <p class="text-[11px] text-slate-600 leading-relaxed">${escapeHtml(a.message)}</p>
+            </div>
+            <button type="button" data-action="delete-broadcast" data-broadcast-id="${escapeHtml(a.id)}" title="Delete announcement" class="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-2 rounded-lg transition shrink-0">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </div>`).join('');
+      }
+
+      function loadActiveBroadcasts() {
+        if (isDemoMode || !db) {
+          renderBroadcasts(allBroadcastsCache);
+          return;
+        }
+        db.collection('broadcast_announcements').orderBy('createdAt', 'desc').limit(15).get().then(snap => {
+          allBroadcastsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          renderBroadcasts(allBroadcastsCache);
+        }).catch(err => showToast('Broadcast load error: ' + err.message, 'error'));
+      }
+
+      function deleteBroadcast(id) {
+        openConfirmModal({
+          title: 'Delete Announcement?',
+          message: 'This broadcast banner will be removed from user screens immediately.',
+          confirmLabel: 'Delete',
+          variant: 'danger',
+          onConfirm: () => {
+            if (isDemoMode || !db) {
+              allBroadcastsCache = allBroadcastsCache.filter(x => x.id !== id);
+              renderBroadcasts(allBroadcastsCache);
+              showToast('Announcement deleted.', 'success');
+              return;
+            }
+            db.collection('broadcast_announcements').doc(id).delete().then(() => {
+              loadActiveBroadcasts();
+              showToast('Announcement deleted.', 'success');
+            }).catch(err => showToast('Delete error: ' + err.message, 'error'));
+          }
+        });
+      }
+
+      // ============================================================
+      // 13. SEGMENTED CSV EXPORT ENGINE (WITH DATE & PEAK FILTERS)
+      // ============================================================
+      function toggleCustomDateInputs(val) {
+        const row = document.getElementById('customDateRow');
+        if (val === 'CUSTOM') {
+          row.classList.remove('hidden');
+          row.classList.add('grid');
         } else {
-          list = list.filter(b => b.type === segment);
+          row.classList.add('hidden');
+          row.classList.remove('grid');
         }
       }
-      if (statusFilter !== "ALL") list = list.filter(b => b.status === statusFilter);
 
-      if (list.length === 0) return alert("No bookings match the export filter.");
+      function getFilteredBookingsForExport() {
+        const segment = document.getElementById('exportTripSegment').value;
+        const dateRange = document.getElementById('exportDateRange').value;
+        const peakWindow = document.getElementById('exportPeakWindow').value;
+        const statusFilter = document.getElementById('exportStatus').value;
+        const startDate = document.getElementById('customStartDate').value;
+        const endDate = document.getElementById('customEndDate').value;
 
-      const headers = ["Booking ID", "Date", "Customer Name", "Phone", "From", "To", "Vehicle", "Trip Type", "Total Fare", "Status"];
-      const rows = list.map(b => [
-        `"${b.bookingId || ''}"`, `"${b.date || ''}"`, `"${(b.name || '').replace(/"/g, '""')}"`,
-        `"${b.phone || ''}"`, `"${(b.from || '').replace(/"/g, '""')}"`, `"${(b.to || '').replace(/"/g, '""')}"`,
-        `"${b.vehicle || ''}"`, `"${b.type || ''}"`, b.total || 0, `"${b.status || ''}"`
-      ].join(','));
+        const now = new Date();
+        const todayStr = toIsoDate(now);
+        const sevenDaysAgoStr = toIsoDate(new Date(Date.now() - 6 * 86400000));
+        const monthPrefix = todayStr.slice(0, 7);
 
-      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows].join('\n');
-      const link = document.createElement("a");
-      link.setAttribute("href", encodeURI(csvContent));
-      link.setAttribute("download", `Tripvyom_Bookings_${new Date().toISOString().slice(0,10)}.csv`);
-      document.body.appendChild(link); link.click(); document.body.removeChild(link);
-    }
+        return allMasterBookings.filter(b => {
+          if (segment !== 'ALL') {
+            if (segment === 'Airport Transfer') {
+              if (!b.type || !b.type.includes('Airport Transfer')) return false;
+            } else if (b.type !== segment) {
+              return false;
+            }
+          }
 
-    function addStaffMember() {
-      const email = document.getElementById('staffEmailInput').value.trim().toLowerCase();
-      db.collection("staff_roles").doc(email).set({
-        email, role: document.getElementById('staffRoleSelect').value, status: document.getElementById('staffStatusSelect').value
-      }).then(() => { alert("Staff added!"); loadStaffList(); });
-    }
+          if (statusFilter !== 'ALL' && b.status !== statusFilter) return false;
 
-    function loadStaffList() {
-      db.collection("staff_roles").onSnapshot(snap => {
+          if (dateRange !== 'ALL') {
+            const d = b.date || '';
+            if (dateRange === 'TODAY' && d !== todayStr) return false;
+            if (dateRange === 'LAST_7_DAYS' && (d < sevenDaysAgoStr || d > todayStr)) return false;
+            if (dateRange === 'THIS_MONTH' && !d.startsWith(monthPrefix)) return false;
+            if (dateRange === 'CUSTOM') {
+              if (startDate && d < startDate) return false;
+              if (endDate && d > endDate) return false;
+            }
+          }
+
+          if (peakWindow === 'PEAK_ONLY' && !isPeakTime(b.time)) return false;
+          if (peakWindow === 'NON_PEAK' && isPeakTime(b.time)) return false;
+
+          return true;
+        });
+      }
+
+      function updateExportMatchCount() {
+        const count = getFilteredBookingsForExport().length;
+        const el = document.getElementById('exportMatchCount');
+        if (el) el.textContent = `${count} matching`;
+      }
+
+      function triggerCsvDownload(filename, content) {
+        const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function downloadSegmentedCsv() {
+        const list = getFilteredBookingsForExport();
+        if (list.length === 0) {
+          showToast('No bookings match the selected export filters.', 'warning');
+          return;
+        }
+
+        const headers = [
+          'Booking ID', 'Date', 'Time', 'Peak Window', 'Customer Name', 'Phone',
+          'From', 'To', 'Vehicle', 'Trip Type', 'Included KM', 'Extra KM Rate',
+          'Total Fare', 'Pickup Pay (45%)', 'Status', 'Penalty', 'Driver Name', 'Cab Number'
+        ];
+
+        const rows = list.map(b => [
+          csvCell(b.bookingId || b.docId),
+          csvCell(b.date || ''),
+          csvCell(b.time || ''),
+          csvCell(isPeakTime(b.time) ? 'PEAK' : 'OFF-PEAK'),
+          csvCell(b.name || ''),
+          csvCell(b.phone || ''),
+          csvCell(b.from || ''),
+          csvCell(b.to || ''),
+          csvCell(b.vehicle || ''),
+          csvCell(b.type || ''),
+          csvCell(b.includedKm || ''),
+          csvCell(b.extraKmRate || ''),
+          Number(b.total) || 0,
+          b.pickupPay !== undefined ? Number(b.pickupPay) : Math.round((Number(b.total) || 0) * 0.45),
+          csvCell(b.status || ''),
+          Number(b.customerPenalty) || 0,
+          csvCell(b.driverName || ''),
+          csvCell(b.cabNumber || '')
+        ].join(','));
+
+        const csvString = [headers.join(','), ...rows].join('\r\n');
+        const segSlug = document.getElementById('exportTripSegment').value.replace(/\s+/g, '_');
+        triggerCsvDownload(`Tripvyom_${segSlug}_${toIsoDate(new Date())}.csv`, csvString);
+        showToast(`Exported ${list.length} booking rows to CSV.`, 'success');
+      }
+
+      // ============================================================
+      // 14. STAFF MANAGEMENT
+      // ============================================================
+      function renderStaffList(list) {
         const container = document.getElementById('staffListContainer');
         if (!container) return;
-        container.innerHTML = snap.docs.map(d => `<div class="flex justify-between bg-slate-50 p-2 rounded-xl"><span>${d.data().email} (${d.data().role})</span><button onclick="db.collection('staff_roles').doc('${d.id}').delete()" class="text-rose-600">Delete</button></div>`).join('');
+        if (list.length === 0) {
+          container.innerHTML = `<p class="text-slate-400 text-center py-3">No staff operators configured.</p>`;
+          return;
+        }
+        container.innerHTML = list.map(s => {
+          const active = s.status !== 'inactive';
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 px-3 py-2 rounded-xl">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-800 truncate">${escapeHtml(s.email)}</p>
+                <p class="text-[10px] font-semibold ${active ? 'text-emerald-600' : 'text-amber-600'}">
+                  ${escapeHtml(s.role)} · ${active ? 'Active' : 'Inactive'}
+                </p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="toggle-staff" data-staff-email="${escapeHtml(s.email)}" class="text-[10px] font-bold px-2 py-1 rounded-lg border ${active ? 'bg-amber-50 border-amber-200 text-amber-700' : 'bg-emerald-50 border-emerald-200 text-emerald-700'} transition">
+                  ${active ? 'Pause' : 'Activate'}
+                </button>
+                <button type="button" data-action="delete-staff" data-staff-email="${escapeHtml(s.email)}" class="text-rose-600 hover:bg-rose-50 px-2 py-1 rounded-lg text-[10px] font-bold transition">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function addStaffMember() {
+        const email = document.getElementById('staffEmailInput').value.trim().toLowerCase();
+        const role = document.getElementById('staffRoleSelect').value;
+        const status = document.getElementById('staffStatusSelect').value;
+
+        if (!email || !email.includes('@')) {
+          showToast('Enter a valid Google email address.', 'warning');
+          return;
+        }
+
+        if (isDemoMode || !db) {
+          const idx = allStaffCache.findIndex(s => s.email === email);
+          if (idx >= 0) allStaffCache[idx] = { email, role, status };
+          else allStaffCache.push({ email, role, status });
+          document.getElementById('staffEmailInput').value = '';
+          renderStaffList(allStaffCache);
+          showToast(`Access saved for ${email}.`, 'success');
+          return;
+        }
+
+        db.collection('staff_roles').doc(email).set({ email, role, status }).then(() => {
+          document.getElementById('staffEmailInput').value = '';
+          showToast(`Staff access granted for ${email}.`, 'success');
+        }).catch(err => showToast('Error: ' + err.message, 'error'));
+      }
+
+      function toggleStaffStatus(email) {
+        const target = allStaffCache.find(s => s.email === email);
+        if (!target) return;
+        const nextStatus = target.status === 'inactive' ? 'active' : 'inactive';
+        if (isDemoMode || !db) {
+          target.status = nextStatus;
+          renderStaffList(allStaffCache);
+          showToast(`${email} set to ${nextStatus}.`, 'info');
+          return;
+        }
+        db.collection('staff_roles').doc(email).update({ status: nextStatus }).then(() => {
+          showToast(`${email} set to ${nextStatus}.`, 'info');
+        }).catch(err => showToast('Error: ' + err.message, 'error'));
+      }
+
+      function deleteStaffMember(email) {
+        openConfirmModal({
+          title: 'Remove Staff Access?',
+          message: `Remove ${email} from Tripvyom Operations Hub?`,
+          confirmLabel: 'Remove',
+          variant: 'danger',
+          onConfirm: () => {
+            if (isDemoMode || !db) {
+              allStaffCache = allStaffCache.filter(s => s.email !== email);
+              renderStaffList(allStaffCache);
+              showToast('Staff member removed.', 'success');
+              return;
+            }
+            db.collection('staff_roles').doc(email).delete().then(() => {
+              showToast('Staff member removed.', 'success');
+            }).catch(err => showToast('Error: ' + err.message, 'error'));
+          }
+        });
+      }
+
+      function loadStaffList() {
+        if (isDemoMode || !db) {
+          renderStaffList(allStaffCache);
+          return;
+        }
+        if (staffUnsub) staffUnsub();
+        staffUnsub = db.collection('staff_roles').onSnapshot(snap => {
+          allStaffCache = snap.docs.map(d => ({ email: d.id, ...d.data() }));
+          renderStaffList(allStaffCache);
+        });
+      }
+
+      // ============================================================
+      // 15. PRICING CSV SAMPLE & UPLOAD ENGINES (FULL DATA PRESERVED)
+      // ============================================================
+      function downloadSampleOutstationCsv() {
+        const sample = [
+          'FARE ID,FARE NAME,CAB TYPE,SOURCE CITY,DESTINATION CITY,BASE FARE,INCLUDED KM,EXTRA KM CHARGE',
+          '0001,BHOPAL TO INDORE ONE WAY,HATCHBACK,BHOPAL,INDORE,1800,196,11',
+          '0002,BHOPAL TO INDORE ONE WAY,SEDAN,BHOPAL,INDORE,2400,196,12',
+          '0003,BHOPAL TO INDORE ONE WAY,SUV,BHOPAL,INDORE,4000,196,20'
+        ].join('\r\n');
+        triggerCsvDownload('Tripvyom_Outstation_Sample.csv', sample);
+      }
+
+      function uploadOutstationCsv() {
+        const file = document.getElementById('outstationCsvInput').files[0];
+        if (!file) {
+          showToast('Please select an Outstation CSV file.', 'warning');
+          return;
+        }
+
+        const btn = document.getElementById('uploadOutstationBtn');
+        const statusEl = document.getElementById('outstationUploadStatus');
+        btn.textContent = 'Parsing...';
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const lines = String(e.target.result || '').split(/\r\n|\n/).filter(l => l.trim().length > 0);
+          if (lines.length < 2) {
+            btn.textContent = 'Upload Outstation'; btn.disabled = false;
+            showToast('Outstation CSV file appears empty or invalid.', 'error');
+            return;
+          }
+
+          const routePackages = {};
+          let count = 0;
+
+          for (let i = 1; i < lines.length; i++) {
+            const p = parseCsvLine(lines[i]);
+            if (p.length >= 6) {
+              const fareId = p[0] || '';
+              const fareName = p[1] || '';
+              const cabType = p[2] || '';
+              const from = (p[3] || '').toLowerCase();
+              const to = (p[4] || '').toLowerCase();
+              const baseFare = Number(p[5]);
+              const includedKm = Number(p[6]) || 0;
+              const extraKmCharge = Number(p[7]) || 0;
+
+              if (from && to && cabType && !isNaN(baseFare) && baseFare > 0) {
+                const routeKey = `${from}-${to}`;
+                if (!routePackages[routeKey]) routePackages[routeKey] = {};
+                const normCab = normalizeCabType(cabType);
+                routePackages[routeKey][normCab] = {
+                  fareId,
+                  fareName,
+                  baseFare,
+                  includedKm,
+                  extraKmCharge
+                };
+                count++;
+              }
+            }
+          }
+
+          if (count === 0) {
+            btn.textContent = 'Upload Outstation'; btn.disabled = false;
+            showToast('No valid outstation rows found in CSV.', 'error');
+            return;
+          }
+
+          if (isDemoMode || !db) {
+            btn.textContent = 'Upload Outstation'; btn.disabled = false;
+            document.getElementById('outstationCsvInput').value = '';
+            statusEl.textContent = `Demo parsed ${count} outstation records (with Included KM & Extra KM Rate).`;
+            statusEl.classList.remove('hidden');
+            showToast(`Parsed ${count} outstation route rules (demo mode).`, 'success');
+            return;
+          }
+
+          db.collection('pricing_rules').doc('fixed_routes').set(routePackages, { merge: true }).then(() => {
+            btn.textContent = 'Upload Outstation'; btn.disabled = false;
+            document.getElementById('outstationCsvInput').value = '';
+            statusEl.textContent = `Uploaded ${count} outstation records to Firestore.`;
+            statusEl.classList.remove('hidden');
+            showToast(`Uploaded ${count} outstation route records!`, 'success');
+          }).catch(err => {
+            btn.textContent = 'Upload Outstation'; btn.disabled = false;
+            showToast('Upload error: ' + err.message, 'error');
+          });
+        };
+        reader.readAsText(file);
+      }
+
+      function downloadSampleLocalCsv() {
+        const sample = [
+          'FARE ID,FARE NAME,CAB TYPE,CITY,BASE FARE,INCLUDED KM,INCLUDED HOURS,EXTRA KM CHARGE,EXTRA HOURS CHARGE',
+          '1001,BHOPAL LOCAL 4H/40KM,SEDAN,BHOPAL,1800,40,4,15,150',
+          '1002,BHOPAL LOCAL 8H/80KM,SEDAN,BHOPAL,2800,80,8,15,150',
+          '1003,BHOPAL LOCAL 8H/80KM,SUV,BHOPAL,3500,80,8,20,250'
+        ].join('\r\n');
+        triggerCsvDownload('Tripvyom_LocalRental_Sample.csv', sample);
+      }
+
+      function uploadLocalCsv() {
+        const file = document.getElementById('localCsvInput').files[0];
+        if (!file) {
+          showToast('Please select a Local Rental CSV file.', 'warning');
+          return;
+        }
+
+        const btn = document.getElementById('uploadLocalBtn');
+        const statusEl = document.getElementById('localUploadStatus');
+        btn.textContent = 'Parsing...';
+        btn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const lines = String(e.target.result || '').split(/\r\n|\n/).filter(l => l.trim().length > 0);
+          if (lines.length < 2) {
+            btn.textContent = 'Upload Local'; btn.disabled = false;
+            showToast('Local Rental CSV file appears empty or invalid.', 'error');
+            return;
+          }
+
+          const localPackages = {};
+          let count = 0;
+
+          for (let i = 1; i < lines.length; i++) {
+            const p = parseCsvLine(lines[i]);
+            if (p.length >= 9) {
+              const fareId = p[0] || '';
+              const fareName = p[1] || '';
+              const cabType = p[2] || '';
+              const city = (p[3] || '').toLowerCase();
+              const baseFare = Number(p[4]);
+              const includedKm = Number(p[5]) || 40;
+              const includedHours = Number(p[6]) || 4;
+              const extraKm = Number(p[7]) || 15;
+              const extraHr = Number(p[8]) || 150;
+
+              if (city && cabType && !isNaN(baseFare) && baseFare > 0) {
+                const normCab = normalizeCabType(cabType);
+                const pkgKey = `${includedHours}h_${includedKm}km`;
+                if (!localPackages[city]) localPackages[city] = {};
+                if (!localPackages[city][pkgKey]) localPackages[city][pkgKey] = {};
+
+                localPackages[city][pkgKey][normCab] = {
+                  fareId,
+                  fareName,
+                  baseFare,
+                  includedKm,
+                  includedHours,
+                  extraKm,
+                  extraHr
+                };
+                count++;
+              }
+            }
+          }
+
+          if (count === 0) {
+            btn.textContent = 'Upload Local'; btn.disabled = false;
+            showToast('No valid local rental rows found in CSV.', 'error');
+            return;
+          }
+
+          if (isDemoMode || !db) {
+            btn.textContent = 'Upload Local'; btn.disabled = false;
+            document.getElementById('localCsvInput').value = '';
+            statusEl.textContent = `Demo parsed ${count} local rental packages (keyed by city → hours/km → cab type).`;
+            statusEl.classList.remove('hidden');
+            showToast(`Parsed ${count} local rental packages (demo mode).`, 'success');
+            return;
+          }
+
+          db.collection('pricing_rules').doc('local_rentals').set(localPackages, { merge: true }).then(() => {
+            btn.textContent = 'Upload Local'; btn.disabled = false;
+            document.getElementById('localCsvInput').value = '';
+            statusEl.textContent = `Uploaded ${count} local rental packages to Firestore.`;
+            statusEl.classList.remove('hidden');
+            showToast(`Uploaded ${count} local rental packages!`, 'success');
+          }).catch(err => {
+            btn.textContent = 'Upload Local'; btn.disabled = false;
+            showToast('Upload error: ' + err.message, 'error');
+          });
+        };
+        reader.readAsText(file);
+      }
+
+      // ============================================================
+      // 16. EVENT LISTENERS & DELEGATION
+      // ============================================================
+      document.addEventListener('DOMContentLoaded', () => {
+        // Auth buttons
+        document.getElementById('googleLoginBtn').addEventListener('click', loginAdminWithGoogle);
+        document.getElementById('enterDemoModeBtn').addEventListener('click', enterDemoMode);
+        document.getElementById('logoutBtn').addEventListener('click', handleAdminLogout);
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchAdminTab(btn.dataset.tab));
+        });
+
+        // Search & status pills
+        document.getElementById('tableSearchInput').addEventListener('input', e => filterTableLocally(e.target.value));
+        document.getElementById('refreshBookingsBtn').addEventListener('click', () => {
+          fetchLiveBookings();
+          showToast('Bookings refreshed.', 'info');
+        });
+
+        document.querySelectorAll('.status-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            activeStatusPill = pill.dataset.statusPill;
+            document.querySelectorAll('.status-pill').forEach(p => {
+              p.className = p === pill
+                ? 'status-pill px-3 py-1 rounded-full bg-slate-900 text-white transition whitespace-nowrap'
+                : 'status-pill px-3 py-1 rounded-full bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition whitespace-nowrap';
+            });
+            applyBookingFiltersAndRender();
+          });
+        });
+
+        // CSV Export controls
+        ['exportTripSegment', 'exportDateRange', 'exportPeakWindow', 'exportStatus', 'customStartDate', 'customEndDate'].forEach(id => {
+          document.getElementById(id).addEventListener('change', () => {
+            if (id === 'exportDateRange') toggleCustomDateInputs(document.getElementById(id).value);
+            updateExportMatchCount();
+          });
+        });
+
+        document.getElementById('downloadFilteredCsvBtn').addEventListener('click', downloadSegmentedCsv);
+        document.querySelectorAll('.quick-csv-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('exportTripSegment').value = btn.dataset.quickSegment;
+            updateExportMatchCount();
+            downloadSegmentedCsv();
+          });
+        });
+        document.getElementById('resetExportFiltersBtn').addEventListener('click', () => {
+          document.getElementById('exportTripSegment').value = 'ALL';
+          document.getElementById('exportDateRange').value = 'ALL';
+          document.getElementById('exportPeakWindow').value = 'ALL';
+          document.getElementById('exportStatus').value = 'ALL';
+          document.getElementById('customStartDate').value = '';
+          document.getElementById('customEndDate').value = '';
+          toggleCustomDateInputs('ALL');
+          updateExportMatchCount();
+        });
+
+        // Partners & Fleet controls
+        document.getElementById('partnerKycFilterSelect').addEventListener('change', () => renderFilteredPartners(allVendorsCache));
+        document.getElementById('partnerSearchInput').addEventListener('input', () => renderFilteredPartners(allVendorsCache));
+        document.getElementById('refreshPartnersBtn').addEventListener('click', fetchRegisteredPartners);
+        document.getElementById('fleetSearchInput').addEventListener('input', () => renderFleetList(allMasterBookings));
+        document.getElementById('refreshFleetBtn').addEventListener('click', fetchFleetDirectory);
+
+        // Broadcast controls
+        document.getElementById('publishBroadcastBtn').addEventListener('click', publishBroadcastAnnouncement);
+        document.getElementById('refreshBroadcastsBtn').addEventListener('click', loadActiveBroadcasts);
+
+        // Staff & Pricing controls
+        document.getElementById('addStaffBtn').addEventListener('click', addStaffMember);
+        document.getElementById('sampleOutstationBtn').addEventListener('click', downloadSampleOutstationCsv);
+        document.getElementById('uploadOutstationBtn').addEventListener('click', uploadOutstationCsv);
+        document.getElementById('sampleLocalBtn').addEventListener('click', downloadSampleLocalCsv);
+        document.getElementById('uploadLocalBtn').addEventListener('click', uploadLocalCsv);
+
+        // Modal forms & action buttons
+        document.getElementById('editBookingForm').addEventListener('submit', saveEditedBooking);
+        document.getElementById('cancelWithPenaltyBtn').addEventListener('click', () => executeCancelBooking(true));
+        document.getElementById('cancelWaivedBtn').addEventListener('click', () => executeCancelBooking(false));
+        document.getElementById('confirmBlockVendorBtn').addEventListener('click', confirmBlockVendor);
+        document.getElementById('confirmDialogAcceptBtn').addEventListener('click', () => {
+          const cb = pendingConfirmCallback;
+          pendingConfirmCallback = null;
+          closeModal('confirmDialogModal');
+          if (typeof cb === 'function') cb();
+        });
+
+        // Close buttons & backdrop clicks
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        ['editBookingModal', 'cancelBookingModal', 'vendorBlockModal', 'partnerDetailsModal', 'confirmDialogModal'].forEach(id => {
+          const el = document.getElementById(id);
+          el.addEventListener('click', e => {
+            if (e.target === el) closeModal(id);
+          });
+        });
+
+        // Escape key closes topmost modal
+        document.addEventListener('keydown', e => {
+          if (e.key === 'Escape') {
+            ['confirmDialogModal', 'vendorBlockModal', 'cancelBookingModal', 'partnerDetailsModal', 'editBookingModal'].forEach(closeModal);
+          }
+        });
+
+        // Delegated action clicks for dynamically rendered elements
+        document.body.addEventListener('click', e => {
+          const btn = e.target.closest('[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+
+          if (action === 'edit-booking') openEditBookingModal(btn.dataset.docId);
+          else if (action === 'cancel-booking') promptCancelOptions(btn.dataset.docId, btn.dataset.total);
+          else if (action === 'inspect-partner') inspectPartnerProfile(btn.dataset.vendorId);
+          else if (action === 'approve-partner') setPartnerKycStatus(btn.dataset.vendorId, true);
+          else if (action === 'block-partner') promptBlockVendor(btn.dataset.vendorId);
+          else if (action === 'unblock-partner') unblockVendorDirectly(btn.dataset.vendorId);
+          else if (action === 'delete-broadcast') deleteBroadcast(btn.dataset.broadcastId);
+          else if (action === 'toggle-staff') toggleStaffStatus(btn.dataset.staffEmail);
+          else if (action === 'delete-staff') deleteStaffMember(btn.dataset.staffEmail);
+        });
       });
-    }
-
-    // 1. OUTSTATION CSV SAMPLE & UPLOAD ENGINE
-    function downloadSampleOutstationCsv() {
-      const sample = "FARE ID,FARE NAME,CAB TYPE,SOURCE CITY,DESTINATION CITY,BASE FARE,INCLUDED KM,EXTRA KM CHARGE\n0001,BHOPAL TO INDORE ONE WAY,HATCHBACK,BHOPAL,INDORE,1800,196,11\n0002,BHOPAL TO INDORE ONE WAY,SEDAN,BHOPAL,INDORE,2400,196,12\n0003,BHOPAL TO INDORE ONE WAY,SUV,BHOPAL,INDORE,4000,196,20";
-      const link = document.createElement("a");
-      link.setAttribute("href", "data:text/csv;charset=utf-8," + encodeURI(sample));
-      link.setAttribute("download", "Tripvyom_Outstation_Sample.csv");
-      document.body.appendChild(link); link.click(); document.body.removeChild(link);
-    }
-
-    function uploadOutstationCsv() {
-      const file = document.getElementById('outstationCsvInput').files[0];
-      if (!file) return alert("Kripya Outstation CSV file select karein!");
-
-      const reader = new FileReader();
-      const btn = document.getElementById('uploadOutstationBtn');
-      btn.innerText = "Parsing...";
-      btn.disabled = true;
-
-      reader.onload = function(e) {
-        const lines = e.target.result.split(/\r\n|\n/).filter(l => l.trim().length > 0);
-        if (lines.length < 2) {
-          btn.innerText = "Upload Outstation"; btn.disabled = false;
-          return alert("CSV file invalid hai!");
-        }
-
-        const routePackages = {};
-        let count = 0;
-
-        for (let i = 1; i < lines.length; i++) {
-          const p = lines[i].split(',').map(s => s.trim().replace(/^"|"$/g, ''));
-          if (p.length >= 6) {
-            const cabType = (p[2] || '').toUpperCase();
-            const from = (p[3] || '').toLowerCase();
-            const to = (p[4] || '').toLowerCase();
-            const baseFare = Number(p[5]);
-
-            if (from && to && cabType && !isNaN(baseFare) && baseFare > 0) {
-              const routeKey = `${from}-${to}`;
-              if (!routePackages[routeKey]) routePackages[routeKey] = {};
-              
-              let normCab = 'Sedan';
-              if (cabType.includes('HATCH')) normCab = 'Hatchback';
-              else if (cabType.includes('SEDAN')) normCab = 'Sedan';
-              else if (cabType.includes('MUV') || cabType.includes('ERTIGA')) normCab = 'MUV';
-              else if (cabType.includes('SUV') || cabType.includes('INNOVA')) normCab = 'SUV';
-
-              routePackages[routeKey][normCab] = baseFare;
-              count++;
-            }
-          }
-        }
-
-        if (count === 0) {
-          btn.innerText = "Upload Outstation"; btn.disabled = false;
-          return alert("Outstation CSV format read nahi ho paya.");
-        }
-
-        db.collection("pricing_rules").doc("fixed_routes").set(routePackages, { merge: true }).then(() => {
-          btn.innerText = "Upload Outstation"; btn.disabled = false;
-          document.getElementById('outstationCsvInput').value = '';
-          alert(`🎉 Success! ${count} outstation route records uploaded successfully.`);
-        }).catch(err => {
-          btn.innerText = "Upload Outstation"; btn.disabled = false;
-          alert("Error: " + err.message);
-        });
-      };
-      reader.readAsText(file);
-    }
-
-    // 2. LOCAL RENTAL CSV SAMPLE & UPLOAD ENGINE
-    function downloadSampleLocalCsv() {
-      const sample = "FARE ID,FARE NAME,CAB TYPE,CITY,BASE FARE,INCLUDED KM,INCLUDED HOURS,EXTRA KM CHARGE,EXTRA HOURS CHARGE\n1001,BHOPAL LOCAL 4H/40KM,SEDAN,BHOPAL,1800,40,4,15,150\n1002,BHOPAL LOCAL 8H/80KM,SUV,BHOPAL,3500,80,8,20,250";
-      const link = document.createElement("a");
-      link.setAttribute("href", "data:text/csv;charset=utf-8," + encodeURI(sample));
-      link.setAttribute("download", "Tripvyom_LocalRental_Sample.csv");
-      document.body.appendChild(link); link.click(); document.body.removeChild(link);
-    }
-
-    function uploadLocalCsv() {
-      const file = document.getElementById('localCsvInput').files[0];
-      if (!file) return alert("Kripya Local Rental CSV file select karein!");
-
-      const reader = new FileReader();
-      const btn = document.getElementById('uploadLocalBtn');
-      btn.innerText = "Parsing...";
-      btn.disabled = true;
-
-      reader.onload = function(e) {
-        const lines = e.target.result.split(/\r\n|\n/).filter(l => l.trim().length > 0);
-        if (lines.length < 2) {
-          btn.innerText = "Upload Local"; btn.disabled = false;
-          return alert("CSV file invalid hai!");
-        }
-
-        const localPackages = {};
-        let count = 0;
-
-        for (let i = 1; i < lines.length; i++) {
-          const p = lines[i].split(',').map(s => s.trim().replace(/^"|"$/g, ''));
-          if (p.length >= 9) {
-            const cabType = (p[2] || '').toUpperCase();
-            const city = (p[3] || '').toLowerCase();
-            const baseFare = Number(p[4]);
-
-            if (city && cabType && !isNaN(baseFare) && baseFare > 0) {
-              if (!localPackages[city]) localPackages[city] = {};
-              
-              let normCab = 'Sedan';
-              if (cabType.includes('HATCH')) normCab = 'Hatchback';
-              else if (cabType.includes('SEDAN')) normCab = 'Sedan';
-              else if (cabType.includes('MUV') || cabType.includes('ERTIGA')) normCab = 'MUV';
-              else if (cabType.includes('SUV') || cabType.includes('INNOVA')) normCab = 'SUV';
-
-              localPackages[city][normCab] = {
-                baseFare: baseFare,
-                includedKm: p[5] || '40',
-                includedHours: p[6] || '4',
-                extraKm: p[7] || '15',
-                extraHr: p[8] || '150'
-              };
-              count++;
-            }
-          }
-        }
-
-        if (count === 0) {
-          btn.innerText = "Upload Local"; btn.disabled = false;
-          return alert("Local Rental CSV format read nahi ho paya.");
-        }
-
-        db.collection("pricing_rules").doc("local_rentals").set(localPackages, { merge: true }).then(() => {
-          btn.innerText = "Upload Local"; btn.disabled = false;
-          document.getElementById('localCsvInput').value = '';
-          alert(`🎉 Success! ${count} local rental records uploaded successfully.`);
-        }).catch(err => {
-          btn.innerText = "Upload Local"; btn.disabled = false;
-          alert("Error: " + err.message);
-        });
-      };
-      reader.readAsText(file);
-    }
+    })();
   </script>
 </body>
 </html>
