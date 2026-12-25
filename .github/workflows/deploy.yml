@@ -10,18 +10,30 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Prepare folders & Firebase Hosting config
+      - name: Prepare folders, PWA files & Firebase Hosting config
         run: |
-          mkdir -p dist/customer dist/vendor dist/admin
+          mkdir -p dist/customer/.well-known dist/vendor/.well-known dist/admin
 
           cp index.html dist/customer/index.html
           cp partner.html dist/vendor/index.html
           cp admin.html dist/admin/index.html
 
-          # Copy favicon if present
-          cp favicon.png dist/customer/ 2>/dev/null || true
-          cp favicon.png dist/vendor/ 2>/dev/null || true
-          cp favicon.png dist/admin/ 2>/dev/null || true
+          # PWA manifests & service worker
+          cp manifest-customer.json dist/customer/manifest.json 2>/dev/null || true
+          cp manifest-partner.json dist/vendor/manifest.json 2>/dev/null || true
+          cp sw.js dist/customer/sw.js 2>/dev/null || true
+          cp sw.js dist/vendor/sw.js 2>/dev/null || true
+
+          # Icons & favicon (if present in repo root)
+          for f in favicon.png icon-192.png icon-512.png; do
+            cp "$f" dist/customer/ 2>/dev/null || true
+            cp "$f" dist/vendor/ 2>/dev/null || true
+            cp "$f" dist/admin/ 2>/dev/null || true
+          done
+
+          # TWA assetlinks.json (add later after PWABuilder download)
+          cp assetlinks-customer.json dist/customer/.well-known/assetlinks.json 2>/dev/null || true
+          cp assetlinks-partner.json dist/vendor/.well-known/assetlinks.json 2>/dev/null || true
 
           cat << 'EOF' > .firebaserc
           {
@@ -55,7 +67,6 @@ jobs:
                 "ignore": [
                   "firebase.json",
                   ".firebaserc",
-                  "**/.*",
                   "**/node_modules/**"
                 ]
               },
@@ -65,7 +76,6 @@ jobs:
                 "ignore": [
                   "firebase.json",
                   ".firebaserc",
-                  "**/.*",
                   "**/node_modules/**"
                 ]
               },
@@ -75,7 +85,6 @@ jobs:
                 "ignore": [
                   "firebase.json",
                   ".firebaserc",
-                  "**/.*",
                   "**/node_modules/**"
                 ]
               }
