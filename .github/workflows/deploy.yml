@@ -19,21 +19,22 @@ jobs:
           cp admin.html dist/admin/index.html
 
           # PWA manifests & service worker
-          cp manifest-customer.json dist/customer/manifest.json 2>/dev/null || true
-          cp manifest-partner.json dist/vendor/manifest.json 2>/dev/null || true
-          cp sw.js dist/customer/sw.js 2>/dev/null || true
-          cp sw.js dist/vendor/sw.js 2>/dev/null || true
+          cp manifest-customer.json dist/customer/manifest.json
+          cp manifest-partner.json dist/vendor/manifest.json
+          cp sw.js dist/customer/sw.js
+          cp sw.js dist/vendor/sw.js
 
-          # Icons & favicon (if present in repo root)
-          for f in favicon.png icon-192.png icon-512.png; do
-            cp "$f" dist/customer/ 2>/dev/null || true
-            cp "$f" dist/vendor/ 2>/dev/null || true
-            cp "$f" dist/admin/ 2>/dev/null || true
-          done
+          # Copy icons & logos into all 3 sites
+          cp icon-192.png icon-512.png favicon.png full_logo.png dist/customer/
+          cp icon-192.png icon-512.png favicon.png full_logo.png dist/vendor/
+          cp favicon.png full_logo.png dist/admin/
 
-          # TWA assetlinks.json (add later after PWABuilder download)
+          # TWA assetlinks.json (if added later)
           cp assetlinks-customer.json dist/customer/.well-known/assetlinks.json 2>/dev/null || true
           cp assetlinks-partner.json dist/vendor/.well-known/assetlinks.json 2>/dev/null || true
+
+          echo "=== FILES BEING DEPLOYED TO CUSTOMER ==="
+          ls -la dist/customer
 
           cat << 'EOF' > .firebaserc
           {
