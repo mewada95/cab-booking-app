@@ -85,6 +85,16 @@
       #receiptHeaderBox { background: #0f2554 !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
+  <link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#0f2554" />
+<link rel="apple-touch-icon" href="/icon-192.png" />
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+  }
+</script>
 </head>
 <body class="min-h-screen relative overflow-x-hidden pb-28 lg:pb-12">
 
