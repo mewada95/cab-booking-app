@@ -1,8 +1,1 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "in.tripvyom.partner",
-        "sha256_cert_fingerprints": ["20:F7:12:AC:ED:C8:8B:B5:0D:AB:AF:F5:CE:59:55:37:F3:2E:2D:23:02:67:DC:88:C8:F6:0A:D3:1E:FF:B5:46"]
-      }
-    }]
+
