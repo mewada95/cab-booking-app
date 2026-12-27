@@ -35,32 +35,34 @@
 
   <!-- TOP APP HEADER -->
   <header class="bg-slate-900 text-white px-4 py-3 sticky top-0 z-40 border-b border-slate-800 shadow-lg">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm">
-          <i class="fa-solid fa-taxi text-sm"></i>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-sm font-extrabold tracking-tight truncate">Tripvyom Partner</h1>
-            <span id="demoBadge" class="hidden text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase">Demo</span>
+    <div class="max-w-lg mx-auto space-y-2.5">
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white w-9 h-9 rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+            <i class="fa-solid fa-taxi text-sm"></i>
           </div>
-          <p class="text-[10px] text-slate-400 truncate">Fleet Dispatch, KM Billing &amp; Payouts</p>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 class="text-sm font-extrabold tracking-tight whitespace-nowrap">Tripvyom Partner</h1>
+              <span id="demoBadge" class="hidden text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 uppercase shrink-0">Demo</span>
+            </div>
+            <p class="text-[10px] text-slate-400 truncate">Fleet Dispatch, KM Billing &amp; Payouts</p>
+          </div>
         </div>
+        <button type="button" id="partnerKycBadgeBtn" class="hidden text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-1.5 rounded-xl flex items-center gap-1 font-bold transition hover:bg-amber-500/30 shrink-0 whitespace-nowrap">
+          <i class="fa-solid fa-id-card"></i>
+          <span id="kycBadgeText">Pending</span>
+        </button>
       </div>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" id="partnerKycBadgeBtn" class="hidden text-[11px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2.5 py-1.5 rounded-xl flex items-center gap-1 font-bold transition hover:bg-amber-500/30">
-          <i class="fa-solid fa-id-card"></i>
-          <span id="kycBadgeText" class="hidden sm:inline">Pending</span>
-        </button>
-        <button type="button" id="headerDriverLoginBtn" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95">
+      <div class="flex items-center gap-2">
+        <button type="button" id="headerDriverLoginBtn" class="flex-1 text-xs bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95 whitespace-nowrap">
           <i class="fa-solid fa-car-side text-[11px]"></i>
           <span>Driver Login</span>
         </button>
-        <button type="button" id="partnerAuthBtn" class="text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-xl font-bold flex items-center gap-1.5 shadow-sm transition active:scale-95">
-          <i class="fa-solid fa-right-to-bracket text-[11px]"></i>
-          <span id="partnerAuthLabel">Partner Login</span>
+        <button type="button" id="partnerAuthBtn" class="flex-1 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-xl font-bold flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95 min-w-0">
+          <i class="fa-solid fa-right-to-bracket text-[11px] shrink-0"></i>
+          <span id="partnerAuthLabel" class="truncate">Partner Login</span>
         </button>
       </div>
     </div>
@@ -737,13 +739,12 @@
           if (availView) availView.classList.add('hidden');
           const myView = document.getElementById('viewMyRides');
           if (myView) myView.classList.remove('hidden');
-          if (typeof fetchLiveBookings === 'function') fetchLiveBookings();
-          else if (typeof listenToBookings === 'function') listenToBookings();
+          if (typeof listenToAllBookings === 'function') listenToAllBookings();
           renderPortals();
         }
       }
 
-      function confirmDriverLogin() {
+      async function confirmDriverLogin() {
         const rawPhone = (document.getElementById('driverLoginPhoneInput')?.value || '').replace(/\D/g, '');
         const enteredPass = (document.getElementById('driverLoginPasswordInput')?.value || '').trim();
         if (rawPhone.length < 10) {
@@ -751,13 +752,32 @@
           return;
         }
         const phone = rawPhone.slice(-10);
-        // Default password is the driver's 10-digit phone number (unless a custom driverPassword exists on the trip)
-        const matchingTrip = allBookingsCache.find(b => String(b.driverPhone || '').replace(/\D/g, '').endsWith(phone));
-        const expectedPass = (matchingTrip && matchingTrip.driverPassword) ? String(matchingTrip.driverPassword).trim() : phone;
         if (!enteredPass) {
           showToast('Please enter password (default: your 10-digit mobile number).', 'error');
           return;
         }
+        // Ensure driver has an authenticated Firebase session so Firestore rules allow reading assigned trip
+        if (auth && !auth.currentUser) {
+          try {
+            await auth.signInAnonymously();
+          } catch (err) {
+            showToast('Driver auth error: ' + (err.message || 'Enable Anonymous Sign-in in Firebase Console'), 'error');
+            return;
+          }
+        }
+        // Load bookings once if cache is empty
+        if (db && allBookingsCache.length === 0) {
+          try {
+            const snap = await db.collection('bookings').orderBy('createdAt', 'desc').get();
+            allBookingsCache = snap.docs.map(doc => ({ docId: doc.id, ...doc.data() }));
+          } catch (err) {
+            showToast('Bookings load error: ' + err.message, 'error');
+            return;
+          }
+        }
+        // Default password is the driver's 10-digit phone number (unless a custom driverPassword exists on the trip)
+        const matchingTrip = allBookingsCache.find(b => String(b.driverPhone || '').replace(/\D/g, '').endsWith(phone));
+        const expectedPass = (matchingTrip && matchingTrip.driverPassword) ? String(matchingTrip.driverPassword).trim() : phone;
         if (enteredPass !== expectedPass) {
           showToast('Wrong password. Default password is your 10-digit mobile number.', 'error');
           return;
@@ -774,6 +794,9 @@
       function logoutDriverMode() {
         driverSession = null;
         try { localStorage.removeItem(DRIVER_SESSION_KEY); } catch (e) {}
+        if (auth && auth.currentUser && auth.currentUser.isAnonymous) {
+          auth.signOut().catch(() => {});
+        }
         showToast('Logged out of Driver Mode.', 'info');
         applyDriverModeUI();
         if (typeof switchVendorTab === 'function') switchVendorTab('available');
@@ -1153,14 +1176,20 @@
           currentVendor = user;
           updateAuthUI();
           if (user && db) {
-            if (vendorProfileUnsub) vendorProfileUnsub();
-            vendorProfileUnsub = db.collection('vendors').doc(user.uid).onSnapshot((doc) => {
-              currentVendorProfile = doc.exists ? doc.data() : null;
-              applyVendorProfileUI();
-              renderPortals();
-            });
+            if (!user.isAnonymous) {
+              if (vendorProfileUnsub) vendorProfileUnsub();
+              vendorProfileUnsub = db.collection('vendors').doc(user.uid).onSnapshot((doc) => {
+                currentVendorProfile = doc.exists ? doc.data() : null;
+                applyVendorProfileUI();
+                renderPortals();
+              }, () => {});
+            }
+            listenToAllBookings();
+            if (typeof listenToBroadcasts === 'function') listenToBroadcasts();
           } else {
             currentVendorProfile = null;
+            if (bookingsUnsub) { bookingsUnsub(); bookingsUnsub = null; }
+            allBookingsCache = [];
             renderPortals();
           }
         });
@@ -1460,17 +1489,34 @@
           renderPortals();
           return;
         }
+        if (auth && !auth.currentUser) {
+          if (bookingsUnsub) { bookingsUnsub(); bookingsUnsub = null; }
+          allBookingsCache = [];
+          renderPortals();
+          return;
+        }
         if (bookingsUnsub) bookingsUnsub();
         bookingsUnsub = db.collection('bookings').orderBy('createdAt', 'desc').onSnapshot((snap) => {
           allBookingsCache = snap.docs.map(doc => ({ docId: doc.id, ...doc.data() }));
           renderPortals();
         }, err => {
-          showToast('Bookings load error: ' + err.message, 'error');
+          if (auth && auth.currentUser) {
+            showToast('Bookings load error: ' + err.message, 'error');
+          }
         });
+      }
+
+      function isDriverFullyAssigned(b) {
+        if (!b) return false;
+        const name = String(b.driverName || '').trim();
+        const phone = String(b.driverPhone || '').replace(/\D/g, '');
+        const cab = String(b.cabNumber || '').trim();
+        return Boolean(name && phone.length >= 10 && cab);
       }
 
       function getWorkflowButtonsHtml(b) {
         const status = b.status || 'Confirmed';
+        const assigned = isDriverFullyAssigned(b);
         let tsHtml = '<div class="text-[10px] text-slate-500 space-y-0.5 pt-1.5 border-t border-slate-100">';
         if (b.garageOutTime) tsHtml += `<p>🏠 Garage Out: <b>${escapeHtml(formatTimeLabel(b.garageOutTime))}</b></p>`;
         if (b.reachedPickupTime) tsHtml += `<p>📍 Reached Pickup: <b>${escapeHtml(formatTimeLabel(b.reachedPickupTime))}</b></p>`;
@@ -1479,7 +1525,13 @@
 
         let actionBtn = '';
         if (status === 'Confirmed') {
-          actionBtn = `<button type="button" data-action="step-dispatch" data-doc-id="${escapeHtml(b.docId)}" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-warehouse"></i> 1. Dispatch from Garage</button>`;
+          if (!assigned) {
+            actionBtn = driverSession
+              ? `<button type="button" disabled class="w-full bg-slate-200 text-slate-500 font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 cursor-not-allowed"><i class="fa-solid fa-lock"></i> Waiting for Driver &amp; Cab Assignment</button>`
+              : `<button type="button" data-action="assign-driver" data-doc-id="${escapeHtml(b.docId)}" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-user-plus"></i> Assign Driver &amp; Cab First to Dispatch</button>`;
+          } else {
+            actionBtn = `<button type="button" data-action="step-dispatch" data-doc-id="${escapeHtml(b.docId)}" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-warehouse"></i> 1. Dispatch from Garage</button>`;
+          }
         } else if (status === 'Dispatched from Garage') {
           actionBtn = `<button type="button" data-action="step-reached" data-doc-id="${escapeHtml(b.docId)}" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-map-pin"></i> 2. Reached Pickup Point</button>`;
         } else if (status === 'Reached Pickup Point') {
@@ -1918,6 +1970,12 @@
 
       function updateTripTimestamp(docId, newStatus, fieldName) {
         const needsGps = ['Dispatched from Garage', 'Reached Pickup Point'].includes(newStatus);
+        const bookingObj = allBookingsCache.find(x => x.docId === docId);
+        if (needsGps && !isDriverFullyAssigned(bookingObj)) {
+          showToast('Pehle Driver Name, 10-digit Mobile Number aur Cab Number assign karein!', 'warning');
+          if (!driverSession && typeof openAssignDriverModal === 'function') openAssignDriverModal(docId);
+          return;
+        }
         openConfirmModal({
           title: 'Update Trip Status?',
           message: needsGps
@@ -1957,6 +2015,12 @@
       }
 
       function openStartTripModal(docId) {
+        const bookingObj = allBookingsCache.find(x => x.docId === docId);
+        if (!isDriverFullyAssigned(bookingObj)) {
+          showToast('Pehle Driver Name, 10-digit Mobile Number aur Cab Number assign karein!', 'warning');
+          if (!driverSession && typeof openAssignDriverModal === 'function') openAssignDriverModal(docId);
+          return;
+        }
         document.getElementById('startTripDocId').value = docId;
         document.getElementById('startKmInput').value = '';
         openModal('startTripModal');
@@ -2282,9 +2346,11 @@
           else if (action === 'view-invoice') openClosedTripDetails(docId);
         });
 
-        // Start live listeners
+        // Start live listeners (bookings load automatically once signed in via onAuthStateChanged)
         updateAuthUI();
-        listenToAllBookings();
+        if (auth && auth.currentUser) {
+          listenToAllBookings();
+        }
         listenToBroadcasts();
       });
     
