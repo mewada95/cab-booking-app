@@ -14,6 +14,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
 
   <style>
@@ -26,17 +27,6 @@
     }
     .toast-enter { animation: slideInToast 0.2s ease-out forwards; }
   </style>
-  <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#0f2554" />
-<link rel="apple-touch-icon" href="/icon-192.png" />
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    });
-  }
-</script>
-</head>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen relative overflow-x-hidden">
 
@@ -74,6 +64,18 @@
 
   <!-- MAIN WRAPPER -->
   <main class="max-w-lg mx-auto p-4 pb-24 space-y-4">
+
+    <!-- LIVE GPS TRACKING STATUS BAR (Mandatory for active trips) -->
+    <div id="liveGpsStatusBar" class="hidden bg-emerald-50 border border-emerald-300 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+        <div class="leading-tight">
+          <p class="text-[11px] font-bold text-emerald-900" id="liveGpsStatusTitle">Live GPS Sharing Active</p>
+          <p class="text-[10px] text-emerald-700" id="liveGpsStatusMeta">Updating customer every 12–15 sec (50m filter)</p>
+        </div>
+      </div>
+      <button type="button" onclick="stopLiveGpsTracking()" class="text-[10px] font-bold text-rose-700 bg-rose-100 hover:bg-rose-200 px-2.5 py-1 rounded-lg transition shrink-0">Stop</button>
+    </div>
 
     <!-- LIVE BROADCAST ANNOUNCEMENTS (FROM SUPER ADMIN) -->
     <div id="broadcastBannersContainer" class="hidden space-y-2"></div>
@@ -615,19 +617,21 @@
         apiKey: "AIzaSyAaHO2PxI2e_C82sN7lX3SIsobUWcKGVsQ",
         authDomain: "maketripzy.firebaseapp.com",
         projectId: "maketripzy",
+        databaseURL: "https://maketripzy-default-rtdb.firebaseio.com",
         storageBucket: "maketripzy.firebasestorage.app",
         messagingSenderId: "484778826837",
         appId: "1:484778826837:web:b9652dbd1fee4c1ccd08dc",
         measurementId: "G-ZBZZHGGTQX"
       };
 
-      let db = null, auth = null, storage = null;
+      let db = null, auth = null, storage = null, rtdb = null;
       if (typeof window.firebase !== 'undefined') {
         try {
           if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
           db = firebase.firestore();
           auth = firebase.auth();
           storage = firebase.storage();
+          if (firebase.database) rtdb = firebase.database();
         } catch (err) {
           console.warn('Firebase init warning:', err);
         }
@@ -1656,31 +1660,167 @@
         });
       }
 
+      // ============================================================
+      // LIVE GPS TRACKING (Firebase Realtime Database - Mandatory for active trips)
+      // ============================================================
+      let gpsWatchId = null;
+      let gpsActiveDocId = null;
+      let gpsLastPushAt = 0;
+      let gpsLastCoords = null;
+
+      function calcMetersBetween(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const dLat = (lat2 - lat1) * Math.PI / 180;
+        const dLon = (lon2 - lon1) * Math.PI / 180;
+        const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function ensureMandatoryGps() {
+        return new Promise((resolve, reject) => {
+          if (!navigator.geolocation) {
+            reject(new Error('GPS Location is not supported on this device/browser.'));
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => resolve(pos),
+            (err) => {
+              const msg = err.code === 1
+                ? 'Location permission is required to dispatch or start a trip. Please allow GPS access and try again.'
+                : 'Unable to get GPS fix. Please turn ON your phone Location (GPS) and try again.';
+              reject(new Error(msg));
+            },
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 10000 }
+          );
+        });
+      }
+
+      function pushGpsPoint(docId, pos, force) {
+        if (!docId || !pos || !pos.coords) return;
+        const now = Date.now();
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const moved = gpsLastCoords ? calcMetersBetween(gpsLastCoords.lat, gpsLastCoords.lng, lat, lng) : 999;
+
+        // Cost-saving throttle: push only every 12 sec AND moved >= 50m (or forced on start)
+        if (!force && (now - gpsLastPushAt < 12000 || moved < 50)) return;
+        gpsLastPushAt = now;
+        gpsLastCoords = { lat, lng };
+
+        const meta = document.getElementById('liveGpsStatusMeta');
+        if (meta) meta.textContent = `Last sent: ${new Date().toLocaleTimeString()} • ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+
+        if (rtdb && !isDemoMode) {
+          rtdb.ref('live_locations/' + docId).set({
+            lat,
+            lng,
+            accuracy: Math.round(pos.coords.accuracy || 0),
+            heading: pos.coords.heading || 0,
+            speed: pos.coords.speed || 0,
+            updatedAt: Date.now()
+          }).catch(err => console.warn('RTDB GPS write error:', err));
+        }
+      }
+
+      function startLiveGpsTracking(docId, initialPos) {
+        if (!docId) return;
+        if (gpsWatchId !== null && gpsActiveDocId !== docId) {
+          navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = null;
+        }
+        gpsActiveDocId = docId;
+        const bar = document.getElementById('liveGpsStatusBar');
+        const title = document.getElementById('liveGpsStatusTitle');
+        if (bar) bar.classList.remove('hidden');
+        if (title) title.textContent = `Live GPS Active (Trip #${docId.slice(0, 6).toUpperCase()})`;
+
+        if (initialPos) pushGpsPoint(docId, initialPos, true);
+
+        if (navigator.geolocation && gpsWatchId === null) {
+          gpsWatchId = navigator.geolocation.watchPosition(
+            (pos) => pushGpsPoint(gpsActiveDocId, pos, false),
+            (err) => {
+              console.warn('GPS watch error:', err);
+              showToast('GPS signal lost. Please keep phone Location ON during the trip.', 'warning');
+            },
+            { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 }
+          );
+        }
+      }
+
+
+      const EMAIL_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbybi3O-RxLrFQZlaQzwS6anBD0CH8BslwN9lEoP1RjMD8I-bWrYFSz3cqKotX4Yei4_/exec"; // Paste your deployed Google Apps Script Web App URL here
+      function sendTripvyomEmail(eventType, bookingObj) {
+        if (!EMAIL_WEBHOOK_URL || !bookingObj) return;
+        const docId = bookingObj.docId || '';
+        const base = 'https://tripvyom.in/';
+        try {
+          fetch(EMAIL_WEBHOOK_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              event: eventType,
+              docId,
+              booking: bookingObj,
+              trackUrl: docId ? base + '?track=' + encodeURIComponent(docId) : base,
+              feedbackUrl: docId ? base + '?feedback=' + encodeURIComponent(docId) : base
+            })
+          }).catch(err => console.warn('Partner email webhook error:', err));
+        } catch (e) {}
+      }
+
+      function stopLiveGpsTracking(docIdToClear) {
+        if (gpsWatchId !== null) {
+          navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = null;
+        }
+        const clearId = docIdToClear || gpsActiveDocId;
+        if (clearId && rtdb && !isDemoMode && docIdToClear) {
+          rtdb.ref('live_locations/' + clearId).remove().catch(() => {});
+        }
+        gpsActiveDocId = null;
+        gpsLastCoords = null;
+        const bar = document.getElementById('liveGpsStatusBar');
+        if (bar) bar.classList.add('hidden');
+      }
+
       function updateTripTimestamp(docId, newStatus, fieldName) {
+        const needsGps = ['Dispatched from Garage', 'Reached Pickup Point'].includes(newStatus);
         openConfirmModal({
           title: 'Update Trip Status?',
-          message: `Update status to "${newStatus}"?`,
-          confirmLabel: 'Update',
+          message: needsGps
+            ? `Update status to "${newStatus}"? Mandatory live GPS sharing will turn ON for customer tracking.`
+            : `Update status to "${newStatus}"?`,
+          confirmLabel: needsGps ? 'Allow GPS & Update' : 'Update',
           variant: 'primary',
           onConfirm: () => {
-            if (isDemoMode || !db) {
-              const b = allBookingsCache.find(x => x.docId === docId);
-              if (b) {
-                b.status = newStatus;
-                b[fieldName] = new Date();
+            const proceed = (pos) => {
+              if (needsGps && pos) startLiveGpsTracking(docId, pos);
+              if (isDemoMode || !db) {
+                const b = allBookingsCache.find(x => x.docId === docId);
+                if (b) {
+                  b.status = newStatus;
+                  b[fieldName] = new Date();
+                }
+                renderPortals();
+                showToast('Status updated: ' + newStatus, 'success');
+                return;
               }
-              renderPortals();
-              showToast('Status updated: ' + newStatus, 'success');
-              return;
-            }
-            const updateData = {
-              status: newStatus,
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              const updateData = {
+                status: newStatus,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              };
+              updateData[fieldName] = firebase.firestore.FieldValue.serverTimestamp();
+              db.collection('bookings').doc(docId).update(updateData)
+                .then(() => showToast('Status updated: ' + newStatus, 'success'))
+                .catch(err => showToast('Error: ' + err.message, 'error'));
             };
-            updateData[fieldName] = firebase.firestore.FieldValue.serverTimestamp();
-            db.collection('bookings').doc(docId).update(updateData)
-              .then(() => showToast('Status updated: ' + newStatus, 'success'))
-              .catch(err => showToast('Error: ' + err.message, 'error'));
+            if (needsGps) {
+              ensureMandatoryGps().then(proceed).catch(err => showToast(err.message, 'error'));
+            } else {
+              proceed(null);
+            }
           }
         });
       }
@@ -1699,7 +1839,9 @@
           showToast('Enter a valid Start KM reading.', 'warning');
           return;
         }
-        if (isDemoMode || !db) {
+        ensureMandatoryGps().then((pos) => {
+          startLiveGpsTracking(docId, pos);
+          if (isDemoMode || !db) {
           const b = allBookingsCache.find(x => x.docId === docId);
           if (b) {
             b.status = 'Trip Started';
@@ -1717,8 +1859,9 @@
           tripStartedAt: firebase.firestore.FieldValue.serverTimestamp()
         }).then(() => {
           closeModal('startTripModal');
-          showToast(`Trip started! Start KM: ${startKm}`, 'success');
+          showToast(`Trip started! Start KM: ${startKm} • Live GPS ON`, 'success');
         }).catch(err => showToast('Error: ' + err.message, 'error'));
+        }).catch(err => showToast(err.message, 'error'));
       }
 
       // ============================================================
@@ -1885,6 +2028,9 @@
           ...updates,
           tripClosedAt: firebase.firestore.FieldValue.serverTimestamp()
         }).then(() => {
+          const orig = allBookingsCache.find(x => x.docId === d.docId) || {};
+          if (typeof stopLiveGpsTracking === 'function') stopLiveGpsTracking(d.docId);
+          sendTripvyomEmail('COMPLETED', { ...orig, ...updates, docId: d.docId });
           closeModal('customerBillPopupModal');
           showToast('Trip closed & bill settled!', 'success');
         }).catch(err => showToast('Error: ' + err.message, 'error'));
