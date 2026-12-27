@@ -14,6 +14,9 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <style>
     body { font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif; }
@@ -133,6 +136,10 @@
       </button>
       <button type="button" data-tab="broadcast" id="tabBtnBroadcast" class="tab-btn flex-1 min-w-[155px] py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition whitespace-nowrap">
         <i class="fa-solid fa-bullhorn text-amber-500"></i> Broadcast &amp; Offers
+      </button>
+      <button type="button" data-tab="livemap" id="tabBtnLiveMap" class="tab-btn flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+        <i class="fa-solid fa-location-dot text-emerald-500"></i> Live Map
+        <span id="liveCabsCountBadge" class="ml-0.5 bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums">0</span>
       </button>
     </nav>
 
@@ -320,6 +327,17 @@
                 </select>
               </div>
             </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1.5">
+              <p class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Module Access Permissions</p>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold text-slate-700">
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="staffPerm" value="bookings" checked class="rounded text-blue-600" /> Bookings &amp; Dispatch</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="staffPerm" value="partners" class="rounded text-blue-600" /> Vendors &amp; KYC</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="staffPerm" value="fleet" class="rounded text-blue-600" /> Drivers &amp; Cabs</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="staffPerm" value="broadcast" class="rounded text-blue-600" /> Broadcast &amp; Offers</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="staffPerm" value="livemap" checked class="rounded text-blue-600" /> Live GPS Map</label>
+                <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="staffPerm" value="pricing" class="rounded text-blue-600" /> CSV Rate Uploads</label>
+              </div>
+            </div>
             <button type="button" id="addStaffBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-[0.99]">
               <i class="fa-solid fa-user-plus mr-1"></i> Grant Role Access
             </button>
@@ -407,6 +425,28 @@
               </button>
             </div>
             <p id="airportUploadStatus" class="hidden text-[10px] font-semibold text-sky-800"></p>
+          </div>
+
+          <!-- Round Trip CSV Upload -->
+          <div class="bg-violet-50 border border-violet-200 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-violet-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-repeat text-violet-600"></i> Round Trip CSV (Source City → All India)
+              </span>
+              <button type="button" id="sampleRoundTripBtn" class="text-[10px] bg-white border border-violet-300 text-violet-700 font-bold px-2.5 py-1 rounded-lg hover:bg-violet-100 transition whitespace-nowrap">
+                <i class="fa-solid fa-file-arrow-down mr-1"></i> Sample CSV
+              </button>
+            </div>
+            <p class="text-[10px] text-violet-800 leading-relaxed">
+              <code>SOURCE CITY, CAB TYPE, PER KM RATE, MIN KM PER DAY, EXTRA KM CHARGE, DRIVER ALLOWANCE, HILL CHARGE TYPE (percent/fixed), HILL CHARGE VALUE</code>
+            </p>
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input id="roundTripCsvInput" type="file" accept=".csv" class="w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-violet-600 file:text-white file:font-bold file:text-xs cursor-pointer" />
+              <button type="button" id="uploadRoundTripBtn" class="bg-violet-700 hover:bg-violet-800 text-white font-bold px-4 py-2 rounded-xl text-xs whitespace-nowrap shadow-sm transition">
+                Upload Round Trip
+              </button>
+            </div>
+            <p id="roundTripUploadStatus" class="hidden text-[10px] font-semibold text-violet-800"></p>
           </div>
         </div>
       </section>
@@ -524,6 +564,39 @@
           <p class="text-slate-400 text-center py-4">Loading active broadcasts...</p>
         </div>
       </section>
+    </div>
+
+    <!-- VIEW 5: LIVE FLEET GPS MAP -->
+    <div id="viewLiveMap" class="hidden space-y-4">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span> Live Fleet GPS Radar
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Real-time cab positions synced from Firebase Realtime Database (<code class="text-[10px] bg-slate-100 px-1 rounded">live_locations</code>)</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="fitAllLiveCabsBtn" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+              <i class="fa-solid fa-expand"></i> Fit All Cabs
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12">
+          <div class="lg:col-span-8 relative">
+            <div id="adminLiveFleetMap" style="height: 490px; width: 100%; z-index: 1;"></div>
+          </div>
+          <div class="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-slate-100 bg-slate-50/70 flex flex-col" style="max-height: 490px;">
+            <div class="px-4 py-2.5 border-b border-slate-200 bg-white flex items-center justify-between">
+              <span class="text-xs font-extrabold text-slate-700">Active Moving Cabs</span>
+              <span id="liveCabsListStatus" class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">0 Online</span>
+            </div>
+            <div id="adminLiveCabsList" class="p-3 space-y-2 overflow-y-auto flex-1 text-xs">
+              <p class="text-slate-400 text-center py-8">No cabs are currently sharing live GPS.</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
   </main>
@@ -785,17 +858,20 @@
         storageBucket: "maketripzy.firebasestorage.app",
         messagingSenderId: "484778826837",
         appId: "1:484778826837:web:b9652dbd1fee4c1ccd08dc",
-        measurementId: "G-ZBZZHGGTQX"
+        measurementId: "G-ZBZZHGGTQX",
+        databaseURL: "https://maketripzy-default-rtdb.firebaseio.com"
       };
 
       let db = null;
       let auth = null;
+      let rtdb = null;
       const firebaseAvailable = typeof window.firebase !== 'undefined';
       if (firebaseAvailable) {
         try {
           if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
           db = firebase.firestore();
           auth = firebase.auth();
+          if (typeof firebase.database === 'function') rtdb = firebase.database();
         } catch (err) {
           console.warn('Firebase init warning:', err);
         }
@@ -1178,13 +1254,15 @@
           bookings: document.getElementById('viewBookings'),
           partners: document.getElementById('viewPartners'),
           fleet: document.getElementById('viewFleet'),
-          broadcast: document.getElementById('viewBroadcast')
+          broadcast: document.getElementById('viewBroadcast'),
+          livemap: document.getElementById('viewLiveMap')
         };
         const btns = {
           bookings: document.getElementById('tabBtnBookings'),
           partners: document.getElementById('tabBtnPartners'),
           fleet: document.getElementById('tabBtnFleet'),
-          broadcast: document.getElementById('tabBtnBroadcast')
+          broadcast: document.getElementById('tabBtnBroadcast'),
+          livemap: document.getElementById('tabBtnLiveMap')
         };
 
         Object.keys(views).forEach(key => {
@@ -1301,6 +1379,9 @@
                 const data = roleDoc.data();
                 role = data.role;
                 if (data.status === 'inactive') isActive = false;
+                if (role !== 'super_admin' && data.permissions && typeof data.permissions === 'object') {
+                  applyStaffPermissionsUI(data.permissions);
+                }
               }
             } catch (e) {
               console.warn('Role lookup failed:', e);
@@ -1360,7 +1441,125 @@
       // ============================================================
       // 8. BOOKINGS TABLE, SEARCH & FILTERING
       // ============================================================
+      let adminLiveMap = null;
+      let adminLiveMarkers = {};
+      let adminLiveLocationsData = {};
+      let adminLiveGpsRef = null;
+
+      function initAdminLiveMap() {
+        if (adminLiveMap || typeof L === 'undefined') return;
+        const el = document.getElementById('adminLiveFleetMap');
+        if (!el) return;
+        adminLiveMap = L.map('adminLiveFleetMap', { zoomControl: true }).setView([23.2599, 77.4126], 6);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          attribution: 'Tiles &copy; Esri'
+        }).addTo(adminLiveMap);
+        renderAdminLiveFleet();
+      }
+
+      function fitAllAdminLiveCabs() {
+        if (!adminLiveMap) return;
+        const coords = Object.values(adminLiveLocationsData)
+          .filter(l => l && typeof l.lat === 'number' && typeof l.lng === 'number')
+          .map(l => [l.lat, l.lng]);
+        if (coords.length === 1) adminLiveMap.setView(coords[0], 14);
+        else if (coords.length > 1) adminLiveMap.fitBounds(coords, { padding: [40, 40] });
+      }
+
+      function focusAdminLiveCab(docId) {
+        const loc = adminLiveLocationsData[docId];
+        if (!loc || typeof loc.lat !== 'number' || typeof loc.lng !== 'number') return;
+        initAdminLiveMap();
+        adminLiveMap.flyTo([loc.lat, loc.lng], 15, { duration: 0.7 });
+        if (adminLiveMarkers[docId]) adminLiveMarkers[docId].openPopup();
+      }
+
+      function renderAdminLiveFleet() {
+        const keys = Object.keys(adminLiveLocationsData).filter(k => {
+          const l = adminLiveLocationsData[k];
+          return l && typeof l.lat === 'number' && typeof l.lng === 'number';
+        });
+        const badge = document.getElementById('liveCabsCountBadge');
+        const listStatus = document.getElementById('liveCabsListStatus');
+        const listEl = document.getElementById('adminLiveCabsList');
+        if (badge) badge.textContent = String(keys.length);
+        if (listStatus) listStatus.textContent = `${keys.length} Online`;
+
+        if (listEl) {
+          if (keys.length === 0) {
+            listEl.innerHTML = '<p class="text-slate-400 text-center py-8">No cabs are currently sharing live GPS.</p>';
+          } else {
+            listEl.innerHTML = keys.map(docId => {
+              const loc = adminLiveLocationsData[docId];
+              const bk = allMasterBookings.find(b => b.docId === docId) || {};
+              const kmh = loc.speed && loc.speed > 0 ? Math.round(loc.speed * 3.6) : 0;
+              const ago = loc.updatedAt ? new Date(loc.updatedAt).toLocaleTimeString() : '--';
+              return `<button type="button" data-focus-cab="${escapeHtml(docId)}" class="w-full text-left bg-white hover:bg-blue-50/60 border border-slate-200 rounded-2xl p-3 transition shadow-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-black text-slate-900 text-[11px]">${escapeHtml(bk.bookingId || docId)}</span>
+                  <span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded-md">${kmh} km/h</span>
+                </div>
+                <p class="text-[11px] font-bold text-blue-700 mt-1 truncate">${escapeHtml(bk.driverName || 'Assigned Driver')} • ${escapeHtml(bk.cabNumber || 'Cab')}</p>
+                <p class="text-[10px] text-slate-500 truncate mt-0.5">${escapeHtml(bk.from || '--')} → ${escapeHtml(bk.to || '--')}</p>
+                <div class="flex items-center justify-between text-[10px] text-slate-400 mt-1.5">
+                  <span>${escapeHtml(bk.status || 'Live')}</span>
+                  <span>Updated ${ago}</span>
+                </div>
+              </button>`;
+            }).join('');
+            listEl.querySelectorAll('[data-focus-cab]').forEach(btn => {
+              btn.addEventListener('click', () => focusAdminLiveCab(btn.dataset.focusCab));
+            });
+          }
+        }
+
+        if (!adminLiveMap || typeof L === 'undefined') return;
+        // Remove stale markers
+        Object.keys(adminLiveMarkers).forEach(id => {
+          if (!keys.includes(id)) {
+            adminLiveMap.removeLayer(adminLiveMarkers[id]);
+            delete adminLiveMarkers[id];
+          }
+        });
+        keys.forEach(docId => {
+          const loc = adminLiveLocationsData[docId];
+          const bk = allMasterBookings.find(b => b.docId === docId) || {};
+          const kmh = loc.speed && loc.speed > 0 ? Math.round(loc.speed * 3.6) : 0;
+          const latlng = [loc.lat, loc.lng];
+          const popupHtml = `<div style="font-family:Inter,sans-serif;font-size:11px;min-width:170px;">
+            <div style="font-weight:800;color:#0f2554;">${escapeHtml(bk.bookingId || docId)}</div>
+            <div style="color:#334155;margin-top:2px;"><b>Driver:</b> ${escapeHtml(bk.driverName || 'Partner')}</div>
+            <div style="color:#334155;"><b>Cab:</b> ${escapeHtml(bk.cabNumber || '--')}</div>
+            <div style="color:#334155;"><b>Route:</b> ${escapeHtml(bk.from || '--')} → ${escapeHtml(bk.to || '--')}</div>
+            <div style="color:#059669;font-weight:700;margin-top:3px;">${kmh} km/h • ${escapeHtml(bk.status || 'Active')}</div>
+            <a href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener" style="display:inline-block;margin-top:5px;color:#2563eb;font-weight:700;text-decoration:underline;">Open in Google Maps</a>
+          </div>`;
+          const cabIcon = L.divIcon({
+            className: '',
+            html: '<div style="width:32px;height:32px;border-radius:9999px;background:#0f2554;color:#fbbf24;border:3px solid #fff;box-shadow:0 4px 12px rgba(15,37,84,0.45);display:flex;align-items:center;justify-content:center;font-size:13px;"><i class="fa-solid fa-car-side"></i></div>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
+          });
+          if (!adminLiveMarkers[docId]) {
+            adminLiveMarkers[docId] = L.marker(latlng, { icon: cabIcon }).bindPopup(popupHtml).addTo(adminLiveMap);
+          } else {
+            adminLiveMarkers[docId].setLatLng(latlng).setPopupContent(popupHtml);
+          }
+        });
+      }
+
+      function startAdminLiveLocationsListener() {
+        if (!rtdb || isDemoMode || adminLiveGpsRef) return;
+        adminLiveGpsRef = rtdb.ref('live_locations');
+        adminLiveGpsRef.on('value', snap => {
+          adminLiveLocationsData = snap.val() || {};
+          renderAdminLiveFleet();
+        }, err => console.warn('Admin RTDB live_locations error:', err));
+      }
+
       function fetchLiveBookings() {
+        startAdminLiveLocationsListener();
         if (isDemoMode || !db) {
           updateKpis();
           applyBookingFiltersAndRender();
@@ -1374,6 +1573,7 @@
           updateKpis();
           applyBookingFiltersAndRender();
           updateExportMatchCount();
+          renderAdminLiveFleet();
         }, err => {
           showToast('Error loading bookings: ' + err.message, 'error');
         });
@@ -1539,6 +1739,27 @@
         openModal('editBookingModal');
       }
 
+      const EMAIL_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbybi3O-RxLrFQZlaQzwS6anBD0CH8BslwN9lEoP1RjMD8I-bWrYFSz3cqKotX4Yei4_/exec"; // Paste your deployed Google Apps Script Web App URL here
+      function sendTripvyomEmail(eventType, bookingObj) {
+        if (!EMAIL_WEBHOOK_URL || !bookingObj) return;
+        const docId = bookingObj.docId || '';
+        const base = 'https://tripvyom.in/';
+        try {
+          fetch(EMAIL_WEBHOOK_URL, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              event: eventType,
+              docId,
+              booking: bookingObj,
+              trackUrl: docId ? base + '?track=' + encodeURIComponent(docId) : base,
+              feedbackUrl: docId ? base + '?feedback=' + encodeURIComponent(docId) : base
+            })
+          }).catch(err => console.warn('Admin email webhook error:', err));
+        } catch (e) {}
+      }
+
       function saveEditedBooking(e) {
         e.preventDefault();
         const docId = document.getElementById('editModalDocId').value;
@@ -1593,6 +1814,7 @@
         };
 
         db.collection('bookings').doc(docId).update(payload).then(() => {
+          sendTripvyomEmail('MODIFIED', { ...existing, ...updates, docId, vendorId: newVendorId || '' });
           closeModal('editBookingModal');
           showToast('Booking and vendor assignment saved!', 'success');
         }).catch(err => showToast('Update failed: ' + err.message, 'error'));
@@ -1629,6 +1851,8 @@
           customerPenalty: penalty,
           cancelledAt: firebase.firestore.FieldValue.serverTimestamp()
         }).then(() => {
+          const item = allMasterBookings.find(x => x.docId === docId) || {};
+          sendTripvyomEmail('CANCELLED', { ...item, docId, status: 'Cancelled', cancelledBy: 'Admin Console', customerPenalty: penalty });
           closeModal('cancelBookingModal');
           showToast('Ride cancelled successfully.', 'success');
         }).catch(err => showToast('Cancel error: ' + err.message, 'error'));
@@ -2161,6 +2385,90 @@
         }).join('');
       }
 
+      function applyStaffPermissionsUI(perms) {
+        const tabMap = {
+          bookings: 'tabBtnBookings',
+          partners: 'tabBtnPartners',
+          fleet: 'tabBtnFleet',
+          broadcast: 'tabBtnBroadcast',
+          livemap: 'tabBtnLiveMap'
+        };
+        let firstAllowed = null;
+        Object.keys(tabMap).forEach(k => {
+          const btn = document.getElementById(tabMap[k]);
+          const allowed = Boolean(perms[k]);
+          if (btn) btn.classList.toggle('hidden', !allowed);
+          if (allowed && !firstAllowed) firstAllowed = k;
+        });
+        const rtCard = document.getElementById('uploadRoundTripBtn')?.closest('.space-y-4');
+        if (rtCard && perms.pricing === false) rtCard.classList.add('hidden');
+        if (firstAllowed) switchAdminTab(firstAllowed);
+      }
+
+      function downloadSampleRoundTripCsv() {
+        const csv = [
+          'SOURCE CITY,CAB TYPE,PER KM RATE,MIN KM PER DAY,EXTRA KM CHARGE,DRIVER ALLOWANCE,HILL CHARGE TYPE,HILL CHARGE VALUE',
+          'Bhopal,Hatchback,10,300,10,300,percent,15',
+          'Bhopal,Sedan,12,300,12,300,percent,15',
+          'Bhopal,MUV,15,300,15,300,fixed,1000',
+          'Bhopal,SUV,20,300,20,300,fixed,1500'
+        ].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'tripvyom_round_trip_sample.csv';
+        link.click();
+      }
+
+      function uploadRoundTripCsv() {
+        const file = document.getElementById('roundTripCsvInput')?.files?.[0];
+        const statusEl = document.getElementById('roundTripUploadStatus');
+        const btn = document.getElementById('uploadRoundTripBtn');
+        if (!file) { showToast('Please select a Round Trip CSV file first.', 'error'); return; }
+        btn.textContent = 'Uploading...'; btn.disabled = true;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const lines = String(ev.target.result || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+          const rtData = {};
+          let count = 0;
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',').map(x => x.trim());
+            if (cols.length < 3) continue;
+            const sourceCity = cols[0].toLowerCase();
+            const cab = cols[1];
+            const perKmRate = Number(cols[2]) || 0;
+            const minKmPerDay = Number(cols[3]) || 300;
+            const extraKmCharge = Number(cols[4]) || perKmRate;
+            const driverAllowance = Number(cols[5]) || 300;
+            const hillRawType = String(cols[6] || '').trim().toLowerCase();
+            const hillChargeType = (hillRawType === 'percent' || hillRawType === 'percentage' || hillRawType === '%') ? 'percent' : 'fixed';
+            const hillChargeValue = Number(cols[7]) || 0;
+            if (!sourceCity || !cab || perKmRate <= 0) continue;
+            if (!rtData[sourceCity]) rtData[sourceCity] = {};
+            rtData[sourceCity][cab] = { perKmRate, minKmPerDay, extraKmCharge, driverAllowance, hillChargeType, hillChargeValue };
+            count++;
+          }
+          if (isDemoMode || !db) {
+            btn.textContent = 'Upload Round Trip'; btn.disabled = false;
+            statusEl.textContent = `Parsed ${count} round trip rules (demo mode).`;
+            statusEl.classList.remove('hidden');
+            showToast(`Parsed ${count} round trip rules!`, 'success');
+            return;
+          }
+          db.collection('pricing_rules').doc('round_trip_routes').set(rtData, { merge: true }).then(() => {
+            btn.textContent = 'Upload Round Trip'; btn.disabled = false;
+            document.getElementById('roundTripCsvInput').value = '';
+            statusEl.textContent = `Uploaded ${count} round trip rules to Firestore (pricing_rules/round_trip_routes).`;
+            statusEl.classList.remove('hidden');
+            showToast(`Uploaded ${count} round trip records!`, 'success');
+          }).catch(err => {
+            btn.textContent = 'Upload Round Trip'; btn.disabled = false;
+            showToast('Upload error: ' + err.message, 'error');
+          });
+        };
+        reader.readAsText(file);
+      }
+
       function addStaffMember() {
         const email = document.getElementById('staffEmailInput').value.trim().toLowerCase();
         const role = document.getElementById('staffRoleSelect').value;
@@ -2181,7 +2489,9 @@
           return;
         }
 
-        db.collection('staff_roles').doc(email).set({ email, role, status }).then(() => {
+        const perms = {};
+        document.querySelectorAll('input[name="staffPerm"]').forEach(cb => { perms[cb.value] = cb.checked; });
+        db.collection('staff_roles').doc(email).set({ email, role, status, permissions: perms }).then(() => {
           document.getElementById('staffEmailInput').value = '';
           showToast(`Staff access granted for ${email}.`, 'success');
         }).catch(err => showToast('Error: ' + err.message, 'error'));
@@ -2542,8 +2852,16 @@
 
         // Tabs
         document.querySelectorAll('.tab-btn').forEach(btn => {
-          btn.addEventListener('click', () => switchAdminTab(btn.dataset.tab));
+          btn.addEventListener('click', () => {
+            switchAdminTab(btn.dataset.tab);
+            if (btn.dataset.tab === 'livemap') {
+              initAdminLiveMap();
+              setTimeout(() => { if (adminLiveMap) adminLiveMap.invalidateSize(); fitAllAdminLiveCabs(); }, 180);
+            }
+          });
         });
+        const fitBtn = document.getElementById('fitAllLiveCabsBtn');
+        if (fitBtn) fitBtn.addEventListener('click', fitAllAdminLiveCabs);
 
         // Search & status pills
         document.getElementById('tableSearchInput').addEventListener('input', e => filterTableLocally(e.target.value));
@@ -2610,6 +2928,10 @@
         document.getElementById('uploadLocalBtn').addEventListener('click', uploadLocalCsv);
         document.getElementById('sampleAirportBtn').addEventListener('click', downloadSampleAirportCsv);
         document.getElementById('uploadAirportBtn').addEventListener('click', uploadAirportCsv);
+        const srt = document.getElementById('sampleRoundTripBtn');
+        if (srt) srt.addEventListener('click', downloadSampleRoundTripCsv);
+        const urt = document.getElementById('uploadRoundTripBtn');
+        if (urt) urt.addEventListener('click', uploadRoundTripCsv);
 
         // Modal forms & action buttons
         document.getElementById('editBookingForm').addEventListener('submit', saveEditedBooking);
