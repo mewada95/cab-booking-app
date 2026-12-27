@@ -21,6 +21,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <link rel="icon" type="image/png" href="favicon.png" />
 
   <script>
@@ -85,18 +86,94 @@
       #receiptHeaderBox { background: #0f2554 !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
   </style>
-  <link rel="manifest" href="/manifest.json" />
-<meta name="theme-color" content="#0f2554" />
-<link rel="apple-touch-icon" href="/icon-192.png" />
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    });
-  }
-</script>
 </head>
 <body class="min-h-screen relative overflow-x-hidden pb-28 lg:pb-12">
+
+  <!-- Family Live Trip Tracking Overlay (opened via ?track=<docId>) -->
+  <div id="familyTrackOverlay" class="hidden fixed inset-0 z-[110] bg-slate-50 overflow-y-auto">
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 px-4 py-3 flex items-center justify-between shadow-sm">
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-sm shadow-sm">
+          <i class="fa-solid fa-car-side"></i>
+        </div>
+        <div>
+          <p class="text-sm font-black tracking-tight leading-none"><span class="text-[#0f2554]">Trip</span><span class="text-amber-500">vyom</span> <span class="text-slate-500 font-bold text-xs">Live Track</span></p>
+          <p id="ftBookingIdLabel" class="text-[10px] font-bold text-slate-400 mt-0.5">Loading trip...</p>
+        </div>
+      </div>
+      <button type="button" onclick="exitFamilyTrackMode()" class="text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 px-3 py-1.5 rounded-xl border border-blue-200 transition">
+        Book a Cab
+      </button>
+    </header>
+    <main class="max-w-xl mx-auto p-4 space-y-3">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 bg-emerald-600 text-white flex items-center justify-between text-xs font-bold">
+          <span class="flex items-center gap-2"><span id="ftLiveDot" class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span> <span id="ftStatusText">Connecting live GPS...</span></span>
+          <span id="ftUpdatedTime" class="text-emerald-100 text-[10px]">Waiting...</span>
+        </div>
+        <div id="familyTrackMap" style="height: 360px; width: 100%; z-index: 1;"></div>
+        <div class="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between gap-2">
+          <span id="ftSpeedLabel" class="text-[11px] font-bold text-slate-600"><i class="fa-solid fa-gauge-high text-emerald-600 mr-1"></i> Speed: --</span>
+          <a id="ftGoogleMapsLink" href="#" target="_blank" rel="noopener" class="hidden text-[11px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-3 py-1.5 rounded-xl inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-location-arrow"></i> Open in Google Maps
+          </a>
+        </div>
+      </div>
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-4 space-y-2.5 text-xs">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span class="font-extrabold text-slate-800"><i class="fa-solid fa-route text-blue-600 mr-1.5"></i> Trip Details</span>
+          <span id="ftCabNoBadge" class="bg-amber-100 text-amber-900 font-black px-2.5 py-0.5 rounded-lg text-[11px]">--</span>
+        </div>
+        <div class="flex justify-between gap-3"><span class="text-slate-500">Route</span><span id="ftRouteLabel" class="font-bold text-slate-800 text-right">--</span></div>
+        <div class="flex justify-between gap-3"><span class="text-slate-500">Driver</span><span id="ftDriverLabel" class="font-bold text-slate-800 text-right">--</span></div>
+        <div class="flex justify-between gap-3"><span class="text-slate-500">Vehicle</span><span id="ftVehicleLabel" class="font-bold text-slate-800 text-right">--</span></div>
+        <p class="text-[10px] text-slate-400 pt-1 border-t border-slate-100"><i class="fa-solid fa-shield-halved text-emerald-600 mr-1"></i> Read-only live safety link shared via Tripvyom. Phone numbers &amp; fare are hidden for privacy.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Printable Tripvyom Invoice Modal -->
+  <div id="invoicePrintModal" class="hidden fixed inset-0 z-[130] bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-3.5 bg-[#0f2554] text-white flex items-center justify-between">
+        <div>
+          <p class="text-base font-black leading-none">Trip<span class="text-amber-400">vyom</span> <span class="text-xs font-bold text-slate-300">Tax Invoice</span></p>
+          <p id="invNumberLabel" class="text-[10px] text-slate-300 mt-0.5">TVY-INV</p>
+        </div>
+        <button type="button" onclick="document.getElementById('invoicePrintModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="invoiceBodyContent" class="p-5 overflow-y-auto text-xs space-y-3 text-slate-700"></div>
+      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
+        <button type="button" onclick="document.getElementById('invoicePrintModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs">Close</button>
+        <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Post-Trip Feedback & Star Rating Overlay (opened via ?feedback=<docId>) -->
+  <div id="feedbackOverlay" class="hidden fixed inset-0 z-[125] bg-slate-50 overflow-y-auto">
+    <div class="max-w-md mx-auto p-5 pt-10">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-6 space-y-4">
+        <div class="text-center">
+          <p class="text-xl font-black"><span class="text-[#0f2554]">Trip</span><span class="text-amber-500">vyom</span></p>
+          <h2 class="text-lg font-extrabold text-slate-900 mt-2">Rate Your Recent Trip</h2>
+          <p id="fbTripSummary" class="text-xs text-slate-500 mt-1">Loading trip details...</p>
+        </div>
+        <div id="fbStarRow" class="flex items-center justify-center gap-2 py-2">
+          <button type="button" data-star="1" onclick="selectFeedbackStar(1)" class="text-3xl text-slate-300 hover:scale-110 transition">★</button>
+          <button type="button" data-star="2" onclick="selectFeedbackStar(2)" class="text-3xl text-slate-300 hover:scale-110 transition">★</button>
+          <button type="button" data-star="3" onclick="selectFeedbackStar(3)" class="text-3xl text-slate-300 hover:scale-110 transition">★</button>
+          <button type="button" data-star="4" onclick="selectFeedbackStar(4)" class="text-3xl text-slate-300 hover:scale-110 transition">★</button>
+          <button type="button" data-star="5" onclick="selectFeedbackStar(5)" class="text-3xl text-slate-300 hover:scale-110 transition">★</button>
+        </div>
+        <textarea id="fbCommentInput" rows="3" placeholder="Share feedback about driver behavior, cab cleanliness, or pickup punctuality..." class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        <button type="button" id="fbSubmitBtn" onclick="submitTripFeedback()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-2xl text-sm shadow-sm transition">Submit Feedback</button>
+        <button type="button" onclick="exitFeedbackMode()" class="w-full text-xs font-bold text-slate-500 hover:text-slate-800 py-1">Back to Home</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 items-center pointer-events-none w-full max-w-sm px-4"></div>
@@ -222,9 +299,10 @@
               </button>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
               <button type="button" data-trip-type="One Way" class="trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-blue-600 text-white shadow-sm transition">One Way</button>
               <button type="button" data-trip-type="Round Trip" class="trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Round Trip</button>
+              <button type="button" data-trip-type="Multi City" class="trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Multi City</button>
               <button type="button" data-trip-type="Local Rental" class="trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Local Rental</button>
               <button type="button" data-trip-type="Airport Transfer" class="trip-type-btn py-2.5 px-2 text-xs font-extrabold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Airport Taxi</button>
             </div>
@@ -236,7 +314,10 @@
 
             <div class="relative space-y-3 pt-1">
               <div class="relative">
-                <label class="block text-xs font-bold text-slate-700 mb-1" id="pickupLabelText">From (Pickup City / Locality)</label>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <label class="block text-xs font-bold text-slate-700" id="pickupLabelText">From (Pickup City / Locality)</label>
+                  <button type="button" id="inlineAddCityBtn" onclick="addMultiCityStop()" class="hidden text-[11px] font-extrabold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 px-2.5 py-0.5 rounded-lg transition">+ Add City</button>
+                </div>
                 <div class="relative flex items-center">
                   <span class="w-3 h-3 rounded-full bg-blue-600 ring-4 ring-blue-100 absolute left-3.5 pointer-events-none"></span>
                   <input id="pickupLocation" type="text" autocomplete="off" placeholder="e.g. Bhopal, Indore"
@@ -246,6 +327,11 @@
                   </button>
                 </div>
                 <div id="pickupSuggestions" class="hidden absolute top-full left-0 right-0 bg-white border border-slate-200 rounded-2xl shadow-2xl mt-1 z-50 max-h-56 overflow-y-auto text-xs divide-y divide-slate-100"></div>
+              </div>
+
+              <div id="multiCityStopsBox" class="hidden space-y-2.5">
+                <div id="multiCityStopsList" class="space-y-2.5"></div>
+                <p class="text-[10px] text-slate-500 font-medium pl-1">Return KM charges back to pickup city apply (minimum 300 KM/day).</p>
               </div>
 
               <div id="swapBtnContainer" class="flex justify-center -my-1.5 relative z-10">
@@ -301,7 +387,7 @@
             <div id="returnDateTimeBox" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3.5 space-y-2">
               <div class="flex items-center justify-between">
                 <p class="text-[11px] font-extrabold text-indigo-900 flex items-center gap-1.5">
-                  <i class="fa-solid fa-calendar-check text-indigo-600"></i> Return Schedule (Round Trip)
+                  <i class="fa-solid fa-calendar-check text-indigo-600"></i> <span id="returnScheduleTitle">Return Schedule (Round Trip)</span>
                 </p>
                 <span id="durationSummaryChip" class="text-[10px] font-extrabold bg-white text-indigo-700 px-2 py-0.5 rounded-md border border-indigo-200">1 Day</span>
               </div>
@@ -358,7 +444,6 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹11/KM</span>
                 </div>
                 <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -384,7 +469,6 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹12/KM</span>
                 </div>
                 <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -410,7 +494,6 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹14/KM</span>
                 </div>
                 <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -436,7 +519,6 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹20/KM</span>
                 </div>
                 <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -462,7 +544,6 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹24/KM</span>
                 </div>
                 <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -488,7 +569,6 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹28/KM</span>
                 </div>
                 <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -514,7 +594,6 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
-                  <span class="text-slate-600">Extra: ₹35/KM</span>
                 </div>
                 <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
                   <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
@@ -537,10 +616,11 @@
                   <input id="carrierRequiredCheck" type="checkbox" class="w-4 h-4 accent-blue-600 rounded cursor-pointer" />
                   <div>
                     <p class="text-xs font-extrabold text-slate-900">Roof Luggage Carrier</p>
-                    <p id="carrierSubText" class="text-[10px] text-slate-500">Optional roof rack (+₹300 flat)</p>
+                    <p id="carrierSubText" class="text-[10px] text-slate-500">Optional roof rack (+₹350 flat)</p>
+                    
                   </div>
                 </div>
-                <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200 shrink-0">+₹300</span>
+                <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2 py-1 rounded-lg border border-blue-200 shrink-0">+₹350</span>
               </label>
 
               <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
@@ -600,6 +680,10 @@
                 <input id="custPhone" type="tel" maxlength="10" placeholder="10-digit mobile" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-600 focus:bg-white" />
               </div>
               <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Email Address (for Bill &amp; Booking Alerts)</label>
+                <input id="custEmail" type="email" placeholder="example@gmail.com (for Invoice & Confirmation)" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-600 focus:bg-white" />
+              </div>
+              <div class="sm:col-span-2">
                 <label class="block text-xs font-bold text-slate-700 mb-1">Pickup Landmark</label>
                 <input id="custLandmark" type="text" placeholder="Near station, bus stop, society gate, etc." class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-semibold focus:outline-none focus:border-blue-600 focus:bg-white" />
               </div>
@@ -649,7 +733,11 @@
               </div>
               <div id="summaryCarrierRow" class="hidden flex justify-between text-slate-600 font-medium">
                 <span>Roof Luggage Carrier</span>
-                <span id="summaryCarrierAmount" class="font-bold text-slate-900">+₹300</span>
+                <span id="summaryCarrierAmount" class="font-bold text-slate-900">+₹350</span>
+              </div>
+              <div id="summaryHillRow" class="hidden flex justify-between text-amber-700 font-medium">
+                <span id="summaryHillLabel">Hill Area Charge</span>
+                <span id="summaryHillAmount" class="font-bold text-amber-700">+₹0</span>
               </div>
               <div id="summaryDiscountRow" class="hidden flex justify-between text-emerald-700 font-bold">
                 <span class="flex items-center gap-1">
@@ -692,6 +780,9 @@
               <button type="button" data-open-modal="termsModal" class="text-blue-600 underline font-bold">Terms &amp; Cancellation Policy</button>
             </div>
 
+            <div id="serviceUnavailableBanner" class="hidden rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-center text-xs font-bold text-rose-700 mb-2">
+              <i class="fa-solid fa-circle-exclamation mr-1.5"></i> Our services are not available on this route yet. Please try another route or contact support.
+            </div>
             <button type="button" id="bookSubmitBtn" class="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-extrabold py-4 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20 transition active:scale-[0.98]">
               Review &amp; Confirm Booking <i class="fa-solid fa-chevron-right text-xs"></i>
             </button>
@@ -753,6 +844,21 @@
         </div>
 
         <div id="driverConfirmedState" class="hidden space-y-3 text-xs">
+                  <div id="liveDriverMapCard" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50/40 overflow-hidden mt-2">
+                    <div class="px-3 py-2 flex items-center justify-between bg-emerald-600 text-white text-[11px] font-bold">
+                      <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Live Cab Location</span>
+                      <span id="liveDriverGpsTime" class="text-emerald-100 text-[10px]">Connecting GPS...</span>
+                    </div>
+                    <div id="liveDriverMap" style="height: 210px; width: 100%; z-index: 1;"></div>
+                    <div class="px-3 py-2 bg-white border-t border-emerald-100 flex items-center justify-between gap-2 flex-wrap">
+                      <button type="button" onclick="shareLiveTripLocation('whatsapp')" class="flex-1 min-w-[140px] bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 transition shadow-sm">
+                        <i class="fa-brands fa-whatsapp text-sm"></i> Share with Family
+                      </button>
+                      <button type="button" onclick="shareLiveTripLocation('native')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-3 py-2 rounded-xl flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-share-nodes"></i> Copy Link
+                      </button>
+                    </div>
+                  </div>
           <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <span class="font-extrabold text-emerald-700 flex items-center gap-1.5">
               <i class="fa-solid fa-circle-check text-emerald-600"></i> Partner Confirmed &amp; Assigned
@@ -827,7 +933,7 @@
         </div>
         <div id="receiptCarrierRow" class="hidden flex justify-between text-slate-700 font-semibold">
           <span>Roof Luggage Carrier</span>
-          <span id="receiptCarrierFee" class="font-extrabold">+₹300</span>
+          <span id="receiptCarrierFee" class="font-extrabold">+₹350</span>
         </div>
         <div id="receiptDiscountRow" class="hidden flex justify-between text-emerald-700 font-bold">
           <span>Promo Discount (<span id="receiptCouponCode"></span>)</span>
@@ -856,12 +962,15 @@
           <div class="flex justify-between text-blue-950 font-semibold"><span>At Pickup (45% Fuel Allowance):</span><span id="receiptPickupAmount" class="font-extrabold text-slate-900">₹0</span></div>
           <div class="flex justify-between text-blue-950 font-semibold"><span>At Dropoff (55% Balance):</span><span id="receiptDropAmount" class="font-extrabold text-slate-900">₹0</span></div>
         </div>
-        <p class="text-[10px] text-slate-500 pt-1">Note: Toll Plaza, State Entry Tax, Parking &amp; applicable Night Allowance (10 PM–6 AM, ₹300/night) are paid directly to the driver as per actuals.</p>
+        <p class="text-[10px] text-slate-500 pt-1">Note: Toll Plaza, State Entry Tax, Parking &amp; applicable Night Allowance (10 PM–6 AM, ₹350/night) are paid directly to the driver as per actuals.</p>
       </div>
 
       <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <button type="button" id="whatsappConfirmBtn" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
           <i class="fa-brands fa-whatsapp text-lg"></i> Send on WhatsApp
+        </button>
+        <button type="button" id="downloadInvoiceBtn" onclick="openTripInvoiceModal()" class="hidden bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-3.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm transition">
+          <i class="fa-solid fa-file-invoice"></i> View / Print Bill
         </button>
         <button type="button" id="cancelBookingBtn" class="bg-rose-50 hover:bg-rose-100 text-rose-600 font-extrabold py-3.5 rounded-2xl text-xs border border-rose-200 flex items-center justify-center gap-2 transition">
           <i class="fa-solid fa-ban"></i> Cancel This Booking
@@ -1048,13 +1157,23 @@
         <h3 class="font-extrabold text-slate-900 text-sm">Terms &amp; Cancellation Policy</h3>
         <button type="button" data-close-modal="termsModal" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <div class="p-4 overflow-y-auto space-y-3 text-xs text-slate-600 leading-relaxed flex-1">
-        <p class="font-bold text-slate-800">1. Cancellation Policy</p>
+      <div class="p-4 overflow-y-auto space-y-2.5 text-xs text-slate-600 leading-relaxed flex-1">
+        <p class="font-bold text-slate-800">1. Cancellation &amp; No-Show Policy</p>
         <p data-i18n="cancelFree">• Cancellation more than 6 hours before pickup time is completely <b>FREE (₹0 penalty)</b>.</p>
-        <p>• Pickup time ke 6 ghante ke andar cancel karne par <b>10% (Min ₹300, Max ₹1,000)</b> late fee penalty record hoti hai.</p>
-        <p class="font-bold text-slate-800 pt-2">2. Allowances &amp; Extras</p>
+        <p>• Cancellation within 6 hours of pickup incurs a <b>10% late cancellation fee (Minimum ₹300, Maximum ₹1,000)</b>.</p>
+        <p>• Free waiting grace period is <b>45 minutes</b> from scheduled pickup; extra waiting is billed per minute/hour.</p>
+        <p class="font-bold text-slate-800 pt-1.5">2. Allowances, Hill Charges, Tolls &amp; Taxes</p>
         <p data-i18n="driverAllowNote">• Driver Allowance (₹300/day) is included in the base booking summary.</p>
-        <p data-i18n="nightAllowNote">• Night Allowance (10 PM – 6 AM, ₹300/night), Toll Plaza charges, State Entry Tax, and Parking fees are payable directly to the driver.</p>
+        <p data-i18n="nightAllowNote">• <b>Night Allowance (10 PM – 6 AM):</b> ₹350/night for regular routes and ₹700/night for hill areas (payable directly to the driver).</p>
+        <p>• <b>Hill Charges:</b> Applicable hill area charges apply extra on hill station routes.</p>
+        <p>• Toll Plaza charges, State Entry Tax, and Parking fees are payable directly to the driver at actuals.</p>
+        <p class="font-bold text-slate-800 pt-1.5">3. One Way Trip Rules</p>
+        <p>• <b>No Sightseeing or Stops:</b> One Way trips are strictly point-to-point (pickup to drop). No sightseeing, detours, or additional stops are allowed during a One Way trip.</p>
+        <p>• For multiple stops or sightseeing, please book a <b>Round Trip</b> or <b>Multi City</b> cab.</p>
+        <p class="font-bold text-slate-800 pt-1.5">4. Live GPS Tracking &amp; Privacy</p>
+        <p>• Live cab location is active only during an ongoing trip and is automatically cleared once the trip is completed. Family tracking links are read-only and hide phone numbers and fares.</p>
+        <p class="font-bold text-slate-800 pt-1.5">5. Support &amp; Jurisdiction</p>
+        <p>• All disputes are subject to Bhopal, Madhya Pradesh jurisdiction. Support: <b>+91-88896-37244</b> | <b>support@tripvyom.in</b></p>
       </div>
     </div>
   </div>
@@ -1147,25 +1266,27 @@
     const CARRIER_RESTRICTED_KEYS = ['rajasthan', 'rajsamand', 'nathdwara', 'udaipur', 'jaipur', 'jodhpur', 'kota', 'ajmer', 'bikaner', 'alwar', 'bhilwara', 'sikar', 'pali', 'chaksu', 'ujjain', 'indore', 'madhya pradesh'];
 
     const DRIVER_ALLOWANCE_PER_DAY = 300;
-    const CARRIER_CHARGE = 300;
+    const CARRIER_CHARGE = 350;
     const RECENT_ROUTES_KEY = 'tripvyom_recent_routes_v1';
 
     const firebaseConfig = {
       apiKey: "AIzaSyAaHO2PxI2e_C82sN7lX3SIsobUWcKGVsQ",
       authDomain: "maketripzy.firebaseapp.com",
       projectId: "maketripzy",
+        databaseURL: "https://maketripzy-default-rtdb.firebaseio.com",
       storageBucket: "maketripzy.firebasestorage.app",
       messagingSenderId: "484778826837",
       appId: "1:484778826837:web:b9652dbd1fee4c1ccd08dc",
       measurementId: "G-ZBZZHGGTQX"
     };
 
-    let db = null, auth = null;
+    let db = null, auth = null, rtdb = null;
     try {
       if (typeof firebase !== 'undefined') {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
         db = firebase.firestore();
         auth = firebase.auth();
+        if (firebase.database) rtdb = firebase.database();
       }
     } catch (err) {
       console.warn('Firebase init warning:', err);
@@ -1186,6 +1307,7 @@
       durationText: '',
       routeGeometry: null,
       adminFixedRoutes: {},
+      adminRoundTripRoutes: {},
       adminLocalRentals: {},
       adminAirportRoutes: {},
       currentDocId: '',
@@ -1358,7 +1480,7 @@
     }
 
     function getTripDuration() {
-      if (state.tripType !== 'Round Trip') return { days: 1, nights: 0 };
+      if (state.tripType !== 'Round Trip' && state.tripType !== 'Multi City') return { days: 1, nights: 0 };
       const pDate = document.getElementById('pickupDate')?.value;
       const dDate = document.getElementById('returnDropDate')?.value;
       const pTime = document.getElementById('pickupTime')?.value || '08:00';
@@ -1381,8 +1503,13 @@
     }
 
     function updateCarrierAvailability() {
-      const dropVal = (document.getElementById('dropLocation')?.value || '').toLowerCase();
-      const restricted = state.tripType !== 'Local Rental' && CARRIER_RESTRICTED_KEYS.some(k => dropVal.includes(k));
+      const pickVal = (document.getElementById('pickupLocation')?.value || '');
+      const dropVal = (document.getElementById('dropLocation')?.value || '');
+      const stops = (typeof getMultiCityStops === 'function') ? getMultiCityStops() : [];
+      const isRajasthan = (stName, tx) => (typeof detectIndianState === 'function' && detectIndianState(stName, tx) === 'rj') || /\brajasthan\b/i.test(tx || '');
+      const restricted = isRajasthan(state.pickupStateName, pickVal)
+        || isRajasthan(state.dropStateName, dropVal)
+        || stops.some(stopCity => isRajasthan('', stopCity));
       state.carrierDisabled = restricted;
       const cb = document.getElementById('carrierRequiredCheck');
       const wrapper = document.getElementById('carrierWrapper');
@@ -1394,11 +1521,11 @@
         state.isCarrierRequired = false;
         wrapper.classList.add('opacity-50', 'cursor-not-allowed');
         wrapper.classList.remove('cursor-pointer');
-        sub.textContent = 'Not available for MP / Rajasthan corridor';
+        sub.textContent = 'Locked on Rajasthan routes (traffic rule restriction)';
       } else {
         wrapper.classList.remove('opacity-50', 'cursor-not-allowed');
         wrapper.classList.add('cursor-pointer');
-        sub.textContent = 'Optional roof rack (+₹300 flat)';
+        sub.textContent = 'Optional roof rack (+₹350 flat)';
       }
     }
 
@@ -1426,6 +1553,78 @@
     }
 
     // Synced with BOTH old & new Super Admin pricing schemas!
+
+    const HILL_STATION_KEYS = [
+      'shimla','manali','mussoorie','nainital','darjeeling','ooty','munnar','coorg',
+      'pachmarhi','mount abu','mahabaleshwar','lonavala','gangtok','dharamshala',
+      'rishikesh','dehradun','kashmir','srinagar','gulmarg','leh','ladakh','kodaikanal',
+      'wayanad','shillong','panchgani','khandala','almora','ranikhet','mcleodganj','kullu'
+    ];
+
+    function detectIndianState(rawState, rawText) {
+      const st = String(rawState || '').toLowerCase();
+      const tx = String(rawText || '').toLowerCase();
+      const combined = st + ' ' + tx;
+      if (st.includes('madhya pradesh') || /\b(bhopal|indore|jabalpur|gwalior|ujjain|rewa|satna|sagar|dewas|ratlam|katni|chhindwara|pachmarhi)\b/.test(combined)) return 'mp';
+      if (st.includes('uttar pradesh') || /\b(lucknow|kanpur|agra|varanasi|prayagraj|allahabad|noida|ghaziabad|jhansi|mathura|vrindavan|ayodhya|gorakhpur|meerut)\b/.test(combined)) return 'up';
+      if (st.includes('chhattisgarh') || /\b(raipur|bilaspur|durg|bhilai|korba|jagdalpur|rajnandgaon)\b/.test(combined)) return 'cg';
+      if (st.includes('maharashtra') || /\b(mumbai|pune|nagpur|nashik|aurangabad|thane|shirdi|lonavala|mahabaleshwar|kolhapur|solapur)\b/.test(combined)) return 'mh';
+      if (st.includes('rajasthan') || /\b(jaipur|udaipur|jodhpur|kota|ajmer|pushkar|bikaner|jaisalmer|mount abu|alwar)\b/.test(combined)) return 'rj';
+      if (st.includes('gujarat') || /\b(ahmedabad|surat|vadodara|rajkot|gandhinagar|dwarka|somnath|bhavnagar|jamnagar)\b/.test(combined)) return 'gj';
+      if (st.includes('delhi') || /\b(new delhi|delhi|dwarka delhi|igi)\b/.test(combined)) return 'dl';
+      if (st.includes('haryana') || /\b(gurgaon|gurugram|faridabad|panipat|karnal|ambala|rohtak|hisar|sonipat)\b/.test(combined)) return 'hr';
+      return 'other';
+    }
+
+    function getAutoPerKmRate(vehicleType) {
+      // Tempo / Mini Bus strictly CSV-only (never automatic rate)
+      if (String(vehicleType).startsWith('Tempo')) return 0;
+      const pText = document.getElementById('pickupLocation')?.value || '';
+      const dText = document.getElementById('dropLocation')?.value || '';
+      const src = detectIndianState(state.pickupStateName, pText);
+      const dst = detectIndianState(state.dropStateName, dText);
+
+      const coreStates = ['mp', 'cg', 'up', 'rj', 'mh', 'gj'];
+      let table = { Hatchback: 14, Sedan: 15, MUV: 17, SUV: 24 }; // Rest of India -> All India
+      if (src === 'mp' || src === 'up' || src === 'rj' || src === 'gj') {
+        table = { Hatchback: 12, Sedan: 13, MUV: 15, SUV: 20 };
+      } else if (src === 'cg' || src === 'mh') {
+        table = { Hatchback: 13, Sedan: 14, MUV: 16, SUV: 22 };
+      } else if ((src === 'dl' || src === 'hr') && coreStates.includes(dst)) {
+        table = { Hatchback: 12, Sedan: 13, MUV: 15, SUV: 20 };
+      }
+      return table[vehicleType] || 0;
+    }
+
+    function isDestinationHillArea() {
+      const dText = (document.getElementById('dropLocation')?.value || '').toLowerCase();
+      return HILL_STATION_KEYS.some(k => dText.includes(k));
+    }
+
+
+    function getMultiCityStops() {
+      return Array.from(document.querySelectorAll('.multi-city-stop-input'))
+        .map(el => el.value.trim())
+        .filter(Boolean);
+    }
+
+    function addMultiCityStop() {
+      const list = document.getElementById('multiCityStopsList');
+      if (!list) return;
+      if (list.children.length >= 4) {
+        if (typeof showToast === 'function') showToast('Maximum 4 stop cities allowed.', 'info');
+        return;
+      }
+      const row = document.createElement('div');
+      row.className = 'flex items-center gap-2';
+      row.className = 'relative flex items-center gap-2';
+      row.innerHTML = `<span class="w-3 h-3 rounded-full bg-emerald-500 ring-4 ring-emerald-100 absolute left-3.5 pointer-events-none"></span>
+        <input type="text" placeholder="Stop City (e.g. Ujjain, Dewas)" oninput="updateFareUI()" class="multi-city-stop-input w-full bg-slate-50 border border-slate-200 rounded-2xl pl-10 pr-10 py-3 text-sm font-semibold focus:outline-none focus:border-blue-600 focus:bg-white focus:ring-2 focus:ring-blue-500/15 transition" />
+        <button type="button" onclick="this.parentElement.remove(); updateFareUI();" class="absolute right-2.5 w-7 h-7 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>`;
+      list.appendChild(row);
+      updateFareUI();
+    }
+
     function calculateSegmentFare(vehicleType, oneWayDistanceKm, tripType) {
       const pkgSelect = document.getElementById('localPackageSelect');
       const selectedPkg = pkgSelect ? pkgSelect.value : '';
@@ -1451,20 +1650,49 @@
             displayKm: `${incKm} KM / ${incHrs} Hrs`
           };
         }
-        const defaultKm = selectedPkg === '4h/40km' ? 40 : 80;
-        const defaultHrs = selectedPkg === '4h/40km' ? 4 : 8;
         return {
-          baseFare: selectedPkg === '4h/40km' ? 1800 : 3200,
+          baseFare: 0,
           driverDays: 1,
-          isCsvPackage: true,
-          includedKmNum: defaultKm,
+          isCsvPackage: false,
+          unavailable: true,
+          includedKmNum: 0,
           extraKmRate: cfg.extraKmRate,
           waitingGraceMin: 45,
-          displayKm: `${defaultKm} KM / ${defaultHrs} Hrs`
+          displayKm: 'Not Available'
         };
       }
 
       if (tripType === 'Airport Transfer') {
+        const MAX_AIRPORT_KM = 35;
+        const pCity = String(state.pickupCityName || '').trim().toLowerCase();
+        const dCity = String(state.dropCityName || '').trim().toLowerCase();
+        const routeKm = Number(oneWayDistanceKm) || 0;
+        if (pCity && dCity && pCity !== dCity) {
+          return {
+            baseFare: 0,
+            driverDays: 1,
+            isCsvPackage: false,
+            unavailable: true,
+            unavailMsg: 'Airport Transfer is available only within the same city (up to 35 km). Please switch to One Way for outstation travel.',
+            includedKmNum: 0,
+            extraKmRate: cfg.extraKmRate,
+            waitingGraceMin: 45,
+            displayKm: 'Same City Only'
+          };
+        }
+        if (routeKm > MAX_AIRPORT_KM) {
+          return {
+            baseFare: 0,
+            driverDays: 1,
+            isCsvPackage: false,
+            unavailable: true,
+            unavailMsg: `Airport Transfer is limited to ${MAX_AIRPORT_KM} km within the same city (selected route is ${Math.round(routeKm)} km). Please switch to One Way.`,
+            includedKmNum: 0,
+            extraKmRate: cfg.extraKmRate,
+            waitingGraceMin: 45,
+            displayKm: `Max ${MAX_AIRPORT_KM} KM`
+          };
+        }
         const airportRule = findAirportRule(vehicleType);
         if (airportRule && Number(airportRule.baseFare) > 0) {
           const incKm = Number(airportRule.includedKm) || 20;
@@ -1478,15 +1706,15 @@
             displayKm: `${incKm} KM (Airport)`
           };
         }
-        const fallbackDist = Number(oneWayDistanceKm) || 22;
         return {
-          baseFare: Math.max(600, Math.round(fallbackDist * cfg.baseRate * 1.6)),
+          baseFare: 0,
           driverDays: 1,
           isCsvPackage: false,
-          includedKmNum: fallbackDist,
+          unavailable: true,
+          includedKmNum: 0,
           extraKmRate: cfg.extraKmRate,
           waitingGraceMin: 45,
-          displayKm: `${fallbackDist} KM (Airport)`
+          displayKm: 'Not Available'
         };
       }
 
@@ -1514,35 +1742,155 @@
             };
           }
         }
+        const autoKmRate = getAutoPerKmRate(vehicleType);
         const realDist = Number(oneWayDistanceKm) || 0;
-        if (realDist <= 0) return { baseFare: 0, driverDays: 1, isCsvPackage: false, includedKmNum: 0, extraKmRate: cfg.extraKmRate, waitingGraceMin: 45, displayKm: '0 KM' };
+        if (autoKmRate > 0 && realDist > 0) {
+          const rtEquivKm = Math.max(Math.round(realDist * 2), 300);
+          const owMultiplier = (vehicleType === 'SUV') ? 1.0 : 0.75;
+          const baseFare = Math.round(rtEquivKm * autoKmRate * owMultiplier);
+          const hillCharge = isDestinationHillArea() ? 1000 : 0;
+          return {
+            baseFare,
+            driverDays: 1,
+            hillCharge,
+            hillLabel: 'Hill Area Charge (Flat)',
+            hillBadgeText: '+₹1,000',
+            isCsvPackage: false,
+            isAutoRate: true,
+            includedKmNum: realDist,
+            extraKmRate: autoKmRate,
+            waitingGraceMin: 45,
+            displayKm: `${realDist} KM`
+          };
+        }
         return {
-          baseFare: Math.round(Math.max(50, realDist) * cfg.baseRate * cfg.oneWayMultiplier),
+          baseFare: 0,
           driverDays: 1,
           isCsvPackage: false,
-          includedKmNum: realDist,
+          unavailable: true,
+          hideIfTempo: String(vehicleType).startsWith('Tempo'),
+          includedKmNum: 0,
           extraKmRate: cfg.extraKmRate,
           waitingGraceMin: 45,
-          displayKm: `${realDist} KM`
+          displayKm: 'Not Available'
         };
       }
 
-      // Round Trip
-      const dropVal = (document.getElementById('dropLocation')?.value || '').toLowerCase();
-      let baseMinKmPerDay = 250;
-      if (ROUND_250_KEYS.some(s => dropVal.includes(s))) baseMinKmPerDay = 250;
-      else if (ROUND_300_KEYS.some(s => dropVal.includes(s))) baseMinKmPerDay = 300;
-      const totalMinKm = baseMinKmPerDay * duration.days;
-      const realDist = Number(oneWayDistanceKm) || 0;
-      const effKm = Math.max(realDist * 2, totalMinKm);
+      if (tripType === 'Multi City') {
+        const stops = getMultiCityStops();
+        const srcCity = String(state.pickupCityName || '').trim().toLowerCase();
+        const rtAll = state.adminRoundTripRoutes || {};
+        const srcPkg = rtAll[srcCity] || rtAll['all_india'] || null;
+        const rtRule = srcPkg ? srcPkg[vehicleType] : null;
+        const isCsv = Boolean(rtRule && typeof rtRule === 'object' && Number(rtRule.perKmRate) > 0);
+        const perKm = isCsv ? Number(rtRule.perKmRate) : getAutoPerKmRate(vehicleType);
+        if (perKm <= 0) {
+          return {
+            baseFare: 0,
+            driverDays: duration.days,
+            isCsvPackage: false,
+            unavailable: true,
+            hideIfTempo: String(vehicleType).startsWith('Tempo'),
+            includedKmNum: 0,
+            extraKmRate: cfg.extraKmRate,
+            waitingGraceMin: 45,
+            displayKm: 'Not Available'
+          };
+        }
+        const minKmDay = isCsv ? (Number(rtRule.minKmPerDay) || 300) : 300;
+        const totalMinKm = minKmDay * duration.days;
+        const baseOneWay = Number(oneWayDistanceKm) || 0;
+        // Return KM charges applied back to source city (+100 km avg hop per intermediate stop)
+        const circuitKm = Math.round(baseOneWay * 2 + (stops.length * 100));
+        const chargeableKm = Math.max(circuitKm, totalMinKm);
+        const baseFare = Math.round(chargeableKm * perKm);
+        let hillCharge = 0;
+        if (isDestinationHillArea() || stops.some(st => HILL_STATION_KEYS.some(k => st.toLowerCase().includes(k)))) {
+          if (isCsv && Number(rtRule.hillChargeValue) > 0) {
+            hillCharge = rtRule.hillChargeType === 'percent' ? Math.round(baseFare * (Number(rtRule.hillChargeValue) / 100)) : Math.round(Number(rtRule.hillChargeValue));
+          } else {
+            hillCharge = 1000;
+          }
+        }
+        return {
+          baseFare,
+          driverDays: duration.days,
+          hillCharge,
+          isCsvPackage: isCsv,
+          isAutoRate: !isCsv,
+          includedKmNum: chargeableKm,
+          extraKmRate: isCsv ? (Number(rtRule.extraKmCharge) || perKm) : perKm,
+          waitingGraceMin: 45,
+          displayKm: `${chargeableKm} KM`
+        };
+      }
+
+      // Round Trip (Source City -> All India CSV rate: perKmRate × max(actualRoundKm, minKmPerDay × days) + optional Hill Area charge)
+      const srcCity = String(state.pickupCityName || '').trim().toLowerCase();
+      if (!srcCity) {
+        return { baseFare: 0, driverDays: duration.days, isCsvPackage: false, includedKmNum: 0, extraKmRate: cfg.extraKmRate, waitingGraceMin: 45, displayKm: '0 KM' };
+      }
+      const rtAll = state.adminRoundTripRoutes || {};
+      const srcPkg = rtAll[srcCity] || rtAll['all_india'] || null;
+      const rtRule = srcPkg ? srcPkg[vehicleType] : null;
+      if (rtRule && typeof rtRule === 'object' && Number(rtRule.perKmRate) > 0) {
+        const perKm = Number(rtRule.perKmRate);
+        const minKmDay = Number(rtRule.minKmPerDay) || 300;
+        const totalMinKm = minKmDay * duration.days;
+        const actualRoundKm = Math.round((Number(oneWayDistanceKm) || 0) * 2);
+        const chargeableKm = Math.max(actualRoundKm, totalMinKm);
+        const baseFare = Math.round(chargeableKm * perKm);
+        const hillType = rtRule.hillChargeType === 'percent' ? 'percent' : 'fixed';
+        const hillVal = Number(rtRule.hillChargeValue) || 0;
+        const hillChecked = isDestinationHillArea();
+        const hillCharge = (hillChecked && hillVal > 0)
+          ? (hillType === 'percent' ? Math.round(baseFare * (hillVal / 100)) : Math.round(hillVal))
+          : 0;
+        return {
+          baseFare,
+          driverDays: duration.days,
+          driverAllowancePerDay: Number(rtRule.driverAllowance) || DRIVER_ALLOWANCE_PER_DAY,
+          hillCharge,
+          hillLabel: hillVal > 0 ? (hillType === 'percent' ? `Hill Area (+${hillVal}%)` : `Hill Area (+₹${hillVal})`) : 'Hill Area Charge',
+          hillBadgeText: hillVal > 0 ? (hillType === 'percent' ? `+${hillVal}%` : `+₹${hillVal}`) : '₹0',
+          isCsvPackage: true,
+          includedKmNum: chargeableKm,
+          extraKmRate: Number(rtRule.extraKmCharge) || perKm,
+          waitingGraceMin: 45,
+          displayKm: `${chargeableKm} KM`
+        };
+      }
+      const autoRtRate = getAutoPerKmRate(vehicleType);
+      if (autoRtRate > 0) {
+        const totalMinKm = 300 * duration.days;
+        const actualRoundKm = Math.round((Number(oneWayDistanceKm) || 0) * 2);
+        const chargeableKm = Math.max(actualRoundKm, totalMinKm);
+        const baseFare = Math.round(chargeableKm * autoRtRate);
+        const hillCharge = isDestinationHillArea() ? 1000 : 0;
+        return {
+          baseFare,
+          driverDays: duration.days,
+          hillCharge,
+          hillLabel: 'Hill Area Charge (Flat)',
+          hillBadgeText: '+₹1,000',
+          isCsvPackage: false,
+          isAutoRate: true,
+          includedKmNum: chargeableKm,
+          extraKmRate: autoRtRate,
+          waitingGraceMin: 45,
+          displayKm: `${chargeableKm} KM`
+        };
+      }
       return {
-        baseFare: Math.round(effKm * cfg.baseRate),
+        baseFare: 0,
         driverDays: duration.days,
         isCsvPackage: false,
-        includedKmNum: effKm,
+        unavailable: true,
+        hideIfTempo: String(vehicleType).startsWith('Tempo'),
+        includedKmNum: 0,
         extraKmRate: cfg.extraKmRate,
         waitingGraceMin: 45,
-        displayKm: `${effKm} KM (${duration.days} Day${duration.days > 1 ? 's' : ''})`
+        displayKm: 'Not Available'
       };
     }
 
@@ -1564,28 +1912,62 @@
       ['Hatchback', 'Sedan', 'MUV', 'SUV', 'Tempo 12', 'Tempo 16', 'Tempo 23'].forEach(v => {
         const res = calculateSegmentFare(v, dist, state.tripType);
         const allow = res.baseFare > 0 ? res.driverDays * DRIVER_ALLOWANCE_PER_DAY : 0;
-        const tag = document.getElementById(`priceTag${v.replace(/\s+/g, '')}`);
-        if (tag) tag.textContent = res.baseFare > 0 ? formatINR(res.baseFare + allow) : '₹0';
+        const idKey = v.replace(/\s+/g, '');
+        const tag = document.getElementById(`priceTag${idKey}`);
+        if (tag) tag.textContent = res.unavailable ? 'N/A' : (res.baseFare > 0 ? formatINR(res.baseFare + allow + Number(res.hillCharge || 0)) : '₹0');
+        // Hide Tempo / Mini Bus cards completely whenever NO CSV rate is uploaded for this route
+        if (v.startsWith('Tempo')) {
+          const card = tag ? tag.closest('[data-vehicle], .vehicle-card, button, label, div.cursor-pointer') : null;
+          if (card) {
+            const shouldHide = Boolean(res.unavailable || !res.isCsvPackage);
+            card.classList.toggle('hidden', shouldHide);
+            if (shouldHide && state.selectedVehicle === v) state.selectedVehicle = 'Sedan';
+          }
+        }
       });
 
       const cur = calculateSegmentFare(state.selectedVehicle, dist, state.tripType);
       const baseFare = cur.baseFare;
       const driverAllowance = baseFare > 0 ? cur.driverDays * DRIVER_ALLOWANCE_PER_DAY : 0;
       const carrierFee = (baseFare > 0 && state.isCarrierRequired && !state.carrierDisabled) ? CARRIER_CHARGE : 0;
-      const subtotal = baseFare + driverAllowance + carrierFee;
+      const hillCharge = Number(cur.hillCharge || 0);
+      const effectiveBaseFare = baseFare + hillCharge; // Silently include hill charge inside Base Fare
+      const subtotal = effectiveBaseFare + driverAllowance + carrierFee;
+      const hillRow = document.getElementById('summaryHillRow');
+      if (hillRow) hillRow.classList.add('hidden');
       const discount = computeCouponDiscount(subtotal);
       const total = Math.max(0, subtotal - discount);
       const pickupPay = Math.round(total * 0.45);
       const dropPay = total - pickupPay;
 
-      state.lastFareResult = { ...cur, baseFare, driverAllowance, carrierFee, subtotal, discount, total, pickupPay, dropPay, nights: duration.nights };
+      state.lastFareResult = { ...cur, baseFare: effectiveBaseFare, driverAllowance, carrierFee, subtotal, discount, total, pickupPay, dropPay, nights: duration.nights };
 
-      document.getElementById('rateModeBadge').textContent = cur.isCsvPackage ? 'Package Fare Active' : 'All Exclusive Fare';
+      const rateBadgeEl = document.getElementById('rateModeBadge');
+      const unavailBanner = document.getElementById('serviceUnavailableBanner');
+      const submitBtnEl = document.getElementById('bookSubmitBtn');
+      if (rateBadgeEl) {
+        rateBadgeEl.textContent = cur.unavailable ? 'Service Not Available' : (cur.isCsvPackage ? 'CSV Rate Active' : (cur.isAutoRate ? 'Standard State Rate' : 'Select Route'));
+        rateBadgeEl.className = cur.unavailable
+          ? 'text-[10px] font-black px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 border border-rose-200'
+          : 'text-[10px] font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200';
+      }
+      if (unavailBanner) {
+        unavailBanner.classList.toggle('hidden', !cur.unavailable);
+        if (cur.unavailable) {
+          const msg = cur.unavailMsg || 'Our services are not available on this route yet. Please try another route or contact support.';
+          unavailBanner.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1.5"></i> ${escapeHtml(msg)}`;
+        }
+      }
+      if (submitBtnEl) {
+        submitBtnEl.disabled = Boolean(cur.unavailable);
+        submitBtnEl.classList.toggle('opacity-50', Boolean(cur.unavailable));
+        submitBtnEl.classList.toggle('cursor-not-allowed', Boolean(cur.unavailable));
+      }
       document.querySelectorAll('.inc-km-tag').forEach(el => { el.textContent = `Included: ${cur.displayKm}`; });
 
       document.getElementById('summarySubtitle').textContent = `${state.tripType} • ${state.selectedVehicle}`;
       document.getElementById('summaryBaseLabel').textContent = `Base Fare (${cur.displayKm})`;
-      document.getElementById('summaryBaseAmount').textContent = formatINR(baseFare);
+      document.getElementById('summaryBaseAmount').textContent = formatINR(effectiveBaseFare);
       document.getElementById('summaryDriverLabel').textContent = `Driver Allowance (₹300 × ${cur.driverDays} day${cur.driverDays > 1 ? 's' : ''})`;
       document.getElementById('summaryDriverAmount').textContent = formatINR(driverAllowance);
 
@@ -1638,8 +2020,12 @@
       }
 
       searchDebounceTimer = setTimeout(() => {
-        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=in&limit=6&addressdetails=1`, { headers: { 'Accept-Language': 'en' } })
-          .then(res => res.json())
+        const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=in&limit=6&addressdetails=1`;
+        const searchReq = (typeof LOCATIONIQ_API_KEY !== 'undefined' && LOCATIONIQ_API_KEY)
+          ? fetch(`https://api.locationiq.com/v1/autocomplete?key=${encodeURIComponent(LOCATIONIQ_API_KEY)}&q=${encodeURIComponent(query)}&countrycodes=in&limit=6&dedupe=1&addressdetails=1`)
+              .then(r => r.ok ? r.json() : fetch(nomUrl, { headers: { 'Accept-Language': 'en' } }).then(x => x.json()))
+          : fetch(nomUrl, { headers: { 'Accept-Language': 'en' } }).then(r => r.json());
+        searchReq
           .then(data => {
             if (!Array.isArray(data)) { listContainer.classList.add('hidden'); return; }
             if (state.tripType === 'Airport Transfer') {
@@ -1658,7 +2044,8 @@
               const shortName = item.name || item.display_name.split(',')[0];
               const subDetails = item.display_name.split(',').slice(1, 4).join(',');
               const city = item.address?.city || item.address?.town || item.address?.state_district || shortName;
-              return { name: subDetails ? `${shortName}, ${subDetails}` : shortName, shortName, subDetails, city: city.trim().toLowerCase(), lat: parseFloat(item.lat), lon: parseFloat(item.lon), isAirport: false };
+              const stName = (item.address?.state || '').trim().toLowerCase();
+              return { name: subDetails ? `${shortName}, ${subDetails}` : shortName, shortName, subDetails, city: city.trim().toLowerCase(), stateName: stName, lat: parseFloat(item.lat), lon: parseFloat(item.lon), isAirport: false };
             });
             renderSuggestions(type, listContainer);
           })
@@ -1760,9 +2147,19 @@
       const pickupLabel = document.getElementById('pickupLabelText');
       const returnBox = document.getElementById('returnDateTimeBox');
       const localBanner = document.getElementById('localRentalTermsBanner');
+      const mcBoxEl = document.getElementById('multiCityStopsBox');
+      if (mcBoxEl) {
+        mcBoxEl.classList.toggle('hidden', type !== 'Multi City');
+        const inlineBtn = document.getElementById('inlineAddCityBtn');
+        if (inlineBtn) inlineBtn.classList.toggle('hidden', type !== 'Multi City');
+        if (type === 'Multi City' && document.querySelectorAll('.multi-city-stop-input').length === 0 && typeof addMultiCityStop === 'function') addMultiCityStop();
+      }
       const distBox = document.getElementById('distanceBadgeBox');
 
-      returnBox.classList.toggle('hidden', type !== 'Round Trip');
+      const needsReturn = (type === 'Round Trip' || type === 'Multi City');
+      returnBox.classList.toggle('hidden', !needsReturn);
+      const retTitle = document.getElementById('returnScheduleTitle');
+      if (retTitle) retTitle.textContent = type === 'Multi City' ? 'Drop Date & Time (Multi City)' : 'Return Schedule (Round Trip)';
       localBanner.classList.toggle('hidden', type !== 'Local Rental');
 
       if (type === 'Local Rental') {
@@ -1792,7 +2189,7 @@
         swapContainer.classList.remove('hidden');
         if (dropInput.value === 'Local Rental') dropInput.value = '';
         pickupLabel.textContent = 'From (Pickup City / Locality)';
-        if (type === 'Round Trip') syncReturnDateBounds();
+        if ((type === 'Round Trip' || type === 'Multi City')) syncReturnDateBounds();
       }
       updateFareUI();
       updateRouteMap();
@@ -1924,7 +2321,7 @@
         showToast('Please fill all required fields and select a valid route.', 'error');
         return;
       }
-      const nightText = f.nights > 0 ? `₹300 × ${f.nights} = ${formatINR(f.nights * 300)} (Direct to driver)` : '₹300/night if travel occurs between 10 PM – 6 AM (Direct to driver)';
+      const nightText = f.nights > 0 ? `₹300 × ${f.nights} = ${formatINR(f.nights * 300)} (Direct to driver)` : '₹350/night if travel occurs between 10 PM – 6 AM (Direct to driver)';
       document.getElementById('previewModalBody').innerHTML = `
         <div class="space-y-1">
           <p><span class="text-slate-400 font-bold">From:</span> <strong class="text-slate-900">${escapeHtml(from)}</strong></p>
@@ -2007,6 +2404,8 @@
         cashCollected: f.total,
         pickupPay: f.pickupPay,
         dropPay: f.dropPay,
+        email: (document.getElementById('custEmail')?.value || '').trim(),
+        multiCityStops: state.tripType === 'Multi City' ? getMultiCityStops() : [],
         bookedDate: new Date().toLocaleDateString('en-IN'),
         status: 'Confirmation Pending',
         driverName: '',
@@ -2024,6 +2423,7 @@
           state.currentBookingData = bookingPayload;
           displayReceiptView(bookingPayload);
           listenToBooking(docRef.id);
+          sendTripvyomEmail('CREATED', { ...bookingPayload, docId: docRef.id });
           showToast('Booking created successfully!', 'success');
         })
         .catch(err => showToast('Booking error: ' + err.message, 'error'))
@@ -2060,6 +2460,7 @@
       else discRow.classList.add('hidden');
       const isClosed = data.status === 'Trip Completed' || data.status === 'Trip Completed & Closed';
       document.getElementById('closedTripExtraContainer').classList.toggle('hidden', !isClosed);
+      const invBtn = document.getElementById('downloadInvoiceBtn'); if (invBtn) invBtn.classList.toggle('hidden', !isClosed);
       document.getElementById('normalPaymentBox').classList.toggle('hidden', isClosed);
       if (isClosed) {
         document.getElementById('receiptTotalKmRun').textContent = `${data.totalKmRun || 0} KM`;
@@ -2073,6 +2474,72 @@
       document.getElementById('stickyMobileBar').classList.add('hidden');
       document.getElementById('receiptSection').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================
+    // LIVE DRIVER GPS TRACKING (Firebase Realtime Database)
+    // =========================================================
+    let liveDriverMap = null;
+    let liveDriverMarker = null;
+    let liveGpsRef = null;
+    let liveGpsDocId = null;
+
+    function detachLiveDriverLocation() {
+      if (liveGpsRef) {
+        liveGpsRef.off();
+        liveGpsRef = null;
+      }
+      liveGpsDocId = null;
+      const card = document.getElementById('liveDriverMapCard');
+      if (card) card.classList.add('hidden');
+    }
+
+    function subscribeLiveDriverLocation(docId) {
+      if (!rtdb || !docId) return;
+      if (liveGpsDocId === docId && liveGpsRef) return;
+      detachLiveDriverLocation();
+      liveGpsDocId = docId;
+
+      const card = document.getElementById('liveDriverMapCard');
+      const timeEl = document.getElementById('liveDriverGpsTime');
+      if (card) card.classList.remove('hidden');
+
+      if (!liveDriverMap && typeof L !== 'undefined' && document.getElementById('liveDriverMap')) {
+        liveDriverMap = L.map('liveDriverMap', { zoomControl: true, scrollWheelZoom: false }).setView([23.2599, 77.4126], 12);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          attribution: 'Tiles &copy; Esri'
+        }).addTo(liveDriverMap);
+      }
+
+      liveGpsRef = rtdb.ref('live_locations/' + docId);
+      liveGpsRef.on('value', (snap) => {
+        const loc = snap.val();
+        if (!loc || typeof loc.lat !== 'number' || typeof loc.lng !== 'number') {
+          if (timeEl) timeEl.textContent = 'Waiting for driver GPS...';
+          return;
+        }
+        const latlng = [loc.lat, loc.lng];
+        if (liveDriverMap) {
+          const cabIcon = L.divIcon({
+            className: '',
+            html: '<div style="width:32px;height:32px;border-radius:9999px;background:#0f2554;color:#fbbf24;border:3px solid #fff;box-shadow:0 4px 12px rgba(15,37,84,0.45);display:flex;align-items:center;justify-content:center;font-size:13px;"><i class="fa-solid fa-car-side"></i></div>',
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
+          });
+          if (!liveDriverMarker) {
+            liveDriverMarker = L.marker(latlng, { icon: cabIcon }).addTo(liveDriverMap);
+            liveDriverMap.setView(latlng, 14);
+          } else {
+            liveDriverMarker.setLatLng(latlng);
+            liveDriverMap.panTo(latlng, { animate: true });
+          }
+          setTimeout(() => liveDriverMap.invalidateSize(), 120);
+        }
+        if (timeEl && loc.updatedAt) {
+          timeEl.textContent = 'Updated ' + new Date(loc.updatedAt).toLocaleTimeString();
+        }
+      });
     }
 
     function listenToBooking(docId) {
@@ -2106,6 +2573,7 @@
           confirmedState.classList.remove('hidden');
           cancelBtn.classList.remove('hidden');
           populateDriver();
+          if (data.status === 'Dispatched from Garage' || data.status === 'Reached Pickup Point') subscribeLiveDriverLocation(docId);
         } else if (data.status === 'Trip Started') {
           headerBox.className = 'bg-emerald-600 text-white rounded-3xl p-5 shadow-xl transition-colors print-card';
           statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> Trip In Progress';
@@ -2114,11 +2582,13 @@
           confirmedState.classList.remove('hidden');
           cancelBtn.classList.add('hidden');
           populateDriver();
+          subscribeLiveDriverLocation(docId);
         } else if (data.status === 'Trip Completed' || data.status === 'Trip Completed & Closed') {
           headerBox.className = 'bg-purple-700 text-white rounded-3xl p-5 shadow-xl transition-colors print-card';
           statusBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-white"></span> Trip Completed &amp; Settled';
           pendingState.classList.add('hidden');
           cancelBtn.classList.add('hidden');
+          detachLiveDriverLocation();
           populateDriver();
           displayReceiptView(data);
         } else if (data.status === 'Cancelled') {
@@ -2158,7 +2628,10 @@
         cancelledBy: 'customer',
         customerPenalty: penalty,
         cancelledAt: firebase.firestore.FieldValue.serverTimestamp()
-      }).then(() => showToast('Booking cancelled successfully.', 'info'))
+      }).then(() => {
+        sendTripvyomEmail('CANCELLED', { ...(state.currentBookingData || {}), docId: state.currentDocId, status: 'Cancelled', cancelledBy: 'customer', customerPenalty: penalty });
+        showToast('Booking cancelled successfully.', 'info');
+      })
         .catch(err => showToast('Cancel error: ' + err.message, 'error'));
     }
 
@@ -2351,6 +2824,9 @@
         db.collection('pricing_rules').doc('fixed_routes').onSnapshot(doc => {
           if (doc.exists) { state.adminFixedRoutes = doc.data() || {}; updateFareUI(); }
         });
+        db.collection('pricing_rules').doc('round_trip_routes').onSnapshot(doc => {
+          if (doc.exists) { state.adminRoundTripRoutes = doc.data() || {}; updateFareUI(); }
+        });
         db.collection('pricing_rules').doc('local_rentals').onSnapshot(doc => {
           if (doc.exists) { state.adminLocalRentals = doc.data() || {}; updateFareUI(); }
         });
@@ -2412,7 +2888,7 @@
         exclNotice: 'Toll charges, State Entry Tax, and Parking fees are not included in the base fare and must be paid directly.',
         cancelFree: '• Cancellation more than 6 hours before pickup time is completely <b>FREE (₹0 penalty)</b>.',
         driverAllowNote: '• Driver Allowance (₹300/day) is included in the base booking summary.',
-        nightAllowNote: '• Night Allowance (10 PM – 6 AM, ₹300/night), Toll Plaza charges, State Entry Tax, and Parking fees are payable directly to the driver.',
+        nightAllowNote: '• Night Allowance (10 PM – 6 AM): ₹350/night for regular routes and ₹700/night for hill areas (payable directly to the driver).',
         driverInc: '<i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)',
         vehHatchback: 'Hatchback',
         vehHatchbackSub: 'WagonR, Swift, Celerio or similar • 4 seats • AC',
@@ -2439,7 +2915,7 @@
         exclNotice: 'टोल शुल्क, राज्य प्रवेश कर और पार्किंग शुल्क मूल किराए में शामिल नहीं हैं और इनका भुगतान सीधे करना होगा।',
         cancelFree: '• पिकअप समय से 6 घंटे पहले रद्दीकरण बिल्कुल <b>निःशुल्क (₹0 शुल्क)</b> है।',
         driverAllowNote: '• ड्राइवर भत्ता (₹300/दिन) मूल बुकिंग सारांश में शामिल है।',
-        nightAllowNote: '• रात्रि भत्ता (रात 10 बजे – सुबह 6 बजे, ₹300/रात), टोल प्लाज़ा, राज्य प्रवेश कर और पार्किंग शुल्क सीधे ड्राइवर को देय होते हैं।',
+        nightAllowNote: '• रात्रि भत्ता (रात 10 बजे – सुबह 6 बजे, ₹350/रात), टोल प्लाज़ा, राज्य प्रवेश कर और पार्किंग शुल्क सीधे ड्राइवर को देय होते हैं।',
         driverInc: '<i class="fa-solid fa-check text-[9px]"></i> ड्राइवर भत्ता शामिल (₹300/दिन)',
         vehHatchback: 'हैचबैक',
         vehHatchbackSub: 'वैगनआर, स्विफ्ट, सेलेरियो या इसी के समान • 4 सीट • एसी',
@@ -2478,11 +2954,269 @@
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.getAttribute('data-i18n');
         const val = t(key);
-        if (['cancelFree', 'driverInc'].includes(key)) el.innerHTML = val;
+        if (['cancelFree', 'driverInc', 'nightAllowNote'].includes(key)) el.innerHTML = val;
         else el.textContent = val;
       });
     };
-    document.addEventListener('DOMContentLoaded', () => setAppLanguage(currentLang));
+    function getLiveTrackShareUrl(docId) {
+      if (!docId) return '';
+      const base = (window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost'))
+        ? (window.location.origin + window.location.pathname)
+        : 'https://tripvyom.in/';
+      return base + '?track=' + encodeURIComponent(docId);
+    }
+
+    function shareLiveTripLocation(mode) {
+      const docId = liveGpsDocId || state.currentBookingDocId;
+      if (!docId) {
+        if (typeof showToast === 'function') showToast('Active trip not found to share.', 'error');
+        return;
+      }
+      const data = state.currentBookingData || {};
+      const url = getLiveTrackShareUrl(docId);
+      const cab = data.cabNumber ? `Cab: ${data.cabNumber}` : 'Cab assigned';
+      const driver = data.driverName ? `Driver: ${data.driverName}` : '';
+      const bookingRef = data.bookingId || docId;
+      const msg = `Track my live Tripvyom cab (${bookingRef})\n${driver ? driver + ' | ' : ''}${cab}\nLive Location: ${url}`;
+
+      if (mode === 'whatsapp') {
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+        return;
+      }
+      if (navigator.share) {
+        navigator.share({ title: 'Track My Tripvyom Cab Live', text: msg, url }).catch(() => {});
+      } else {
+        const copyFallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          if (typeof showToast === 'function') showToast('Live tracking link copied! Share it with family.', 'success');
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(() => {
+            if (typeof showToast === 'function') showToast('Live tracking link copied! Share it with family.', 'success');
+          }).catch(copyFallback);
+        } else {
+          copyFallback();
+        }
+      }
+    }
+
+    let familyTrackMap = null;
+    let familyTrackMarker = null;
+    let familyTrackGpsRef = null;
+    let familyTrackBookingUnsub = null;
+
+    function exitFamilyTrackMode() {
+      if (familyTrackGpsRef) { familyTrackGpsRef.off(); familyTrackGpsRef = null; }
+      if (familyTrackBookingUnsub) { familyTrackBookingUnsub(); familyTrackBookingUnsub = null; }
+      const overlay = document.getElementById('familyTrackOverlay');
+      if (overlay) overlay.classList.add('hidden');
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+    }
+
+    function openFamilyTrackMode(docId) {
+      const overlay = document.getElementById('familyTrackOverlay');
+      if (!overlay || !docId) return;
+      overlay.classList.remove('hidden');
+
+      const statusText = document.getElementById('ftStatusText');
+      const updatedTime = document.getElementById('ftUpdatedTime');
+      const speedLabel = document.getElementById('ftSpeedLabel');
+      const mapsLink = document.getElementById('ftGoogleMapsLink');
+      const liveDot = document.getElementById('ftLiveDot');
+      const idLabel = document.getElementById('ftBookingIdLabel');
+      if (idLabel) idLabel.textContent = 'Ref: ' + docId;
+
+      if (!familyTrackMap && typeof L !== 'undefined' && document.getElementById('familyTrackMap')) {
+        familyTrackMap = L.map('familyTrackMap', { zoomControl: true }).setView([23.2599, 77.4126], 12);
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+          maxZoom: 18,
+          attribution: 'Tiles &copy; Esri'
+        }).addTo(familyTrackMap);
+      }
+      setTimeout(() => { if (familyTrackMap) familyTrackMap.invalidateSize(); }, 180);
+
+      if (db) {
+        familyTrackBookingUnsub = db.collection('bookings').doc(docId).onSnapshot(doc => {
+          if (!doc.exists) {
+            if (statusText) statusText.textContent = 'Trip not found';
+            return;
+          }
+          const d = doc.data();
+          if (idLabel) idLabel.textContent = 'Booking: ' + (d.bookingId || docId);
+          document.getElementById('ftRouteLabel').textContent = `${d.from || '--'} → ${d.to || '--'}`;
+          document.getElementById('ftDriverLabel').textContent = d.driverName || 'Assigned Partner';
+          document.getElementById('ftVehicleLabel').textContent = d.cabSegment || d.cabModelType || d.vehicle || 'Commercial Taxi';
+          document.getElementById('ftCabNoBadge').textContent = d.cabNumber || 'Cab Pending';
+          if (d.status === 'Trip Completed') {
+            if (statusText) statusText.textContent = 'Trip Completed Safely';
+            if (liveDot) liveDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-200';
+            if (updatedTime) updatedTime.textContent = 'Tracking ended';
+          } else if (statusText && d.status) {
+            statusText.textContent = d.status;
+          }
+        }, err => console.warn('Family track booking read error:', err));
+      }
+
+      if (rtdb) {
+        familyTrackGpsRef = rtdb.ref('live_locations/' + docId);
+        familyTrackGpsRef.on('value', snap => {
+          const loc = snap.val();
+          if (!loc || typeof loc.lat !== 'number' || typeof loc.lng !== 'number') {
+            if (updatedTime) updatedTime.textContent = 'Waiting for driver GPS...';
+            return;
+          }
+          const latlng = [loc.lat, loc.lng];
+          if (familyTrackMap) {
+            const cabIcon = L.divIcon({
+              className: '',
+              html: '<div style="width:36px;height:36px;border-radius:9999px;background:#0f2554;color:#fbbf24;border:3px solid #fff;box-shadow:0 4px 14px rgba(15,37,84,0.5);display:flex;align-items:center;justify-content:center;font-size:15px;"><i class="fa-solid fa-car-side"></i></div>',
+              iconSize: [36, 36],
+              iconAnchor: [18, 18]
+            });
+            if (!familyTrackMarker) {
+              familyTrackMarker = L.marker(latlng, { icon: cabIcon }).addTo(familyTrackMap);
+              familyTrackMap.setView(latlng, 15);
+            } else {
+              familyTrackMarker.setLatLng(latlng);
+              familyTrackMap.panTo(latlng, { animate: true });
+            }
+            setTimeout(() => familyTrackMap.invalidateSize(), 120);
+          }
+          if (updatedTime && loc.updatedAt) {
+            updatedTime.textContent = 'Updated ' + new Date(loc.updatedAt).toLocaleTimeString();
+          }
+          if (speedLabel) {
+            const kmh = loc.speed && loc.speed > 0 ? Math.round(loc.speed * 3.6) : 0;
+            speedLabel.innerHTML = `<i class="fa-solid fa-gauge-high text-emerald-600 mr-1"></i> Speed: ${kmh} km/h`;
+          }
+          if (mapsLink) {
+            mapsLink.href = `https://www.google.com/maps?q=${loc.lat},${loc.lng}`;
+            mapsLink.classList.remove('hidden');
+          }
+        });
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      setAppLanguage(currentLang);
+      const params = new URLSearchParams(window.location.search);
+      const trackId = params.get('track');
+      const feedbackId = params.get('feedback');
+      if (feedbackId) openFeedbackMode(feedbackId.trim());
+      else if (trackId) openFamilyTrackMode(trackId.trim());
+    });
+
+    // =========================================================
+    // EMAIL AUTOMATION WEBHOOK (Google Apps Script / Free Tier)
+    // =========================================================
+    const EMAIL_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbybi3O-RxLrFQZlaQzwS6anBD0CH8BslwN9lEoP1RjMD8I-bWrYFSz3cqKotX4Yei4_/exec"; // Paste your deployed Google Apps Script Web App URL here
+    const LOCATIONIQ_API_KEY = ""; // Paste your free LocationIQ API key (5,000 req/day) for fast India autocomplete
+
+    function sendTripvyomEmail(eventType, bookingObj) {
+      if (!EMAIL_WEBHOOK_URL || !bookingObj) return;
+      const docId = bookingObj.docId || state.currentDocId || '';
+      const base = (window.location.protocol.startsWith('http') && !window.location.hostname.includes('localhost'))
+        ? (window.location.origin + window.location.pathname)
+        : 'https://tripvyom.in/';
+      try {
+        fetch(EMAIL_WEBHOOK_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            event: eventType,
+            docId,
+            booking: bookingObj,
+            trackUrl: docId ? base + '?track=' + encodeURIComponent(docId) : base,
+            feedbackUrl: docId ? base + '?feedback=' + encodeURIComponent(docId) : base
+          })
+        }).catch(err => console.warn('Email webhook error:', err));
+      } catch (e) {}
+    }
+
+    function openTripInvoiceModal() {
+      const d = state.currentBookingData;
+      if (!d) return;
+      const invNo = 'TVY-INV-' + String(d.bookingId || state.currentDocId || '001').replace(/[^A-Z0-9]/gi, '').slice(-8).toUpperCase();
+      document.getElementById('invNumberLabel').textContent = invNo + ' • ' + (d.bookedDate || new Date().toLocaleDateString('en-IN'));
+      const total = Number(d.grandTotal || d.total || 0);
+      const rows = [
+        ['Base Fare', Number(d.baseFare || 0)],
+        ['Driver Allowance', Number(d.driverAllowance || 0)],
+        ['Extra KM Charge', Number(d.extraKmCharge || 0)],
+        ['Waiting Charge', Number(d.waitingCharge || 0)],
+        ['Toll / Parking', Number(d.tollParking || 0)]
+      ].filter(r => r[1] > 0);
+      const disc = Number(d.couponDiscount || 0);
+      document.getElementById('invoiceBodyContent').innerHTML = `
+        <div class="grid grid-cols-2 gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-100">
+          <div><span class="text-slate-400 block text-[10px]">Billed To</span><span class="font-bold text-slate-800">${escapeHtml(d.name || 'Traveller')}</span><br><span class="text-[11px]">${escapeHtml(d.phone || '')}</span></div>
+          <div class="text-right"><span class="text-slate-400 block text-[10px]">Trip</span><span class="font-bold text-slate-800">${escapeHtml(d.bookingId || '')}</span><br><span class="text-[11px]">${escapeHtml(d.cabNumber || '')}</span></div>
+        </div>
+        <div class="border-b border-slate-100 pb-2"><span class="text-slate-400 text-[10px]">Route:</span> <b>${escapeHtml(d.from || '--')} → ${escapeHtml(d.to || '--')}</b> (${escapeHtml(d.date || '--')})</div>
+        <div class="space-y-1.5">
+          ${rows.map(r => `<div class="flex justify-between"><span>${r[0]}</span><span class="font-semibold">₹${r[1].toLocaleString('en-IN')}</span></div>`).join('')}
+          ${disc > 0 ? `<div class="flex justify-between text-emerald-700"><span>Coupon Discount</span><span class="font-semibold">-₹${disc.toLocaleString('en-IN')}</span></div>` : ''}
+          <div class="flex justify-between pt-2 border-t border-slate-200 text-sm font-black text-[#0f2554]"><span>Total Payable / Paid</span><span>₹${total.toLocaleString('en-IN')}</span></div>
+        </div>
+        <p class="text-[10px] text-slate-400 pt-2">Thank you for travelling with TripVyom Ventures. This is a computer-generated invoice.</p>`;
+      document.getElementById('invoicePrintModal').classList.remove('hidden');
+    }
+
+    let selectedFbStars = 5;
+    let activeFbDocId = null;
+    function selectFeedbackStar(n) {
+      selectedFbStars = n;
+      document.querySelectorAll('#fbStarRow button').forEach(btn => {
+        const val = Number(btn.dataset.star);
+        btn.className = 'text-3xl hover:scale-110 transition ' + (val <= n ? 'text-amber-400' : 'text-slate-300');
+      });
+    }
+    function openFeedbackMode(docId) {
+      activeFbDocId = docId;
+      document.getElementById('feedbackOverlay').classList.remove('hidden');
+      selectFeedbackStar(5);
+      if (db) {
+        db.collection('bookings').doc(docId).get().then(doc => {
+          if (doc.exists) {
+            const d = doc.data();
+            document.getElementById('fbTripSummary').textContent = `${d.bookingId || docId} • ${d.from || '--'} → ${d.to || '--'} (${d.driverName || 'Driver'})`;
+            if (d.customerRating) {
+              selectFeedbackStar(d.customerRating);
+              document.getElementById('fbCommentInput').value = d.customerFeedback || '';
+            }
+          }
+        }).catch(() => {});
+      }
+    }
+    function exitFeedbackMode() {
+      document.getElementById('feedbackOverlay').classList.add('hidden');
+      if (window.history && window.history.replaceState) window.history.replaceState({}, document.title, window.location.pathname);
+    }
+    function submitTripFeedback() {
+      if (!activeFbDocId || !db) return;
+      const comment = (document.getElementById('fbCommentInput').value || '').trim();
+      const btn = document.getElementById('fbSubmitBtn');
+      btn.disabled = true;
+      db.collection('bookings').doc(activeFbDocId).update({
+        customerRating: selectedFbStars,
+        customerFeedback: comment,
+        feedbackSubmittedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }).then(() => {
+        showToast('Thank you! Your rating has been saved.', 'success');
+        setTimeout(exitFeedbackMode, 1200);
+      }).catch(err => showToast('Error saving feedback: ' + err.message, 'error'))
+        .finally(() => { btn.disabled = false; });
+    }
 </script>
 </body>
 </html>
