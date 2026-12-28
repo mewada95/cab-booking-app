@@ -1247,9 +1247,13 @@
             if (typeof listenToBroadcasts === 'function') listenToBroadcasts();
           } else {
             currentVendorProfile = null;
-            if (bookingsUnsub) { bookingsUnsub(); bookingsUnsub = null; }
-            allBookingsCache = [];
-            renderPortals();
+            if (driverSession && driverSession.singleTripDocId) {
+              listenToAllBookings();
+            } else {
+              if (bookingsUnsub) { bookingsUnsub(); bookingsUnsub = null; }
+              allBookingsCache = [];
+              renderPortals();
+            }
           }
         });
       }
@@ -1564,6 +1568,30 @@
           renderPortals();
           return;
         }
+        // Magic Driver Link: read exact assigned trip doc directly (works even before/without login)
+        if (driverSession && driverSession.singleTripDocId) {
+          const singleId = String(driverSession.singleTripDocId).trim();
+          if (bookingsUnsub) bookingsUnsub();
+          bookingsUnsub = db.collection('bookings').doc(singleId).onSnapshot((doc) => {
+            if (doc.exists) {
+              const data = doc.data() || {};
+              allBookingsCache = [{ docId: doc.id, ...data }];
+              if (data.driverName && (!driverSession.name || driverSession.name === 'Driver')) {
+                driverSession.name = data.driverName;
+                const meta = document.getElementById('driverModeMeta');
+                if (meta) meta.textContent = `${driverSession.name} • +91 ${driverSession.phone}`;
+              }
+            } else {
+              allBookingsCache = [];
+              showToast('Assigned trip not found. Please ask dispatch for a fresh link.', 'warning');
+            }
+            renderPortals();
+          }, (err) => {
+            showToast('Trip load error: ' + (err.message || 'Check connection'), 'error');
+            renderPortals();
+          });
+          return;
+        }
         if (auth && !auth.currentUser) {
           if (bookingsUnsub) { bookingsUnsub(); bookingsUnsub = null; }
           allBookingsCache = [];
@@ -1711,7 +1739,12 @@
           ? allBookingsCache.filter(b => {
               const bPhone10 = String(b.driverPhone || '').replace(/\D/g, '').slice(-10);
               const isPending = String(b.status || '') === 'Confirmation Pending';
-              if (magicTripId && b.docId !== magicTripId) return false;
+              if (magicTripId) {
+                if (b.docId !== magicTripId) return false;
+                if (isPending) return false;
+                // Show exact assigned trip doc if phone matches OR if driverPhone not yet saved on doc
+                return (!bPhone10 || bPhone10 === driverPhone10);
+              }
               return Boolean(!isPending && driverPhone10.length === 10 && bPhone10.length === 10 && bPhone10 === driverPhone10);
             })
           : (currentVendor && !currentVendor.isAnonymous ? allBookingsCache.filter(b => b.vendorId === currentVendor.uid) : []);
@@ -2554,10 +2587,12 @@
           if (magicTrip && magicPhone.length === 10) {
             driverSession = { phone: magicPhone, name: 'Driver', singleTripDocId: magicTrip };
             try { localStorage.setItem(DRIVER_SESSION_KEY, JSON.stringify(driverSession)); } catch (e) {}
-            if (auth && !auth.currentUser) {
-              try { await auth.signInAnonymously(); } catch (e) {}
-            }
             applyDriverModeUI();
+            if (auth && !auth.currentUser) {
+              auth.signInAnonymously().catch((e) => {
+                console.warn('Anonymous sign-in skipped:', e && e.message);
+              });
+            }
             if (typeof showToast === 'function') showToast('Trip opened in Driver Mode. Tap 1. Dispatch from Garage to start GPS.', 'success');
             return;
           }
