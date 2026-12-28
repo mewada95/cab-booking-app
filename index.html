@@ -1323,6 +1323,15 @@
         </p>
       </div>
     </div>
+    <div class="border-t border-white/10 py-3 px-4 text-center text-[11px] text-blue-200 flex flex-wrap items-center justify-center gap-3">
+      <button type="button" onclick="openCustTermsModal()" class="hover:text-amber-300 font-bold underline underline-offset-2 transition cursor-pointer">
+        Booking Terms &amp; Cancellation Policy
+      </button>
+      <span class="opacity-40">•</span>
+      <a href="mailto:support@tripvyom.in" class="hover:text-amber-300 transition">support@tripvyom.in</a>
+      <span class="opacity-40">•</span>
+      <a href="tel:+918889637244" class="hover:text-amber-300 transition">+91-88896-37244</a>
+    </div>
   </footer>
 
   <!-- Side Drawer & Overlays -->
@@ -3750,5 +3759,57 @@
       if (typeof listenToPublicFeedbacks === 'function') listenToPublicFeedbacks();
     });
 </script>
+
+  <!-- Customer Terms & Cancellation Policy Modal (English + Hindi) -->
+  <div id="custTermsModal" class="hidden fixed inset-0 z-[135] bg-slate-900/75 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
+      <div class="bg-[#0f2554] text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <p class="text-sm font-black flex items-center gap-1.5"><i class="fa-solid fa-file-shield text-amber-400"></i> Terms &amp; Cancellation Policy / नियम एवं रद्दीकरण नीति</p>
+          <p class="text-[10px] text-blue-200 font-semibold mt-0.5">Tripvyom Ventures • Bhopal, Madhya Pradesh</p>
+        </div>
+        <button type="button" onclick="closeCustTermsModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs text-slate-700 max-h-[75vh] overflow-y-auto">
+        <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 space-y-1">
+          <p class="font-extrabold text-blue-950 text-[11px] uppercase tracking-wider">24×7 Customer Support / ग्राहक सहायता</p>
+          <p><i class="fa-solid fa-phone text-blue-600 w-4"></i> Helpline: <a href="tel:+918889637244" class="font-bold text-blue-700 hover:underline">+91-88896-37244</a></p>
+          <p><i class="fa-solid fa-envelope text-blue-600 w-4"></i> Email: <a href="mailto:support@tripvyom.in" class="font-bold text-blue-700 hover:underline">support@tripvyom.in</a></p>
+        </div>
+        <div class="space-y-1">
+          <h4 class="font-black text-slate-900">1. Booking &amp; Payment Terms / बुकिंग एवं भुगतान नियम</h4>
+          <p class="leading-relaxed"><strong>English:</strong> ₹0 advance booking is available on selected routes. Standard payment split is <strong>45% fuel allowance at pickup</strong> and <strong>55% balance at drop</strong>. Toll, parking, state permit, extra KM, waiting, and night charges (after 9:45 PM) apply as per final invoice.</p>
+          <p class="leading-relaxed text-slate-600"><strong>हिंदी:</strong> चुनिंदा रूट्स पर ₹0 एडवांस बुकिंग उपलब्ध है। सामान्य भुगतान <strong>45% पिकअप पर</strong> और <strong>55% ड्रॉप पर</strong> होगा। टोल, पार्किंग, स्टेट परमिट, अतिरिक्त किमी, वेटिंग और नाइट चार्ज (रात 9:45 के बाद) अंतिम बिल के अनुसार लागू होंगे।</p>
+        </div>
+        <div class="space-y-1">
+          <h4 class="font-black text-slate-900">2. Customer Cancellation Policy / ग्राहक रद्दीकरण नीति</h4>
+          <p class="leading-relaxed"><strong>English:</strong> Cancellation <strong>more than 6 hours before pickup is FREE</strong>. Late cancellation within 6 hours may incur a fee of <strong>₹300–₹1,000</strong> (10% of fare capped within range).</p>
+          <p class="leading-relaxed text-slate-600"><strong>हिंदी:</strong> पिकअप से <strong>6 घंटे पहले रद्दीकरण निःशुल्क</strong> है। 6 घंटे के अंदर कैंसिल करने पर <strong>₹300–₹1,000</strong> तक विलंब शुल्क लागू हो सकता है।</p>
+        </div>
+        <div class="space-y-1">
+          <h4 class="font-black text-slate-900">3. Partner Penalty &amp; Reliability / पार्टनर विश्वसनीयता व पेनल्टी</h4>
+          <p class="leading-relaxed"><strong>English:</strong> Partner vendors must keep a <strong>₹1,000 minimum security deposit</strong>. Vendor cancellation penalties (<strong>₹200</strong> &gt;6 hrs, <strong>₹400</strong> 2–6 hrs / &lt;2 hrs, <strong>₹1,000</strong> within 45 mins) are auto-debited and adjustable only by Admin Panel. Disputes are subject to <strong>Bhopal, Madhya Pradesh</strong> jurisdiction.</p>
+          <p class="leading-relaxed text-slate-600"><strong>हिंदी:</strong> सभी पार्टनर वेंडरों के लिए <strong>₹1,000 न्यूनतम सिक्योरिटी डिपॉजिट</strong> अनिवार्य है। वेंडर द्वारा कैंसिल करने पर पेनल्टी (<strong>₹200</strong> 6 घंटे से पहले, <strong>₹400</strong> 2–6 घंटे / 2 घंटे से पहले, <strong>₹1,000</strong> 45 मिनट के अंदर) वॉलेट से स्वतः कटती है और केवल एडमिन पैनल से समायोज्य है। सभी विवाद <strong>भोपाल, मध्य प्रदेश</strong> न्यायक्षेत्र के अधीन होंगे।</p>
+        </div>
+        <button type="button" onclick="closeCustTermsModal()" class="w-full bg-[#0f2554] hover:bg-[#163573] text-white font-extrabold py-2.5 rounded-xl text-xs transition">Close / बंद करें</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.openCustTermsModal = function() {
+      const m = document.getElementById('custTermsModal');
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    };
+    window.closeCustTermsModal = function() {
+      const m = document.getElementById('custTermsModal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+  </script>
 </body>
 </html>
