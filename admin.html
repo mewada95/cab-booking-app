@@ -1741,7 +1741,13 @@
                   ${escapeHtml(b.status || 'Unknown')}
                 </span>
                 ${isCancelled && Number(b.customerPenalty) > 0 ? `<p class="text-[10px] text-rose-600 font-bold mt-1">Penalty: ${formatCurrency(b.customerPenalty)}</p>` : ''}
-                ${isCancelled && (!b.customerPenalty || Number(b.customerPenalty) === 0) ? `<p class="text-[10px] text-slate-400 font-semibold mt-1">Penalty waived</p>` : ''}
+                ${isCancelled && (!b.customerPenalty || Number(b.customerPenalty) === 0) && (!b.vendorPenalty || Number(b.vendorPenalty) === 0) ? `<p class="text-[10px] text-slate-400 font-semibold mt-1">Penalty waived</p>` : ''}
+                ${isCancelled && Number(b.vendorPenalty) > 0 ? `
+                  <div class="mt-1 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 text-[9px] font-bold text-rose-800">
+                    <div>Vendor Penalty: ${formatCurrency(b.vendorPenalty)}</div>
+                    ${Number(b.vendorPenaltyShortfall) > 0 ? `<div class="text-amber-800">Shortfall Due: ${formatCurrency(b.vendorPenaltyShortfall)}</div>` : ''}
+                    ${window.currentUserRole === 'superadmin' ? `<button type="button" onclick="window.adjustVendorPenalty('${escapeHtml(b.docId)}')" class="mt-1 bg-slate-800 hover:bg-slate-900 text-white text-[9px] font-bold px-2 py-0.5 rounded">✎ Adjust / Waive</button>` : ''}
+                  </div>` : ''}
                 ${b.vendorPaymentUtr ? (() => {
                   const ps = String(b.vendorPaymentStatus || 'pending').toLowerCase();
                   const pCls = ps === 'verified' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (ps === 'rejected' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-amber-50 border-amber-200 text-amber-900');
@@ -1954,7 +1960,12 @@
           return { securityDeposit, walletCredit, totalComm: 0, totalPaid: 0, due: 0, pendingAmt: 0 };
         }
         allBookingsCache.forEach(b => {
-          if (b.vendorId !== vendorId || b.status === 'Cancelled') return;
+          if (b.vendorId !== vendorId) return;
+          if (b.status === 'Cancelled') {
+            const pShort = Math.max(0, Math.round(Number(b.vendorPenaltyShortfall) || 0));
+            if (pShort > 0) totalComm += pShort;
+            return;
+          }
           const explicit = Number(b.companyCommission);
           const fee = explicit > 0 ? Math.round(explicit) : Math.max(0, Math.round((Number(b.grandTotal || b.total) || 0) * 0.15));
           totalComm += fee;
@@ -2006,6 +2017,7 @@
               </div>
               ${currentUserRole === 'superadmin' ? `<button type="button" onclick="window.openSuperAdminWalletModal('${escapeHtml(v.uid)}')" class="w-full bg-[#0f2554] hover:bg-[#163573] text-white font-bold py-1.5 rounded-lg text-[10px] flex items-center justify-center gap-1 transition"><i class="fa-solid fa-wallet text-amber-400"></i> Recharge Wallet / Security</button>` : ''}
             </div>
+            ${vWallet.securityDeposit < 1000 ? `<p class="text-[10px] text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i> Below ₹1,000 Min Security Deposit</p>` : ''}
             ${vWallet.pendingAmt > 0 ? `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 font-bold"><i class="fa-solid fa-clock mr-1"></i> Pending UTR Verify: ${formatCurrency(vWallet.pendingAmt)}</p>` : ''}
             ${v.isBlocked && v.blockReason ? `<p class="text-[10px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 font-medium">Reason: ${escapeHtml(v.blockReason)}</p>` : ''}
 
@@ -3247,6 +3259,60 @@
         alert('Error updating wallet: ' + (err.message || err));
       } finally {
         if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Wallet Update (Super Admin)'; }
+      }
+    };
+    window.adjustVendorPenalty = async function(docId) {
+      if (window.currentUserRole !== 'superadmin') {
+        alert('Access Denied: Only Super Admin can adjust or waive vendor cancellation penalties.');
+        return;
+      }
+      if (!docId) return;
+      try {
+        const bRef = firebase.firestore().collection('bookings').doc(docId);
+        const snap = await bRef.get();
+        if (!snap.exists) { alert('Booking not found.'); return; }
+        const b = snap.data() || {};
+        const oldPen = Math.max(0, Math.round(Number(b.vendorPenalty) || 0));
+        const input = prompt('Enter NEW Vendor Penalty amount in ₹ (enter 0 to waive completely):', String(oldPen));
+        if (input === null) return;
+        const newPen = Math.max(0, Math.round(Number(input)));
+        if (Number.isNaN(newPen)) { alert('Please enter a valid number.'); return; }
+        const diff = oldPen - newPen;
+        const oldShort = Math.max(0, Math.round(Number(b.vendorPenaltyShortfall) || 0));
+        const newShort = Math.max(0, oldShort - Math.max(0, diff));
+        const refundToSecurity = diff > 0 ? Math.max(0, diff - Math.min(diff, oldShort)) : 0;
+        const extraDebit = diff < 0 ? Math.abs(diff) : 0;
+        const adminEmail = (firebase.auth().currentUser && firebase.auth().currentUser.email) || 'superadmin';
+        await bRef.update({
+          vendorPenalty: newPen,
+          vendorPenaltyShortfall: extraDebit > 0 ? (oldShort + extraDebit) : newShort,
+          vendorPenaltyAdjustedBy: adminEmail,
+          vendorPenaltyAdjustedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        if (b.vendorId && refundToSecurity > 0) {
+          const vRef = firebase.firestore().collection('vendors').doc(b.vendorId);
+          await firebase.firestore().runTransaction(async (tx) => {
+            const vSnap = await tx.get(vRef);
+            const vData = vSnap.exists ? (vSnap.data() || {}) : {};
+            const curSec = Math.max(0, Math.round(Number(vData.securityDeposit) || 0));
+            tx.set(vRef, {
+              securityDeposit: curSec + refundToSecurity,
+              lastPenaltyRefundAmount: refundToSecurity,
+              lastPenaltyRefundBy: adminEmail,
+              lastPenaltyRefundAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+          });
+        }
+        if (typeof showToast === 'function') {
+          showToast(
+            refundToSecurity > 0
+              ? `Penalty updated to ₹${newPen}. ₹${refundToSecurity} refunded to Security Deposit!`
+              : `Vendor penalty updated to ₹${newPen}.`,
+            'success'
+          );
+        }
+      } catch (err) {
+        alert('Error adjusting penalty: ' + (err.message || err));
       }
     };
   </script>
