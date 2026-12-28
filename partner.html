@@ -131,6 +131,15 @@
       <button type="button" id="openKycBannerBtn" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 rounded-xl text-xs shadow-sm transition flex items-center justify-center gap-1.5">
         <i class="fa-solid fa-camera"></i> Complete / Update Profile
       </button>
+      <div class="bg-white/90 border border-amber-200 rounded-xl p-2.5 space-y-1.5">
+        <p class="text-[10px] font-bold text-amber-900"><i class="fa-solid fa-headset mr-1"></i>For Verification, Call or WhatsApp:</p>
+        <div class="grid grid-cols-2 gap-1.5 text-[10px] font-bold">
+          <a href="tel:+918109504694" class="bg-slate-900 hover:bg-slate-800 text-white py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition"><i class="fa-solid fa-phone text-[9px]"></i> 8109504694</a>
+          <a href="tel:+918889637244" class="bg-slate-900 hover:bg-slate-800 text-white py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition"><i class="fa-solid fa-phone text-[9px]"></i> 8889637244</a>
+          <a href="https://wa.me/918109504694?text=Hello%20Tripvyom%20Team%2C%20I%20have%20registered%20as%20a%20partner.%20Please%20verify%20my%20account." target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition"><i class="fa-brands fa-whatsapp text-xs"></i> 8109504694</a>
+          <a href="https://wa.me/918889637244?text=Hello%20Tripvyom%20Team%2C%20I%20have%20registered%20as%20a%20partner.%20Please%20verify%20my%20account." target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-2 rounded-lg flex items-center justify-center gap-1 transition"><i class="fa-brands fa-whatsapp text-xs"></i> 8889637244</a>
+        </div>
+      </div>
     </div>
 
     <!-- VENDOR FINANCIAL KPI STRIP -->
@@ -310,7 +319,10 @@
             <input id="vendorEmail" type="email" required placeholder="partner@domain.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
           </div>
           <div>
-            <label for="vendorPassword" class="block font-semibold text-slate-600 mb-1">Password *</label>
+            <div class="flex items-center justify-between mb-1">
+              <label for="vendorPassword" class="block font-semibold text-slate-600">Password *</label>
+              <button type="button" id="vendorForgotPassBtn" class="text-[10px] font-bold text-blue-600 hover:underline">Forgot Password?</button>
+            </div>
             <input id="vendorPassword" type="password" required minlength="6" placeholder="Minimum 6 characters" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-blue-500" />
           </div>
 
@@ -605,6 +617,15 @@
       </div>
 
       <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-2">
+          <p class="text-[11px] font-bold text-emerald-900"><i class="fa-solid fa-circle-check mr-1"></i>For fast verification, Call or WhatsApp:</p>
+          <div class="grid grid-cols-2 gap-1.5 text-[10px] font-bold">
+            <a href="tel:+918109504694" class="bg-slate-900 hover:bg-slate-800 text-white py-1.5 px-2 rounded-lg flex items-center justify-center gap-1"><i class="fa-solid fa-phone text-[9px]"></i> Call 8109504694</a>
+            <a href="tel:+918889637244" class="bg-slate-900 hover:bg-slate-800 text-white py-1.5 px-2 rounded-lg flex items-center justify-center gap-1"><i class="fa-solid fa-phone text-[9px]"></i> Call 8889637244</a>
+            <a href="https://wa.me/918109504694?text=Hello%20Tripvyom%20Team%2C%20please%20verify%20my%20partner%20account." target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-2 rounded-lg flex items-center justify-center gap-1"><i class="fa-brands fa-whatsapp text-xs"></i> WA 8109504694</a>
+            <a href="https://wa.me/918889637244?text=Hello%20Tripvyom%20Team%2C%20please%20verify%20my%20partner%20account." target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-2 rounded-lg flex items-center justify-center gap-1"><i class="fa-brands fa-whatsapp text-xs"></i> WA 8889637244</a>
+          </div>
+        </div>
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2">
           <div class="flex justify-between items-center">
             <label class="font-bold text-slate-800 flex items-center gap-1.5">
@@ -1255,6 +1276,21 @@
         }).catch(err => showToast('Login error: ' + err.message, 'error'));
       }
 
+      function handleVendorForgotPassword() {
+        if (!auth) {
+          showToast('Firebase Auth unavailable here.', 'warning');
+          return;
+        }
+        const email = (document.getElementById('vendorEmail')?.value || '').trim();
+        if (!email || !email.includes('@')) {
+          showToast('Please enter your registered email address first.', 'warning');
+          return;
+        }
+        auth.sendPasswordResetEmail(email)
+          .then(() => showToast('Password reset link sent to ' + email + '. Check Inbox or Spam.', 'success'))
+          .catch(err => showToast('Reset error: ' + err.message, 'error'));
+      }
+
       function handleVendorEmailAuthSubmit(e) {
         e.preventDefault();
         if (!auth) {
@@ -1272,9 +1308,9 @@
         if (authMode === 'register') {
           const agency = document.getElementById('vendorAgencyName').value.trim();
           const city = document.getElementById('vendorCityInput').value.trim();
-          const phone = document.getElementById('vendorPhoneInput').value.trim();
-          if (!agency || !city || phone.length < 10) {
-            showToast('Agency Name, City aur 10-digit Mobile Number mandatory hai.', 'warning');
+          const phone = document.getElementById('vendorPhoneInput').value.replace(/\D/g, '');
+          if (!agency || !city || phone.length !== 10) {
+            showToast('Agency Name, City and valid 10-digit Mobile Number are mandatory.', 'warning');
             return;
           }
           auth.createUserWithEmailAndPassword(email, pass).then((cred) => {
@@ -1547,6 +1583,80 @@
         });
       }
 
+      function getCustomerWhatsAppUrl(b, mode) {
+        if (!b) return '';
+        const phone10 = String(b.phone || '').replace(/\D/g, '').slice(-10);
+        if (phone10.length !== 10) return '';
+        const bid = b.bookingId || b.docId;
+        const route = `${b.from || '-'} to ${b.to || '-'}`;
+        const fare = Number(b.grandTotal || b.total || 0);
+        const trackUrl = `https://tripvyom.in/?track=${encodeURIComponent(b.docId)}`;
+        const invoiceUrl = `https://tripvyom.in/?invoice=${encodeURIComponent(b.docId)}`;
+        let lines = [];
+        if (mode === 'driver') {
+          lines = [
+            `*Tripvyom — Driver Assigned*`,
+            `Booking ID: ${bid}`,
+            `Route: ${route}`,
+            `Pickup: ${b.date || '-'} at ${b.time || '-'}`,
+            `Driver: ${b.driverName || '-'} (${b.driverPhone || '-'})`,
+            `Cab No: ${b.cabNumber || '-'} (${b.vehicle || '-'})`,
+            ``,
+            `*Live Tracking Link:*`,
+            trackUrl,
+            ``,
+            `Safe journey! Support: 8889637244`
+          ];
+        } else if (mode === 'bill') {
+          lines = [
+            `*Tripvyom — Trip Completed & Invoice*`,
+            `Booking ID: ${bid}`,
+            `Route: ${route}`,
+            `Total Fare: Rs. ${fare.toLocaleString('en-IN')}`,
+            ``,
+            `*View / Download PDF Bill:*`,
+            invoiceUrl,
+            ``,
+            `Thank you for travelling with Tripvyom!`
+          ];
+        } else {
+          lines = [
+            `*Tripvyom — Booking Confirmed*`,
+            `Booking ID: ${bid}`,
+            `Route: ${route}`,
+            `Pickup: ${b.date || '-'} at ${b.time || '-'}`,
+            `Vehicle: ${b.vehicle || '-'} | Fare: Rs. ${fare.toLocaleString('en-IN')}`,
+            ``,
+            `Driver & cab details will be shared before pickup.`,
+            `Live Tracking Link: ${trackUrl}`,
+            `Support: 8889637244`
+          ];
+        }
+        return `https://wa.me/91${phone10}?text=${encodeURIComponent(lines.join('\n'))}`;
+      }
+
+      function getDriverWhatsAppUrl(b) {
+        if (!b) return '';
+        const phone10 = String(b.driverPhone || '').replace(/\D/g, '').slice(-10);
+        if (phone10.length !== 10) return '';
+        const magicLink = `https://vendor.tripvyom.in/?driverTrip=${encodeURIComponent(b.docId)}&phone=${phone10}`;
+        const lines = [
+          `*Tripvyom Trip Assignment*`,
+          `Booking ID: ${b.bookingId || b.docId}`,
+          `Route: ${b.from || '-'} to ${b.to || '-'}`,
+          `Pickup: ${b.date || '-'} at ${b.time || '-'}`,
+          `Trip Type: ${b.type || 'One Way'} | Vehicle: ${b.vehicle || '-'}`,
+          `Cab No: ${b.cabNumber || '-'}`,
+          `Customer: ${b.name || '-'} (${b.phone || '-'})`,
+          ``,
+          `*1-Tap Driver Link (No Login Needed):*`,
+          magicLink,
+          ``,
+          `Open the link and tap *1. Dispatch from Garage* with GPS ON so live tracking starts automatically.`
+        ];
+        return `https://wa.me/91${phone10}?text=${encodeURIComponent(lines.join('\n'))}`;
+      }
+
       function isDriverFullyAssigned(b) {
         if (!b) return false;
         const name = String(b.driverName || '').trim();
@@ -1594,13 +1704,16 @@
         if (!availableContainer || !myRidesContainer) return;
 
         const isBlocked = Boolean(currentVendorProfile && currentVendorProfile.isBlocked === true);
+        const isPartnerApproved = isDemoMode || Boolean(currentVendorProfile && currentVendorProfile.kycVerified === true);
         const isDriverMode = Boolean(driverSession && driverSession.phone);
         const driverPhone10 = isDriverMode ? String(driverSession.phone).replace(/\D/g, '').slice(-10) : '';
         const availableLeads = isDriverMode ? [] : allBookingsCache.filter(b => b.status === 'Confirmation Pending');
+        const magicTripId = isDriverMode ? (driverSession.singleTripDocId || '') : '';
         const myAssignedRides = isDriverMode
           ? allBookingsCache.filter(b => {
               const bPhone10 = String(b.driverPhone || '').replace(/\D/g, '').slice(-10);
               const isPending = String(b.status || '') === 'Confirmation Pending';
+              if (magicTripId && b.docId !== magicTripId) return false;
               return Boolean(!isPending && driverPhone10.length === 10 && bPhone10.length === 10 && bPhone10 === driverPhone10);
             })
           : (currentVendor && !currentVendor.isAnonymous ? allBookingsCache.filter(b => b.vendorId === currentVendor.uid) : []);
@@ -1681,8 +1794,8 @@
                   </div>
                 </div>
 
-                <button type="button" data-action="accept-ride" data-doc-id="${escapeHtml(b.docId)}" ${isBlocked ? 'disabled' : ''} class="w-full ${isBlocked ? 'bg-slate-300 text-slate-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white active:scale-95'} font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
-                  <i class="fa-solid ${isBlocked ? 'fa-ban' : 'fa-hand-holding-dollar'}"></i> ${isBlocked ? 'Suspended — Cannot Accept' : 'Accept Ride (Lock To Fleet)'}
+                <button type="button" data-action="accept-ride" data-doc-id="${escapeHtml(b.docId)}" ${(isBlocked || (currentVendor && !isPartnerApproved)) ? 'disabled' : ''} class="w-full ${(isBlocked || (currentVendor && !isPartnerApproved)) ? 'bg-slate-300 text-slate-600 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white active:scale-95'} font-bold py-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+                  <i class="fa-solid ${isBlocked ? 'fa-ban' : ((currentVendor && !isPartnerApproved) ? 'fa-lock' : 'fa-hand-holding-dollar')}"></i> ${isBlocked ? 'Suspended — Cannot Accept' : ((currentVendor && !isPartnerApproved) ? 'Admin Approval Pending — Cannot Accept' : 'Accept Ride (Lock To Fleet)')}
                 </button>
               </div>`;
           }).join('');
@@ -1756,21 +1869,29 @@
                       <i class="fa-solid ${isDriverAssigned ? 'fa-id-card text-emerald-600' : 'fa-triangle-exclamation text-amber-600'}"></i>
                       ${isDriverAssigned ? 'Assigned Driver & Cab' : 'Driver Pending'}
                     </span>
-                    <button type="button" data-action="assign-driver" data-doc-id="${escapeHtml(b.docId)}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg ${isDriverAssigned ? 'bg-white border border-emerald-300 text-emerald-700' : 'bg-amber-600 text-white shadow-sm'}">
+                    ${!isDriverMode ? `<button type="button" data-action="assign-driver" data-doc-id="${escapeHtml(b.docId)}" class="text-[10px] font-bold px-2.5 py-1 rounded-lg ${isDriverAssigned ? 'bg-white border border-emerald-300 text-emerald-700' : 'bg-amber-600 text-white shadow-sm'}">
                       ${isDriverAssigned ? 'Change' : '+ Assign Driver'}
-                    </button>
+                    </button>` : ''}
                   </div>
                   ${isDriverAssigned ? `
                     <div class="grid grid-cols-2 text-[10px] pt-1 border-t border-emerald-200/60 gap-1">
                       <p><b>Driver:</b> ${escapeHtml(b.driverName)} (${escapeHtml(b.driverPhone || '-')})</p>
                       <p class="text-right"><b>Cab:</b> <span class="font-mono font-bold">${escapeHtml(b.cabNumber)}</span> (${escapeHtml(b.cabSegment || b.cabModelType || 'Std')})</p>
-                    </div>` : `<p class="text-[10px] text-amber-800">Assign a driver above to share driver details with the customer.</p>`}
+                    </div>
+                    ${(!isDriverMode && getDriverWhatsAppUrl(b)) ? `
+                    <a href="${getDriverWhatsAppUrl(b)}" target="_blank" rel="noopener" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
+                      <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Driver (Trip Link)
+                    </a>` : ''}` : `<p class="text-[10px] text-amber-800">Assign a driver above to share driver details with the customer.</p>`}
+                  ${(!isDriverMode && getCustomerWhatsAppUrl(b, isTripCompleted(b.status) ? 'bill' : (isDriverAssigned ? 'driver' : 'accepted'))) ? `
+                    <a href="${getCustomerWhatsAppUrl(b, isTripCompleted(b.status) ? 'bill' : (isDriverAssigned ? 'driver' : 'accepted'))}" target="_blank" rel="noopener" class="mt-1.5 w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
+                      <i class="fa-brands fa-whatsapp text-sm"></i> ${isTripCompleted(b.status) ? 'WhatsApp Customer (PDF Bill Link)' : (isDriverAssigned ? 'WhatsApp Customer (Driver + Live Link)' : 'WhatsApp Customer (Booking Confirmed)')}
+                    </a>` : ''}
                 </div>
 
-                <div class="flex justify-between items-center text-[11px] font-bold pt-1">
+                ${!isDriverMode ? `<div class="flex justify-between items-center text-[11px] font-bold pt-1">
                   <span>Net Vendor Payout (85%):</span>
                   <span class="text-emerald-700 font-black text-sm">${formatCurrency(vendorNet)}</span>
-                </div>
+                </div>` : ''}
 
                 <div class="space-y-2">${getWorkflowButtonsHtml(b)}</div>
               </div>`;
@@ -1789,6 +1910,10 @@
         }
         if (currentVendorProfile && currentVendorProfile.isBlocked === true) {
           showToast('Account is suspended. You cannot accept new rides.', 'error');
+          return;
+        }
+        if (!isDemoMode && (!currentVendorProfile || currentVendorProfile.kycVerified !== true)) {
+          showToast('Account pending Admin approval. Call/WhatsApp 8109504694 or 8889637244 for verification.', 'warning');
           return;
         }
 
@@ -2334,6 +2459,8 @@
         document.getElementById('authModeSignInBtn').addEventListener('click', () => setAuthMode('signin'));
         document.getElementById('authModeRegisterBtn').addEventListener('click', () => setAuthMode('register'));
         document.getElementById('vendorEmailAuthForm').addEventListener('submit', handleVendorEmailAuthSubmit);
+        const vForgot = document.getElementById('vendorForgotPassBtn');
+        if (vForgot) vForgot.addEventListener('click', handleVendorForgotPassword);
         document.getElementById('vendorLogoutBtn').addEventListener('click', logoutVendor);
 
         // Tabs & Refresh
@@ -2421,7 +2548,24 @@
       if (dConfirm) dConfirm.addEventListener('click', confirmDriverLogin);
       const dLogout = document.getElementById('driverLogoutBtn');
       if (dLogout) dLogout.addEventListener('click', logoutDriverMode);
-      if (driverSession && driverSession.phone) setTimeout(applyDriverModeUI, 250);
+      (async () => {
+        try {
+          const qs = new URLSearchParams(window.location.search);
+          const magicTrip = (qs.get('driverTrip') || '').trim();
+          const magicPhone = (qs.get('phone') || '').replace(/\D/g, '').slice(-10);
+          if (magicTrip && magicPhone.length === 10) {
+            driverSession = { phone: magicPhone, name: 'Driver', singleTripDocId: magicTrip };
+            try { localStorage.setItem(DRIVER_SESSION_KEY, JSON.stringify(driverSession)); } catch (e) {}
+            if (auth && !auth.currentUser) {
+              try { await auth.signInAnonymously(); } catch (e) {}
+            }
+            applyDriverModeUI();
+            if (typeof showToast === 'function') showToast('Trip opened in Driver Mode. Tap 1. Dispatch from Garage to start GPS.', 'success');
+            return;
+          }
+        } catch (e) {}
+        if (driverSession && driverSession.phone) setTimeout(applyDriverModeUI, 250);
+      })();
     })();
   </script>
 </body>
