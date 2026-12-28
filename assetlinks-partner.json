@@ -1,8 +1,15 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "in.tripvyom.partner",
-        "sha256_cert_fingerprints": ["20:F7:12:AC:ED:C8:8B:B5:0D:AB:AF:F5:CE:59:55:37:F3:2E:2D:23:02:67:DC:88:C8:F6:0A:D3:1E:FF:B5:46"]
-      }
-    }]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "in.tripvyom.partner",
+      "sha256_cert_fingerprints": [
+        "20:F7:12:AC:ED:C8:8B:B5:0D:AB:AF:F5:CE:59:55:37:F3:2E:2D:23:02:67:DC:88:C8:F6:0A:D3:1E:FF:B5:46",
+        "4A:D4:72:03:3D:1F:4E:C2:93:8D:0C:55:83:C5:D6:73:7D:EE:CD:65:27:A9:73:D7:37:18:C2:11:53:75:1E:90"
+      ]
+    }
+  }
+]
