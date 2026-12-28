@@ -903,7 +903,7 @@
 
       let isDemoMode = false;
       let currentAdminUser = null;
-      let currentUserRole = null;
+      let currentUserRole = null; window.currentUserRole = null;
       let allMasterBookings = [];
       let allVendorsCache = [];
       let allBroadcastsCache = [];
@@ -1304,7 +1304,7 @@
       // 6. AUTHENTICATION & DEMO MODE
       // ============================================================
       function applySessionUI(email, role, demo) {
-        currentUserRole = role;
+        currentUserRole = role; window.currentUserRole = role;
         isDemoMode = demo;
         document.getElementById('adminUserEmail').textContent = email;
 
@@ -1392,7 +1392,7 @@
         if (isDemoMode) {
           isDemoMode = false;
           currentAdminUser = null;
-          currentUserRole = null;
+          currentUserRole = null; window.currentUserRole = null;
           document.getElementById('demoModeBadge').classList.add('hidden');
           document.getElementById('adminAuthModal').classList.remove('hidden');
           showToast('Exited demo mode.', 'info');
@@ -1411,7 +1411,7 @@
           if (isDemoMode) return;
           if (!user) {
             currentAdminUser = null;
-            currentUserRole = null;
+            currentUserRole = null; window.currentUserRole = null;
             document.getElementById('adminAuthModal').classList.remove('hidden');
             return;
           }
@@ -1742,6 +1742,12 @@
                 </span>
                 ${isCancelled && Number(b.customerPenalty) > 0 ? `<p class="text-[10px] text-rose-600 font-bold mt-1">Penalty: ${formatCurrency(b.customerPenalty)}</p>` : ''}
                 ${isCancelled && (!b.customerPenalty || Number(b.customerPenalty) === 0) ? `<p class="text-[10px] text-slate-400 font-semibold mt-1">Penalty waived</p>` : ''}
+                ${b.vendorPaymentUtr ? (() => {
+                  const ps = String(b.vendorPaymentStatus || 'pending').toLowerCase();
+                  const pCls = ps === 'verified' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (ps === 'rejected' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-amber-50 border-amber-200 text-amber-900');
+                  const btns = ps === 'pending' ? `<div class="flex gap-1 mt-1"><button type="button" onclick="verifyVendorUpiPayment('${escapeHtml(b.docId)}','verified')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[9px] font-bold px-2 py-0.5 rounded">✓ Verify (Unlock)</button><button type="button" onclick="verifyVendorUpiPayment('${escapeHtml(b.docId)}','rejected')" class="bg-rose-600 hover:bg-rose-700 text-white text-[9px] font-bold px-2 py-0.5 rounded">✕ Reject (Keep Lock)</button></div>` : '';
+                  return `<div class="mt-1.5 border rounded-lg px-2 py-1 text-[9px] font-bold ${pCls}"><div>UPI: ${formatCurrency(b.vendorPaymentAmount || 0)} • ${ps.toUpperCase()}</div><div class="font-mono text-[9px] opacity-90">UTR: ${escapeHtml(b.vendorPaymentUtr)}</div>${btns}</div>`;
+                })() : ''}
               </td>
               <td class="p-3.5 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1.5">
@@ -1937,8 +1943,39 @@
       // ============================================================
       // 10. PARTNERS & KYC AUDIT HUB
       // ============================================================
+      function computeAdminVendorWallet(vendorObj) {
+        const vendorId = typeof vendorObj === 'string' ? vendorObj : (vendorObj && vendorObj.uid);
+        const securityDeposit = Math.max(0, Math.round(Number(vendorObj && vendorObj.securityDeposit) || 0));
+        const walletCredit = Math.max(0, Math.round(Number(vendorObj && vendorObj.walletBalance) || 0));
+        let totalComm = 0;
+        let totalPaid = 0;
+        let pendingAmt = 0;
+        if (!vendorId || typeof allBookingsCache === 'undefined') {
+          return { securityDeposit, walletCredit, totalComm: 0, totalPaid: 0, due: 0, pendingAmt: 0 };
+        }
+        allBookingsCache.forEach(b => {
+          if (b.vendorId !== vendorId || b.status === 'Cancelled') return;
+          const explicit = Number(b.companyCommission);
+          const fee = explicit > 0 ? Math.round(explicit) : Math.max(0, Math.round((Number(b.grandTotal || b.total) || 0) * 0.15));
+          totalComm += fee;
+          const ps = String(b.vendorPaymentStatus || '').toLowerCase();
+          const paid = Math.max(0, Number(b.vendorPaymentAmount) || 0);
+          if (ps === 'verified') totalPaid += (paid > 0 ? paid : fee);
+          else if (ps === 'pending') pendingAmt += (paid > 0 ? paid : fee);
+        });
+        return {
+          securityDeposit,
+          walletCredit,
+          totalComm: Math.round(totalComm),
+          totalPaid: Math.round(totalPaid),
+          due: Math.max(0, Math.round(totalComm - totalPaid - walletCredit)),
+          pendingAmt: Math.round(pendingAmt)
+        };
+      }
+
       function renderPartnerCard(v) {
         const statusLabel = v.isBlocked ? 'Blocked ⛔' : v.kycVerified ? 'Verified ✓' : 'Pending KYC';
+        const vWallet = computeAdminVendorWallet(v);
         const statusClass = v.isBlocked
           ? 'bg-rose-600 text-white'
           : v.kycVerified
@@ -1961,6 +1998,15 @@
               <p class="truncate"><i class="fa-solid fa-envelope w-4 text-slate-400"></i> ${escapeHtml(v.email || '-')}</p>
             </div>
 
+            <div class="rounded-xl p-2 text-[10px] border bg-white space-y-1.5 ${vWallet.due > 0 ? 'border-rose-200' : 'border-emerald-200'}">
+              <div class="grid grid-cols-3 gap-1 text-center font-bold">
+                <div><p class="text-[8px] text-slate-400 uppercase">Security</p><p class="text-sky-700 tabular-nums">${formatCurrency(vWallet.securityDeposit)}</p></div>
+                <div class="border-x border-slate-100"><p class="text-[8px] text-slate-400 uppercase">Credit</p><p class="text-emerald-700 tabular-nums">${formatCurrency(vWallet.walletCredit)}</p></div>
+                <div><p class="text-[8px] text-slate-400 uppercase">Payable</p><p class="${vWallet.due > 0 ? 'text-rose-700' : 'text-emerald-700'} tabular-nums font-black">${formatCurrency(vWallet.due)}</p></div>
+              </div>
+              ${currentUserRole === 'superadmin' ? `<button type="button" onclick="window.openSuperAdminWalletModal('${escapeHtml(v.uid)}')" class="w-full bg-[#0f2554] hover:bg-[#163573] text-white font-bold py-1.5 rounded-lg text-[10px] flex items-center justify-center gap-1 transition"><i class="fa-solid fa-wallet text-amber-400"></i> Recharge Wallet / Security</button>` : ''}
+            </div>
+            ${vWallet.pendingAmt > 0 ? `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 font-bold"><i class="fa-solid fa-clock mr-1"></i> Pending UTR Verify: ${formatCurrency(vWallet.pendingAmt)}</p>` : ''}
             ${v.isBlocked && v.blockReason ? `<p class="text-[10px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 font-medium">Reason: ${escapeHtml(v.blockReason)}</p>` : ''}
 
             <div class="grid grid-cols-2 gap-1.5 pt-1 mt-auto">
@@ -3061,6 +3107,148 @@
         });
       });
     })();
+  </script>
+  <script>
+    window.verifyVendorUpiPayment = async function(docId, decision) {
+      const label = decision === 'verified' ? 'VERIFY & APPROVE' : 'REJECT';
+      if (!confirm('Are you sure you want to ' + label + ' this vendor BharatPe UPI payment?\n(First confirm UTR inside your BharatPe Merchant App!)')) return;
+      try {
+        const userEmail = (firebase.auth().currentUser && firebase.auth().currentUser.email) || 'admin';
+        const bookingRef = firebase.firestore().collection('bookings').doc(docId);
+        const snap = await bookingRef.get();
+        const bData = snap.exists ? snap.data() : {};
+        await bookingRef.update({
+          vendorPaymentStatus: decision,
+          vendorPaymentVerifiedBy: userEmail,
+          vendorPaymentVerifiedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        if (bData && bData.vendorId) {
+          firebase.firestore().collection('vendors').doc(bData.vendorId).set({
+            walletLastAction: decision,
+            walletLastUpdatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+            ...(decision === 'verified' ? {
+              lastPaymentVerifiedAmount: Number(bData.vendorPaymentAmount) || 0,
+              lastPaymentVerifiedAt: firebase.firestore.FieldValue.serverTimestamp()
+            } : {})
+          }, { merge: true }).catch(() => {});
+        }
+        if (typeof showToast === 'function') {
+          showToast(decision === 'verified' ? 'Payment VERIFIED — Vendor Wallet auto-updated & unlocked!' : 'Payment REJECTED — Vendor ID remains locked.', decision === 'verified' ? 'success' : 'warning');
+        }
+      } catch (err) {
+        alert('Error updating payment status: ' + (err.message || err));
+      }
+    };
+  </script>
+  <!-- Super Admin ONLY: Vendor Wallet Recharge & Security Deposit Modal -->
+  <div id="superAdminWalletModal" class="hidden fixed inset-0 z-[140] bg-slate-900/70 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden my-auto">
+      <div class="bg-[#0f2554] text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-sm font-black flex items-center gap-1.5"><i class="fa-solid fa-wallet text-amber-400"></i> Wallet Recharge &amp; Security</p>
+          <p class="text-[10px] text-blue-200 font-semibold mt-0.5">Super Admin Exclusive Control</p>
+        </div>
+        <button type="button" onclick="window.closeSuperAdminWalletModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <input type="hidden" id="saWalletVendorId" value="" />
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <p id="saWalletVendorName" class="font-black text-slate-900 text-sm">Vendor</p>
+          <p id="saWalletVendorMeta" class="text-[10px] text-slate-500 mt-0.5 font-mono">--</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Security Amount (₹)</label>
+            <input id="saWalletSecurityInput" type="number" min="0" placeholder="0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-600" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Current Credit (₹)</label>
+            <input id="saWalletCurrentCredit" type="number" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-emerald-700" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Recharge / Adjust Wallet Credit (₹)</label>
+          <input id="saWalletDeltaInput" type="number" placeholder="e.g. 2000 (+ add, - deduct)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-600" />
+          <p class="text-[9px] text-slate-400 mt-0.5">Positive number adds credit; negative deducts. Leave 0 to update Security only.</p>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Remark / UTR Note</label>
+          <input id="saWalletNoteInput" type="text" maxlength="100" placeholder="e.g. BharatPe UPI Recharge / Security Deposit" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-blue-600" />
+        </div>
+        <button type="button" id="saWalletSaveBtn" onclick="window.saveSuperAdminWalletRecharge()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-md transition">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Wallet Update (Super Admin)
+        </button>
+      </div>
+    </div>
+  </div>
+  <script>
+    window.openSuperAdminWalletModal = async function(vendorId) {
+      if (window.currentUserRole !== 'superadmin') {
+        alert('Access Denied: Wallet recharge is restricted to Super Admin only.');
+        return;
+      }
+      const m = document.getElementById('superAdminWalletModal');
+      if (!m || !vendorId) return;
+      document.getElementById('saWalletVendorId').value = vendorId;
+      document.getElementById('saWalletDeltaInput').value = '0';
+      document.getElementById('saWalletNoteInput').value = '';
+      document.getElementById('saWalletVendorName').textContent = 'Loading...';
+      document.getElementById('saWalletVendorMeta').textContent = vendorId;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      try {
+        const snap = await firebase.firestore().collection('vendors').doc(vendorId).get();
+        const v = snap.exists ? (snap.data() || {}) : {};
+        document.getElementById('saWalletVendorName').textContent = v.agencyName || v.name || 'Vendor Partner';
+        document.getElementById('saWalletVendorMeta').textContent = `${v.phone || '--'} • ${v.email || vendorId}`;
+        document.getElementById('saWalletSecurityInput').value = Math.max(0, Math.round(Number(v.securityDeposit) || 0));
+        document.getElementById('saWalletCurrentCredit').value = Math.max(0, Math.round(Number(v.walletBalance) || 0));
+      } catch (err) {
+        alert('Failed to load vendor wallet: ' + (err.message || err));
+      }
+    };
+    window.closeSuperAdminWalletModal = function() {
+      const m = document.getElementById('superAdminWalletModal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    };
+    window.saveSuperAdminWalletRecharge = async function() {
+      if (window.currentUserRole !== 'superadmin') {
+        alert('Access Denied: Only Super Admin can recharge vendor wallets.');
+        return;
+      }
+      const vendorId = (document.getElementById('saWalletVendorId').value || '').trim();
+      const securityDeposit = Math.max(0, Math.round(Number(document.getElementById('saWalletSecurityInput').value) || 0));
+      const delta = Math.round(Number(document.getElementById('saWalletDeltaInput').value) || 0);
+      const currentCredit = Math.max(0, Math.round(Number(document.getElementById('saWalletCurrentCredit').value) || 0));
+      const newBalance = Math.max(0, currentCredit + delta);
+      const note = (document.getElementById('saWalletNoteInput').value || '').trim();
+      if (!vendorId) return;
+      const btn = document.getElementById('saWalletSaveBtn');
+      try {
+        if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+        const adminEmail = (firebase.auth().currentUser && firebase.auth().currentUser.email) || 'superadmin';
+        await firebase.firestore().collection('vendors').doc(vendorId).set({
+          securityDeposit,
+          walletBalance: newBalance,
+          lastWalletRechargeDelta: delta,
+          lastWalletRechargeNote: note || (delta !== 0 ? 'Wallet recharge' : 'Security updated'),
+          lastWalletRechargeBy: adminEmail,
+          lastWalletRechargeAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        window.closeSuperAdminWalletModal();
+        if (typeof showToast === 'function') {
+          showToast(`Wallet updated! Security: ₹${securityDeposit}, Credit: ₹${newBalance}`, 'success');
+        }
+      } catch (err) {
+        alert('Error updating wallet: ' + (err.message || err));
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Wallet Update (Super Admin)'; }
+      }
+    };
   </script>
 </body>
 </html>
