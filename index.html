@@ -2243,17 +2243,95 @@
       return Math.min(Math.round((subtotal * rule.value) / 100), rule.maxDiscount || subtotal);
     }
 
+    function _tvNormCab(v) {
+      const s = String(v || '').toLowerCase();
+      if (s.includes('hatch')) return 'hatchback';
+      if (s.includes('sedan')) return 'sedan';
+      if (s.includes('innova') || s.includes('crysta')) return 'innova crysta';
+      if (s.includes('tempo')) return 'tempo traveller';
+      if (s.includes('muv') || s.includes('suv') || s.includes('ertiga')) return 'suv';
+      return s;
+    }
+
+    function _tvPickupCityLower() {
+      const raw = (document.getElementById('pickupLocation')?.value || '').trim();
+      return raw ? raw.split(',')[0].trim().toLowerCase() : '';
+    }
+
+    function _tvApplyAdminDynamicPricing(vehicle, dist, tripType, rawRes) {
+      const res = { ...rawRes };
+      const city = _tvPickupCityLower();
+      const cabKey = _tvNormCab(vehicle);
+      const tType = String(tripType || 'One Way').trim().toLowerCase();
+
+      // 1) Common Fare fallback when no CSV route overrides it
+      const cfItems = state.adminCommonFares || {};
+      if (!res.isCsvPackage && Object.keys(cfItems).length > 0 && dist > 0) {
+        const kCity = `${tType}__${city}__${cabKey}`;
+        const kAll = `${tType}__all cities__${cabKey}`;
+        const cf = cfItems[kCity] || cfItems[kAll];
+        if (cf && Number(cf.baseFare) > 0) {
+          const incKm = Math.max(0, Number(cf.includedKm) || 0);
+          const extraRate = Math.max(0, Number(cf.extraKmRate) || 0);
+          const extraKm = Math.max(0, Math.round(dist) - incKm);
+          res.baseFare = Math.round(Number(cf.baseFare) + (extraKm * extraRate));
+          res.extraKmRate = extraRate;
+          res.displayKm = `Inc: ${incKm} km${extraKm > 0 ? ' +' + extraKm + ' km' : ''}`;
+          res.unavailable = false;
+          res.isCommonFare = true;
+          res.waitingEnabled = cf.waitingEnabled !== false;
+          res.waitFreeMin = Math.max(0, Number(cf.waitFreeMin) || 0);
+          res.waitRatePerMin = Math.max(0, Number(cf.waitRatePerMin) || 0);
+        }
+      }
+
+      // 2) Peak Time minute-to-minute increase / decrease rule (same-city preference)
+      const rules = Array.isArray(state.adminPeakRules) ? state.adminPeakRules : [];
+      const pDate = document.getElementById('pickupDate')?.value || '';
+      const pTime = (document.getElementById('pickupTime')?.value || '08:00').slice(0, 5);
+      const pickupDt = pDate ? `${pDate}T${pTime}` : '';
+      res.peakDelta = 0;
+      res.peakRuleName = '';
+
+      if (pickupDt && rules.length > 0 && Number(res.baseFare) > 0 && !res.unavailable) {
+        const matches = rules.filter(r => {
+          if (!r || !r.active) return false;
+          const rCity = String(r.city || 'All Cities').trim().toLowerCase();
+          const cityOk = rCity === 'all cities' || (city && (city === rCity || city.includes(rCity) || rCity.includes(city)));
+          const rCab = _tvNormCab(r.cabType);
+          const cabOk = rCab === 'all' || !r.cabType || rCab === cabKey;
+          const dtOk = r.startDt && r.endDt && r.startDt <= pickupDt && pickupDt <= r.endDt;
+          return cityOk && cabOk && dtOk;
+        }).sort((a, b) => {
+          const aExact = String(a.city || '').toLowerCase() === city ? -1 : 1;
+          const bExact = String(b.city || '').toLowerCase() === city ? -1 : 1;
+          return aExact - bExact;
+        });
+
+        const rule = matches[0];
+        if (rule) {
+          const baseOnly = Math.max(0, Number(res.baseFare) || 0);
+          const val = Math.max(0, Number(rule.value) || 0);
+          let delta = rule.mode === 'fixed' ? Math.round(val) : Math.round(baseOnly * (val / 100));
+          if (rule.direction === 'decrease') delta = -delta;
+          res.peakDelta = delta;
+          res.peakRuleName = String(rule.name || 'Peak Adjustment');
+        }
+      }
+      return res;
+    }
+
     function updateFareUI() {
       updateCarrierAvailability();
       const dist = state.distanceKm || 0;
       const duration = getTripDuration();
 
       ['Hatchback', 'Sedan', 'MUV', 'SUV', 'Tempo 12', 'Tempo 16', 'Tempo 23'].forEach(v => {
-        const res = calculateSegmentFare(v, dist, state.tripType);
+        const res = _tvApplyAdminDynamicPricing(v, dist, state.tripType, calculateSegmentFare(v, dist, state.tripType));
         const allow = res.baseFare > 0 ? res.driverDays * DRIVER_ALLOWANCE_PER_DAY : 0;
         const idKey = v.replace(/\s+/g, '');
         const tag = document.getElementById(`priceTag${idKey}`);
-        if (tag) tag.textContent = res.unavailable ? 'N/A' : (res.baseFare > 0 ? formatINR(res.baseFare + allow + Number(res.hillCharge || 0)) : '₹0');
+        if (tag) tag.textContent = res.unavailable ? 'N/A' : (res.baseFare > 0 ? formatINR(Math.max(0, res.baseFare + allow + Number(res.hillCharge || 0) + Number(res.peakDelta || 0))) : '₹0');
         // Hide Tempo / Mini Bus cards completely whenever NO CSV rate is uploaded for this route
         if (v.startsWith('Tempo')) {
           const card = tag ? tag.closest('[data-vehicle], .vehicle-card, button, label, div.cursor-pointer') : null;
@@ -2267,13 +2345,14 @@
 
       const hasSelectedVehicle = Boolean(state.selectedVehicle);
       const cur = hasSelectedVehicle
-        ? calculateSegmentFare(state.selectedVehicle, dist, state.tripType)
-        : { baseFare: 0, driverDays: 0, hillCharge: 0, extraKmRate: 0, displayKm: 'Select a cab', unavailable: false, isCsvPackage: false, isAutoRate: false };
+        ? _tvApplyAdminDynamicPricing(state.selectedVehicle, dist, state.tripType, calculateSegmentFare(state.selectedVehicle, dist, state.tripType))
+        : { baseFare: 0, driverDays: 0, hillCharge: 0, peakDelta: 0, peakRuleName: '', extraKmRate: 0, displayKm: 'Select a cab', unavailable: false, isCsvPackage: false, isAutoRate: false };
       const baseFare = cur.baseFare;
       const driverAllowance = baseFare > 0 ? cur.driverDays * DRIVER_ALLOWANCE_PER_DAY : 0;
       const carrierFee = (baseFare > 0 && state.isCarrierRequired && !state.carrierDisabled) ? CARRIER_CHARGE : 0;
       const hillCharge = Number(cur.hillCharge || 0);
-      const effectiveBaseFare = baseFare + hillCharge; // Silently include hill charge inside Base Fare
+      const peakDelta = Number(cur.peakDelta || 0);
+      const effectiveBaseFare = Math.max(0, baseFare + hillCharge + peakDelta); // Include hill & active peak adjustment cleanly inside Base Fare
       const subtotal = effectiveBaseFare + driverAllowance + carrierFee;
       const hillRow = document.getElementById('summaryHillRow');
       if (hillRow) hillRow.classList.add('hidden');
@@ -3238,6 +3317,12 @@
         db.collection('pricing_rules').doc('airport_routes').onSnapshot(doc => {
           if (doc.exists) { state.adminAirportRoutes = doc.data() || {}; updateFareUI(); }
         });
+        db.collection('pricing_rules').doc('common_fares').onSnapshot(doc => {
+          if (doc.exists) { state.adminCommonFares = (doc.data() && doc.data().items) || {}; updateFareUI(); }
+        }, () => {});
+        db.collection('pricing_rules').doc('peak_time_rules').onSnapshot(doc => {
+          if (doc.exists) { state.adminPeakRules = Array.isArray(doc.data().rules) ? doc.data().rules : []; updateFareUI(); }
+        }, () => {});
         db.collection('broadcast_announcements').orderBy('createdAt', 'desc').limit(10).onSnapshot(snap => {
           renderCustomerBroadcasts(snap.docs.map(d => ({ id: d.id, ...d.data() })));
         }, () => {});
