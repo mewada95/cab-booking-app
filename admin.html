@@ -246,6 +246,12 @@
               <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input id="tableSearchInput" type="text" placeholder="Search ID, passenger, driver, city..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-3 py-1.5 text-xs focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 font-medium" />
             </div>
+            <button type="button" onclick="window.openCommonFareModal && window.openCommonFareModal()" class="bg-[#0f2554] hover:bg-[#163573] text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm whitespace-nowrap">
+              <i class="fa-solid fa-indian-rupee-sign text-amber-400"></i> Common Fare
+            </button>
+            <button type="button" onclick="window.openPeakTimeModal && window.openPeakTimeModal()" class="bg-purple-700 hover:bg-purple-800 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 shadow-sm whitespace-nowrap">
+              <i class="fa-solid fa-bolt text-amber-300"></i> Peak Time
+            </button>
             <button type="button" id="refreshBookingsBtn" class="text-blue-600 hover:text-blue-700 hover:bg-blue-50 px-2.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-blue-100">
               <i class="fa-solid fa-rotate-right"></i> Refresh
             </button>
@@ -352,11 +358,19 @@
           <div class="flex justify-between items-center gap-2 pb-3 border-b border-slate-100">
             <div>
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <i class="fa-solid fa-route text-emerald-600"></i> Route &amp; Local Pricing CSV Upload
+                <i class="fa-solid fa-route text-emerald-600"></i> Route, Common Fare &amp; Peak Time Pricing
               </h3>
-              <p class="text-[11px] text-slate-500">Preserves full fare rules including KM, hours &amp; extra charges</p>
+              <p class="text-[11px] text-slate-500">CSV uploads, manual Common Fare + Waiting Time &amp; minute-to-minute Peak rules</p>
             </div>
             <span class="text-[10px] bg-purple-100 text-purple-800 font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">Super Admin</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="window.openCommonFareModal && window.openCommonFareModal()" class="bg-[#0f2554] hover:bg-[#163573] text-white font-bold px-3.5 py-2.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-table-list text-amber-400"></i> Common Fare &amp; Waiting Time
+            </button>
+            <button type="button" onclick="window.openPeakTimeModal && window.openPeakTimeModal()" class="bg-purple-700 hover:bg-purple-800 text-white font-bold px-3.5 py-2.5 rounded-2xl text-xs flex items-center justify-center gap-2 shadow-sm transition">
+              <i class="fa-solid fa-bolt text-amber-300"></i> Peak Time Rules (Date/Min)
+            </button>
           </div>
 
           <!-- 1. OUTSTATION CSV UPLOAD -->
@@ -452,6 +466,13 @@
 
     <!-- VIEW 2: REGISTERED PARTNERS & KYC AUDIT HUB -->
     <section id="viewPartners" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+      <div id="vendorCollectionSummaryStrip" class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-center text-[10px] bg-slate-50 border border-slate-200 rounded-2xl p-3">
+        <div class="bg-white rounded-xl p-2 border border-slate-100"><p class="text-[9px] text-slate-400 uppercase font-bold">Total 15% Comm.</p><p id="vcSumComm" class="text-sm font-black text-slate-800 tabular-nums mt-0.5">₹0</p></div>
+        <div class="bg-white rounded-xl p-2 border border-slate-100"><p class="text-[9px] text-slate-400 uppercase font-bold">Penalty Shortfall</p><p id="vcSumPenalty" class="text-sm font-black text-rose-700 tabular-nums mt-0.5">₹0</p></div>
+        <div class="bg-white rounded-xl p-2 border border-slate-100"><p class="text-[9px] text-slate-400 uppercase font-bold">Verified Collected</p><p id="vcSumPaid" class="text-sm font-black text-emerald-700 tabular-nums mt-0.5">₹0</p></div>
+        <div class="bg-white rounded-xl p-2 border border-slate-100"><p class="text-[9px] text-slate-400 uppercase font-bold">Pending UTR</p><p id="vcSumPending" class="text-sm font-black text-amber-700 tabular-nums mt-0.5">₹0</p></div>
+        <div class="bg-rose-50 rounded-xl p-2 border border-rose-200 col-span-2 sm:col-span-1"><p class="text-[9px] text-rose-700 uppercase font-extrabold">Net Collection Due</p><p id="vcSumDue" class="text-sm font-black text-rose-800 tabular-nums mt-0.5">₹0</p></div>
+      </div>
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div>
           <h3 class="text-sm font-bold text-slate-800">Partner &amp; Vendor Directory (KYC &amp; Suspension Hub)</h3>
@@ -1718,6 +1739,13 @@
               <td class="p-3.5 whitespace-nowrap">
                 <span class="font-extrabold text-slate-900 tabular-nums">${formatCurrency(total)}</span>
                 <p class="text-[10px] text-slate-500 mt-0.5 tabular-nums">Pick(45%): ${formatCurrency(pickupPay)}</p>
+                ${(() => {
+                  const explicit = Number(b.companyCommission);
+                  const comm = isCancelled ? Math.max(0, Math.round(Number(b.vendorPenaltyShortfall) || 0)) : (explicit > 0 ? Math.round(explicit) : Math.max(0, Math.round(total * 0.15)));
+                  const ps = String(b.vendorPaymentStatus || '').toLowerCase();
+                  const badge = ps === 'verified' ? '<span class="bg-emerald-100 text-emerald-800 px-1 py-0.2 rounded">PAID</span>' : (ps === 'pending' ? '<span class="bg-amber-100 text-amber-800 px-1 py-0.2 rounded">VERIFY</span>' : (comm > 0 ? '<span class="bg-rose-100 text-rose-800 px-1 py-0.2 rounded">DUE</span>' : ''));
+                  return (b.vendorId || comm > 0) ? `<p class="text-[9px] font-bold mt-1 text-[#0f2554] tabular-nums">Collect: ${formatCurrency(comm)} ${badge}</p>` : '';
+                })()}
               </td>
               <td class="p-3.5 min-w-[170px]">
                 ${b.vendorId ? `
@@ -1742,12 +1770,13 @@
                 </span>
                 ${isCancelled && Number(b.customerPenalty) > 0 ? `<p class="text-[10px] text-rose-600 font-bold mt-1">Penalty: ${formatCurrency(b.customerPenalty)}</p>` : ''}
                 ${isCancelled && (!b.customerPenalty || Number(b.customerPenalty) === 0) && (!b.vendorPenalty || Number(b.vendorPenalty) === 0) ? `<p class="text-[10px] text-slate-400 font-semibold mt-1">Penalty waived</p>` : ''}
-                ${isCancelled && Number(b.vendorPenalty) > 0 ? `
+                ${Number(b.vendorPenalty) > 0 ? `
                   <div class="mt-1 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 text-[9px] font-bold text-rose-800">
                     <div>Vendor Penalty: ${formatCurrency(b.vendorPenalty)}</div>
                     ${Number(b.vendorPenaltyShortfall) > 0 ? `<div class="text-amber-800">Shortfall Due: ${formatCurrency(b.vendorPenaltyShortfall)}</div>` : ''}
-                    ${window.currentUserRole === 'superadmin' ? `<button type="button" onclick="window.adjustVendorPenalty('${escapeHtml(b.docId)}')" class="mt-1 bg-slate-800 hover:bg-slate-900 text-white text-[9px] font-bold px-2 py-0.5 rounded">✎ Adjust / Waive</button>` : ''}
-                  </div>` : ''}
+                    ${b.vendorPenaltyNote ? `<div class="text-[8px] text-slate-600 font-normal truncate max-w-[140px]">${escapeHtml(b.vendorPenaltyNote)}</div>` : ''}
+                    ${window.currentUserRole === 'superadmin' ? `<div class="flex gap-1 mt-1"><button type="button" onclick="window.openPenaltyModal('${escapeHtml(b.docId)}','add')" class="bg-rose-700 hover:bg-rose-800 text-white text-[8px] font-bold px-1.5 py-0.5 rounded">+ Add</button><button type="button" onclick="window.openPenaltyModal('${escapeHtml(b.docId)}','reverse')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-[8px] font-bold px-1.5 py-0.5 rounded">↺ Reverse</button></div>` : ''}
+                  </div>` : (b.vendorId && window.currentUserRole === 'superadmin' ? `<button type="button" onclick="window.openPenaltyModal('${escapeHtml(b.docId)}','add')" class="mt-1 block bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-800 border border-slate-200 text-[8px] font-bold px-1.5 py-0.5 rounded">+ Penalty</button>` : '')}
                 ${b.vendorPaymentUtr ? (() => {
                   const ps = String(b.vendorPaymentStatus || 'pending').toLowerCase();
                   const pCls = ps === 'verified' ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : (ps === 'rejected' ? 'bg-rose-50 border-rose-200 text-rose-800' : 'bg-amber-50 border-amber-200 text-amber-900');
@@ -1953,34 +1982,51 @@
         const vendorId = typeof vendorObj === 'string' ? vendorObj : (vendorObj && vendorObj.uid);
         const securityDeposit = Math.max(0, Math.round(Number(vendorObj && vendorObj.securityDeposit) || 0));
         const walletCredit = Math.max(0, Math.round(Number(vendorObj && vendorObj.walletBalance) || 0));
-        let totalComm = 0;
+        const bookingsList = (typeof allMasterBookings !== 'undefined' && Array.isArray(allMasterBookings)) ? allMasterBookings : [];
+        let totalFare = 0;
+        let rideComm = 0;
+        let totalPenalties = 0;
+        let penaltyShortfall = 0;
         let totalPaid = 0;
         let pendingAmt = 0;
-        if (!vendorId || typeof allBookingsCache === 'undefined') {
-          return { securityDeposit, walletCredit, totalComm: 0, totalPaid: 0, due: 0, pendingAmt: 0 };
+        let ridesCount = 0;
+        if (!vendorId) {
+          return { securityDeposit, walletCredit, totalFare: 0, rideComm: 0, totalComm: 0, totalPenalties: 0, penaltyShortfall: 0, totalPaid: 0, due: 0, pendingAmt: 0, ridesCount: 0 };
         }
-        allBookingsCache.forEach(b => {
+        bookingsList.forEach(b => {
           if (b.vendorId !== vendorId) return;
+          const pen = Math.max(0, Math.round(Number(b.vendorPenalty) || 0));
+          const pShort = Math.max(0, Math.round(Number(b.vendorPenaltyShortfall) || 0));
+          if (pen > 0) totalPenalties += pen;
+          if (pShort > 0) penaltyShortfall += pShort;
           if (b.status === 'Cancelled') {
-            const pShort = Math.max(0, Math.round(Number(b.vendorPenaltyShortfall) || 0));
-            if (pShort > 0) totalComm += pShort;
             return;
           }
+          ridesCount++;
+          const fare = Math.max(0, Math.round(Number(b.grandTotal || b.total) || 0));
+          totalFare += fare;
           const explicit = Number(b.companyCommission);
-          const fee = explicit > 0 ? Math.round(explicit) : Math.max(0, Math.round((Number(b.grandTotal || b.total) || 0) * 0.15));
-          totalComm += fee;
+          const fee = explicit > 0 ? Math.round(explicit) : Math.max(0, Math.round(fare * 0.15));
+          rideComm += fee;
           const ps = String(b.vendorPaymentStatus || '').toLowerCase();
-          const paid = Math.max(0, Number(b.vendorPaymentAmount) || 0);
+          const paid = Math.max(0, Math.round(Number(b.vendorPaymentAmount) || 0));
           if (ps === 'verified') totalPaid += (paid > 0 ? paid : fee);
           else if (ps === 'pending') pendingAmt += (paid > 0 ? paid : fee);
         });
+        const totalComm = Math.round(rideComm + penaltyShortfall);
+        const due = Math.max(0, Math.round(totalComm - totalPaid - walletCredit));
         return {
           securityDeposit,
           walletCredit,
-          totalComm: Math.round(totalComm),
+          totalFare: Math.round(totalFare),
+          rideComm: Math.round(rideComm),
+          totalComm,
+          totalPenalties: Math.round(totalPenalties),
+          penaltyShortfall: Math.round(penaltyShortfall),
           totalPaid: Math.round(totalPaid),
-          due: Math.max(0, Math.round(totalComm - totalPaid - walletCredit)),
-          pendingAmt: Math.round(pendingAmt)
+          due,
+          pendingAmt: Math.round(pendingAmt),
+          ridesCount
         };
       }
 
@@ -2009,12 +2055,19 @@
               <p class="truncate"><i class="fa-solid fa-envelope w-4 text-slate-400"></i> ${escapeHtml(v.email || '-')}</p>
             </div>
 
-            <div class="rounded-xl p-2 text-[10px] border bg-white space-y-1.5 ${vWallet.due > 0 ? 'border-rose-200' : 'border-emerald-200'}">
+            <div class="rounded-xl p-2.5 text-[10px] border bg-white space-y-2 ${vWallet.due > 0 ? 'border-rose-200' : 'border-emerald-200'}">
               <div class="grid grid-cols-3 gap-1 text-center font-bold">
                 <div><p class="text-[8px] text-slate-400 uppercase">Security</p><p class="text-sky-700 tabular-nums">${formatCurrency(vWallet.securityDeposit)}</p></div>
                 <div class="border-x border-slate-100"><p class="text-[8px] text-slate-400 uppercase">Credit</p><p class="text-emerald-700 tabular-nums">${formatCurrency(vWallet.walletCredit)}</p></div>
-                <div><p class="text-[8px] text-slate-400 uppercase">Payable</p><p class="${vWallet.due > 0 ? 'text-rose-700' : 'text-emerald-700'} tabular-nums font-black">${formatCurrency(vWallet.due)}</p></div>
+                <div><p class="text-[8px] text-slate-400 uppercase">Collection Due</p><p class="${vWallet.due > 0 ? 'text-rose-700' : 'text-emerald-700'} tabular-nums font-black">${formatCurrency(vWallet.due)}</p></div>
               </div>
+              <div class="grid grid-cols-3 gap-1 text-center bg-slate-50 rounded-lg p-1.5 border border-slate-100">
+                <div><p class="text-[8px] text-slate-400 uppercase">Ride Val (${vWallet.ridesCount})</p><p class="text-slate-700 font-bold tabular-nums">${formatCurrency(vWallet.totalFare)}</p></div>
+                <div class="border-x border-slate-200"><p class="text-[8px] text-slate-400 uppercase">15% Comm</p><p class="text-slate-800 font-bold tabular-nums">${formatCurrency(vWallet.rideComm)}</p></div>
+                <div><p class="text-[8px] text-slate-400 uppercase">Collected</p><p class="text-emerald-700 font-bold tabular-nums">${formatCurrency(vWallet.totalPaid)}</p></div>
+              </div>
+              ${vWallet.penaltyShortfall > 0 ? `<div class="text-[9px] text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1 font-bold flex justify-between"><span>Penalty Shortfall:</span><span class="tabular-nums">${formatCurrency(vWallet.penaltyShortfall)}</span></div>` : ''}
+              <p class="text-[8px] text-slate-400 text-center font-mono">Comm ${formatCurrency(vWallet.rideComm)} + Pen ${formatCurrency(vWallet.penaltyShortfall)} − Credit ${formatCurrency(vWallet.walletCredit)} − Paid ${formatCurrency(vWallet.totalPaid)} = <strong class="text-slate-700">${formatCurrency(vWallet.due)}</strong></p>
               ${currentUserRole === 'superadmin' ? `<button type="button" onclick="window.openSuperAdminWalletModal('${escapeHtml(v.uid)}')" class="w-full bg-[#0f2554] hover:bg-[#163573] text-white font-bold py-1.5 rounded-lg text-[10px] flex items-center justify-center gap-1 transition"><i class="fa-solid fa-wallet text-amber-400"></i> Recharge Wallet / Security</button>` : ''}
             </div>
             ${vWallet.securityDeposit < 1000 ? `<p class="text-[10px] text-amber-900 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1 font-bold"><i class="fa-solid fa-shield-halved mr-1"></i> Below ₹1,000 Min Security Deposit</p>` : ''}
@@ -2052,6 +2105,13 @@
           );
         }
 
+        let sComm = 0, sPen = 0, sPaid = 0, sPend = 0, sDue = 0;
+        list.forEach(v => {
+          const w = computeAdminVendorWallet(v);
+          sComm += w.rideComm; sPen += w.penaltyShortfall; sPaid += w.totalPaid; sPend += w.pendingAmt; sDue += w.due;
+        });
+        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = formatCurrency(val); };
+        setTxt('vcSumComm', sComm); setTxt('vcSumPenalty', sPen); setTxt('vcSumPaid', sPaid); setTxt('vcSumPending', sPend); setTxt('vcSumDue', sDue);
         if (filtered.length === 0) {
           container.innerHTML = `<div class="text-center py-10 text-slate-400 col-span-full font-medium">No partners match the current filter.</div>`;
           return;
@@ -3315,6 +3375,693 @@
         alert('Error adjusting penalty: ' + (err.message || err));
       }
     };
+  </script>
+
+  <!-- ==================== COMMON FARE & WAITING TIME MODAL ==================== -->
+  <div id="commonFareModal" class="hidden fixed inset-0 z-[145] bg-slate-900/70 backdrop-blur-sm items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div class="bg-[#0f2554] text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div>
+          <p class="text-sm font-black flex items-center gap-1.5"><i class="fa-solid fa-table-list text-amber-400"></i> Common Fare Manager &amp; Waiting Time</p>
+          <p class="text-[10px] text-blue-200 font-semibold mt-0.5">Manual form + quick selectors • Saves live to Firestore &amp; exports printable PDF Rate Card</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="window.printCommonFarePdf()" class="bg-amber-400 hover:bg-amber-300 text-slate-900 font-black px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1 transition"><i class="fa-solid fa-file-pdf"></i> PDF / Print</button>
+          <button type="button" onclick="window.closeCommonFareModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- Quick Select Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Trip Type</label>
+            <select id="cfTripType" onchange="window.loadSelectedCommonFare()" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 font-bold text-slate-800">
+              <option value="One Way">One Way</option>
+              <option value="Round Trip">Round Trip</option>
+              <option value="Local Rental">Local Rental</option>
+              <option value="Airport Transfer">Airport Transfer</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">City Preference</label>
+            <input id="cfCity" list="cfCitySuggestions" value="All Cities" onchange="window.loadSelectedCommonFare()" placeholder="All Cities / Bhopal" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 font-bold text-slate-800" />
+            <datalist id="cfCitySuggestions">
+              <option value="All Cities"></option>
+              <option value="Bhopal"></option>
+              <option value="Indore"></option>
+              <option value="Ujjain"></option>
+              <option value="Jabalpur"></option>
+              <option value="Gwalior"></option>
+            </datalist>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Cab Category</label>
+            <select id="cfCabType" onchange="window.loadSelectedCommonFare()" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 font-bold text-slate-800">
+              <option value="Hatchback">Hatchback (WagonR / Swift)</option>
+              <option value="Sedan">Sedan (Dzire / Etios)</option>
+              <option value="SUV">SUV (Ertiga / Rumion)</option>
+              <option value="Innova Crysta">Innova Crysta</option>
+              <option value="Tempo Traveller">Tempo Traveller</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Core Fare Inputs -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Base Fare (₹)</label>
+            <input id="cfBaseFare" type="number" min="0" value="1200" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Included KM</label>
+            <input id="cfIncludedKm" type="number" min="0" value="80" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Extra KM Charge (₹/km)</label>
+            <input id="cfExtraKmRate" type="number" min="0" step="0.5" value="12" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Included Hours (Local)</label>
+            <input id="cfIncludedHr" type="number" min="0" value="8" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Extra Hour Charge (₹/hr)</label>
+            <input id="cfExtraHrRate" type="number" min="0" value="150" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Night / Driver Allow. (₹)</label>
+            <input id="cfNightAllowance" type="number" min="0" value="350" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900" />
+          </div>
+        </div>
+
+        <!-- Waiting Time Control Box -->
+        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-2 font-black text-amber-950 cursor-pointer">
+              <input id="cfWaitingEnabled" type="checkbox" checked onchange="window.updateWaitingPreview()" class="w-4 h-4 rounded text-amber-600" />
+              <i class="fa-solid fa-hourglass-half text-amber-600"></i> Enable Waiting Time Charge
+            </label>
+            <div class="flex items-center gap-1 text-[10px]">
+              <span class="font-bold text-amber-900 mr-1">Test Wait:</span>
+              <button type="button" onclick="window.setTestWaitMin(15)" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">15m</button>
+              <button type="button" onclick="window.setTestWaitMin(30)" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">30m</button>
+              <button type="button" onclick="window.setTestWaitMin(45)" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">45m</button>
+              <button type="button" onclick="window.setTestWaitMin(60)" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">60m</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5">Free Grace (min)</label>
+              <input id="cfWaitFreeMin" type="number" min="0" value="30" oninput="window.updateWaitingPreview()" class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5">Rate (₹/min)</label>
+              <input id="cfWaitRatePerMin" type="number" min="0" step="0.5" value="2" oninput="window.updateWaitingPreview()" class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5">Test Waiting (min)</label>
+              <input id="cfTestWaitMin" type="number" min="0" value="45" oninput="window.updateWaitingPreview()" class="w-full bg-white border border-amber-300 rounded-xl px-2.5 py-1.5 font-bold" />
+            </div>
+          </div>
+          <p id="cfWaitingPreview" class="text-[11px] font-bold text-amber-950">Preview: 45 min wait − 30 min free = 15 chargeable min × ₹2/min = ₹30</p>
+        </div>
+
+        <button type="button" id="cfSaveBtn" onclick="window.saveCommonFare()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
+          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Common Fare Rule
+        </button>
+
+        <!-- Saved Common Fares Table -->
+        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="bg-slate-50 px-3 py-2 font-black text-slate-700 text-[11px] flex items-center justify-between">
+            <span>Saved Common Fares (Rate Card)</span>
+            <span id="cfCountBadge" class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-[10px]">0 rules</span>
+          </div>
+          <div class="overflow-x-auto max-h-56">
+            <table class="w-full text-left text-[10px]">
+              <thead class="bg-slate-50 text-slate-500 border-b border-slate-200">
+                <tr>
+                  <th class="p-2">Trip / City / Cab</th>
+                  <th class="p-2">Base / Inc KM</th>
+                  <th class="p-2">Extra KM</th>
+                  <th class="p-2">Waiting</th>
+                  <th class="p-2 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="commonFareListBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PEAK TIME DYNAMIC PRICING MODAL ==================== -->
+  <div id="peakTimeRulesModal" class="hidden fixed inset-0 z-[145] bg-slate-900/70 backdrop-blur-sm items-center justify-center p-3 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+      <div class="bg-purple-800 text-white px-5 py-3.5 flex items-center justify-between shrink-0">
+        <div>
+          <p class="text-sm font-black flex items-center gap-1.5"><i class="fa-solid fa-bolt text-amber-300"></i> Peak Time Minute-to-Minute Pricing Rules</p>
+          <p class="text-[10px] text-purple-200 font-semibold mt-0.5">Increase / Decrease by % or Fixed ₹ • Same-City preference • Base + Extra KM calculation</p>
+        </div>
+        <button type="button" onclick="window.closePeakTimeModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 bg-purple-50/70 border border-purple-200 rounded-2xl p-3">
+          <div>
+            <label class="block text-[10px] font-bold text-purple-900 mb-1">Rule Name</label>
+            <input id="ptRuleName" type="text" placeholder="e.g. Evening Rush / Diwali Surge" class="w-full bg-white border border-purple-200 rounded-xl px-2.5 py-2 font-bold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-purple-900 mb-1">Same-City Preference</label>
+            <input id="ptCity" list="cfCitySuggestions" value="All Cities" placeholder="All Cities / Bhopal" class="w-full bg-white border border-purple-200 rounded-xl px-2.5 py-2 font-bold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-purple-900 mb-1">Cab Category</label>
+            <select id="ptCabType" class="w-full bg-white border border-purple-200 rounded-xl px-2.5 py-2 font-bold">
+              <option value="ALL">All Cab Types</option>
+              <option value="Hatchback">Hatchback</option>
+              <option value="Sedan">Sedan</option>
+              <option value="SUV">SUV</option>
+              <option value="Innova Crysta">Innova Crysta</option>
+              <option value="Tempo Traveller">Tempo Traveller</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-purple-900 mb-1">Start Date &amp; Time (Min)</label>
+            <input id="ptStartDt" type="datetime-local" class="w-full bg-white border border-purple-200 rounded-xl px-2.5 py-2 font-bold" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-bold text-purple-900 mb-1">End Date &amp; Time (Min)</label>
+            <input id="ptEndDt" type="datetime-local" class="w-full bg-white border border-purple-200 rounded-xl px-2.5 py-2 font-bold" />
+          </div>
+          <div class="grid grid-cols-3 gap-1">
+            <div>
+              <label class="block text-[9px] font-bold text-purple-900 mb-1">Dir.</label>
+              <select id="ptDirection" class="w-full bg-white border border-purple-200 rounded-xl px-1.5 py-2 font-bold text-[10px]">
+                <option value="increase">+ Inc</option>
+                <option value="decrease">− Dec</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-purple-900 mb-1">Type</label>
+              <select id="ptMode" class="w-full bg-white border border-purple-200 rounded-xl px-1.5 py-2 font-bold text-[10px]">
+                <option value="percent">%</option>
+                <option value="fixed">₹ Fix</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-purple-900 mb-1">Value</label>
+              <input id="ptValue" type="number" min="0" step="0.5" value="15" class="w-full bg-white border border-purple-200 rounded-xl px-1.5 py-2 font-bold text-[10px]" />
+            </div>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
+            <label class="flex items-center gap-1.5 font-bold text-purple-900 cursor-pointer text-[11px]">
+              <input id="ptIncludeExtraKm" type="checkbox" checked class="rounded text-purple-700" />
+              Apply adjustment on Base Fare + Extra KM charges
+            </label>
+            <button type="button" onclick="window.addPeakTimeRule()" class="bg-purple-700 hover:bg-purple-800 text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow-sm transition">
+              <i class="fa-solid fa-plus mr-1"></i> Save Peak Rule
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Fare Preview Simulator -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+          <p class="font-black text-slate-800 text-[11px] flex items-center gap-1.5"><i class="fa-solid fa-calculator text-blue-600"></i> Live Minute-to-Minute Fare Simulator</p>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px]">
+            <input id="simCity" list="cfCitySuggestions" value="Bhopal" oninput="window.runPeakFareSimulator()" placeholder="City" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold" />
+            <select id="simCab" onchange="window.runPeakFareSimulator()" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold">
+              <option value="Hatchback">Hatchback</option>
+              <option value="Sedan" selected>Sedan</option>
+              <option value="SUV">SUV</option>
+              <option value="Innova Crysta">Innova Crysta</option>
+              <option value="Tempo Traveller">Tempo Traveller</option>
+            </select>
+            <input id="simDt" type="datetime-local" oninput="window.runPeakFareSimulator()" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold" />
+            <input id="simKm" type="number" min="0" value="120" oninput="window.runPeakFareSimulator()" placeholder="Dist (KM)" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold" />
+            <input id="simWait" type="number" min="0" value="0" oninput="window.runPeakFareSimulator()" placeholder="Wait (min)" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold" />
+          </div>
+          <div id="simOutputBox" class="bg-white border border-slate-200 rounded-xl p-2.5 text-[11px] font-bold text-slate-800 flex flex-wrap items-center justify-between gap-2"></div>
+        </div>
+
+        <!-- Active Rules List -->
+        <div class="border border-slate-200 rounded-2xl overflow-hidden">
+          <div class="bg-slate-50 px-3 py-2 font-black text-slate-700 text-[11px] flex items-center justify-between">
+            <span>Configured Peak Time Rules</span>
+            <span id="ptCountBadge" class="bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full text-[10px]">0 rules</span>
+          </div>
+          <div id="peakRulesList" class="divide-y divide-slate-100 max-h-52 overflow-y-auto"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PENALTY ADD / REVERSE / WAIVE MODAL ==================== -->
+  <div id="penaltyActionModal" class="hidden fixed inset-0 z-[150] bg-slate-900/70 backdrop-blur-sm items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden my-auto">
+      <div class="bg-rose-700 text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <p class="text-sm font-black flex items-center gap-1.5"><i class="fa-solid fa-scale-balanced text-amber-300"></i> Vendor Penalty Control</p>
+          <p class="text-[10px] text-rose-100 font-semibold mt-0.5">Add, Reverse or Waive • Auto-syncs Wallet &amp; Security</p>
+        </div>
+        <button type="button" onclick="window.closePenaltyModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-sm"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <input type="hidden" id="penModalDocId" value="" />
+        <input type="hidden" id="penModalMode" value="add" />
+        <div id="penModalMeta" class="bg-slate-50 border border-slate-200 rounded-2xl p-2.5 text-[11px] font-bold text-slate-700 space-y-0.5">Loading...</div>
+        <div class="grid grid-cols-3 gap-1.5 text-[10px] font-black">
+          <button type="button" id="penTabAdd" onclick="window.setPenaltyMode('add')" class="py-2 rounded-xl border transition bg-rose-700 text-white border-rose-700">+ Add</button>
+          <button type="button" id="penTabReverse" onclick="window.setPenaltyMode('reverse')" class="py-2 rounded-xl border transition bg-slate-100 text-slate-700 border-slate-200">↺ Reverse</button>
+          <button type="button" id="penTabWaive" onclick="window.setPenaltyMode('waive')" class="py-2 rounded-xl border transition bg-slate-100 text-slate-700 border-slate-200">✕ Waive All</button>
+        </div>
+        <div class="flex flex-wrap gap-1.5 text-[10px]" id="penSlabChips">
+          <button type="button" onclick="document.getElementById('penModalAmount').value='200'" class="bg-amber-50 border border-amber-200 text-amber-900 font-bold px-2 py-1 rounded-lg">₹200 (&gt;6h)</button>
+          <button type="button" onclick="document.getElementById('penModalAmount').value='400'" class="bg-orange-50 border border-orange-200 text-orange-900 font-bold px-2 py-1 rounded-lg">₹400 (2–6h)</button>
+          <button type="button" onclick="document.getElementById('penModalAmount').value='1000'" class="bg-rose-50 border border-rose-200 text-rose-900 font-bold px-2 py-1 rounded-lg">₹1,000 (No-Show)</button>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Amount (₹)</label>
+          <input id="penModalAmount" type="number" min="0" value="200" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-900" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Reason / Remark</label>
+          <input id="penModalReason" type="text" maxlength="120" placeholder="e.g. Late cancel / Customer dispute reversal" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-slate-900" />
+        </div>
+        <button type="button" id="penModalSubmitBtn" onclick="window.submitPenaltyModal()" class="w-full bg-rose-700 hover:bg-rose-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
+          Confirm Penalty Update
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- COMMON FARE + WAITING TIME + PEAK TIME + PENALTY MODAL LOGIC ----------
+    window.commonFaresCache = {};
+    window.peakTimeRulesCache = [];
+
+    function _cfKey(trip, city, cab) {
+      return `${String(trip || 'One Way').trim().toLowerCase()}__${String(city || 'All Cities').trim().toLowerCase()}__${String(cab || 'Sedan').trim().toLowerCase()}`;
+    }
+
+    async function _loadPricingExtras() {
+      try {
+        if (window.firebase && firebase.firestore) {
+          const cfDoc = await firebase.firestore().collection('pricing_rules').doc('common_fares').get();
+          if (cfDoc.exists) window.commonFaresCache = (cfDoc.data() && cfDoc.data().items) || {};
+          const ptDoc = await firebase.firestore().collection('pricing_rules').doc('peak_time_rules').get();
+          if (ptDoc.exists) window.peakTimeRulesCache = Array.isArray(ptDoc.data().rules) ? ptDoc.data().rules : [];
+        }
+      } catch (e) {
+        try {
+          window.commonFaresCache = JSON.parse(localStorage.getItem('tv_common_fares') || '{}');
+          window.peakTimeRulesCache = JSON.parse(localStorage.getItem('tv_peak_rules') || '[]');
+        } catch (_) {}
+      }
+      window.renderCommonFareTable();
+      window.renderPeakTimeRulesList();
+    }
+
+    window.openCommonFareModal = async function() {
+      const m = document.getElementById('commonFareModal');
+      if (!m) return;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      await _loadPricingExtras();
+      window.loadSelectedCommonFare();
+      window.updateWaitingPreview();
+    };
+    window.closeCommonFareModal = function() {
+      const m = document.getElementById('commonFareModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    };
+    window.setTestWaitMin = function(mins) {
+      const el = document.getElementById('cfTestWaitMin');
+      if (el) { el.value = String(mins); window.updateWaitingPreview(); }
+    };
+    window.updateWaitingPreview = function() {
+      const en = document.getElementById('cfWaitingEnabled').checked;
+      const freeM = Math.max(0, Number(document.getElementById('cfWaitFreeMin').value) || 0);
+      const rate = Math.max(0, Number(document.getElementById('cfWaitRatePerMin').value) || 0);
+      const waitM = Math.max(0, Number(document.getElementById('cfTestWaitMin').value) || 0);
+      const chgM = en ? Math.max(0, waitM - freeM) : 0;
+      const amt = Math.round(chgM * rate);
+      const out = document.getElementById('cfWaitingPreview');
+      if (out) {
+        out.textContent = en
+          ? `Preview: ${waitM} min wait − ${freeM} min free = ${chgM} chargeable min × ₹${rate}/min = ₹${amt}`
+          : 'Waiting Time charge is currently DISABLED (₹0).';
+      }
+    };
+    window.loadSelectedCommonFare = function() {
+      const key = _cfKey(
+        document.getElementById('cfTripType').value,
+        document.getElementById('cfCity').value,
+        document.getElementById('cfCabType').value
+      );
+      const item = window.commonFaresCache[key];
+      if (!item) return;
+      document.getElementById('cfBaseFare').value = item.baseFare ?? 1200;
+      document.getElementById('cfIncludedKm').value = item.includedKm ?? 80;
+      document.getElementById('cfExtraKmRate').value = item.extraKmRate ?? 12;
+      document.getElementById('cfIncludedHr').value = item.includedHr ?? 8;
+      document.getElementById('cfExtraHrRate').value = item.extraHrRate ?? 150;
+      document.getElementById('cfNightAllowance').value = item.nightAllowance ?? 350;
+      document.getElementById('cfWaitingEnabled').checked = item.waitingEnabled !== false;
+      document.getElementById('cfWaitFreeMin').value = item.waitFreeMin ?? 30;
+      document.getElementById('cfWaitRatePerMin').value = item.waitRatePerMin ?? 2;
+      window.updateWaitingPreview();
+    };
+    window.saveCommonFare = async function() {
+      const tripType = document.getElementById('cfTripType').value;
+      const city = (document.getElementById('cfCity').value || 'All Cities').trim();
+      const cabType = document.getElementById('cfCabType').value;
+      const key = _cfKey(tripType, city, cabType);
+      const entry = {
+        tripType, city, cabType,
+        baseFare: Math.max(0, Number(document.getElementById('cfBaseFare').value) || 0),
+        includedKm: Math.max(0, Number(document.getElementById('cfIncludedKm').value) || 0),
+        extraKmRate: Math.max(0, Number(document.getElementById('cfExtraKmRate').value) || 0),
+        includedHr: Math.max(0, Number(document.getElementById('cfIncludedHr').value) || 0),
+        extraHrRate: Math.max(0, Number(document.getElementById('cfExtraHrRate').value) || 0),
+        nightAllowance: Math.max(0, Number(document.getElementById('cfNightAllowance').value) || 0),
+        waitingEnabled: !!document.getElementById('cfWaitingEnabled').checked,
+        waitFreeMin: Math.max(0, Number(document.getElementById('cfWaitFreeMin').value) || 0),
+        waitRatePerMin: Math.max(0, Number(document.getElementById('cfWaitRatePerMin').value) || 0),
+        updatedAt: new Date().toISOString()
+      };
+      window.commonFaresCache[key] = entry;
+      try {
+        localStorage.setItem('tv_common_fares', JSON.stringify(window.commonFaresCache));
+        if (window.firebase && firebase.firestore) {
+          await firebase.firestore().collection('pricing_rules').doc('common_fares').set({ items: window.commonFaresCache }, { merge: true });
+        }
+        if (typeof showToast === 'function') showToast(`Common Fare saved: ${tripType} • ${city} • ${cabType}`, 'success');
+      } catch (err) {
+        alert('Error saving Common Fare: ' + (err.message || err));
+      }
+      window.renderCommonFareTable();
+    };
+    window.editCommonFareKey = function(key) {
+      const it = window.commonFaresCache[key];
+      if (!it) return;
+      document.getElementById('cfTripType').value = it.tripType || 'One Way';
+      document.getElementById('cfCity').value = it.city || 'All Cities';
+      document.getElementById('cfCabType').value = it.cabType || 'Sedan';
+      window.loadSelectedCommonFare();
+    };
+    window.deleteCommonFareKey = async function(key) {
+      if (!confirm('Delete this Common Fare rule?')) return;
+      delete window.commonFaresCache[key];
+      localStorage.setItem('tv_common_fares', JSON.stringify(window.commonFaresCache));
+      try {
+        if (window.firebase && firebase.firestore) {
+          await firebase.firestore().collection('pricing_rules').doc('common_fares').set({ items: window.commonFaresCache });
+        }
+      } catch (_) {}
+      window.renderCommonFareTable();
+    };
+    window.renderCommonFareTable = function() {
+      const tbody = document.getElementById('commonFareListBody');
+      const badge = document.getElementById('cfCountBadge');
+      if (!tbody) return;
+      const entries = Object.entries(window.commonFaresCache || {});
+      if (badge) badge.textContent = `${entries.length} rules`;
+      if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">No Common Fares saved yet. Use the form above to add rules.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = entries.map(([k, it]) => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-2 font-bold text-slate-800">${it.tripType} • ${it.city}<br><span class="text-blue-700">${it.cabType}</span></td>
+          <td class="p-2 font-bold tabular-nums">₹${it.baseFare} / ${it.includedKm} km</td>
+          <td class="p-2 font-bold tabular-nums">₹${it.extraKmRate}/km<br><span class="text-slate-400 font-normal">Night: ₹${it.nightAllowance || 0}</span></td>
+          <td class="p-2 tabular-nums">${it.waitingEnabled !== false ? `Free ${it.waitFreeMin}m<br>₹${it.waitRatePerMin}/min` : '<span class="text-slate-400">Off</span>'}</td>
+          <td class="p-2 text-right whitespace-nowrap">
+            <button type="button" onclick="window.editCommonFareKey('${k.replace(/'/g, "\'")}')" class="bg-blue-50 text-blue-700 px-2 py-1 rounded font-bold mr-1">Edit</button>
+            <button type="button" onclick="window.deleteCommonFareKey('${k.replace(/'/g, "\'")}')" class="bg-rose-50 text-rose-700 px-2 py-1 rounded font-bold">Del</button>
+          </td>
+        </tr>`).join('');
+    };
+    window.printCommonFarePdf = function() {
+      const entries = Object.values(window.commonFaresCache || {});
+      const rows = entries.map(it => `<tr><td>${it.tripType}</td><td>${it.city}</td><td>${it.cabType}</td><td>₹${it.baseFare}</td><td>${it.includedKm} km</td><td>₹${it.extraKmRate}/km</td><td>${it.waitingEnabled !== false ? `Free ${it.waitFreeMin}m, ₹${it.waitRatePerMin}/min` : 'Off'}</td><td>₹${it.nightAllowance || 0}</td></tr>`).join('');
+      const w = window.open('', '_blank');
+      if (!w) { alert('Please allow popups to print PDF rate card.'); return; }
+      w.document.write(`<html><head><title>Tripvyom Common Fare Rate Card</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#0f2554;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>Tripvyom — Common Fare &amp; Waiting Time Rate Card</h1><p>Generated: ${new Date().toLocaleString('en-IN')}</p><table><thead><tr><th>Trip</th><th>City</th><th>Cab</th><th>Base Fare</th><th>Inc KM</th><th>Extra KM</th><th>Waiting Rule</th><th>Night Allow.</th></tr></thead><tbody>${rows || '<tr><td colspan="8">No rules saved.</td></tr>'}</tbody></table><script>window.print();<\/script></body></html>`);
+      w.document.close();
+    };
+
+    // Peak Time Rules
+    window.openPeakTimeModal = async function() {
+      const m = document.getElementById('peakTimeRulesModal');
+      if (!m) return;
+      m.classList.remove('hidden'); m.classList.add('flex');
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      if (!document.getElementById('ptStartDt').value) document.getElementById('ptStartDt').value = fmt(now);
+      if (!document.getElementById('ptEndDt').value) { const later = new Date(now.getTime() + 4 * 3600000); document.getElementById('ptEndDt').value = fmt(later); }
+      if (!document.getElementById('simDt').value) document.getElementById('simDt').value = fmt(now);
+      await _loadPricingExtras();
+      window.runPeakFareSimulator();
+    };
+    window.closePeakTimeModal = function() {
+      const m = document.getElementById('peakTimeRulesModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    };
+    window.addPeakTimeRule = async function() {
+      const name = (document.getElementById('ptRuleName').value || '').trim() || 'Peak Time Rule';
+      const city = (document.getElementById('ptCity').value || 'All Cities').trim();
+      const cabType = document.getElementById('ptCabType').value;
+      const startDt = document.getElementById('ptStartDt').value;
+      const endDt = document.getElementById('ptEndDt').value;
+      const direction = document.getElementById('ptDirection').value;
+      const mode = document.getElementById('ptMode').value;
+      const value = Math.max(0, Number(document.getElementById('ptValue').value) || 0);
+      const includeExtraKm = !!document.getElementById('ptIncludeExtraKm').checked;
+      if (!startDt || !endDt || endDt <= startDt) { alert('Please select a valid Start & End Date/Time.'); return; }
+      window.peakTimeRulesCache.unshift({
+        id: 'pt_' + Date.now(), name, city, cabType, startDt, endDt, direction, mode, value, includeExtraKm, active: true
+      });
+      localStorage.setItem('tv_peak_rules', JSON.stringify(window.peakTimeRulesCache));
+      try {
+        if (window.firebase && firebase.firestore) {
+          await firebase.firestore().collection('pricing_rules').doc('peak_time_rules').set({ rules: window.peakTimeRulesCache }, { merge: true });
+        }
+        if (typeof showToast === 'function') showToast(`Peak rule saved: ${name}`, 'success');
+      } catch (err) {
+        alert('Error saving Peak Rule: ' + (err.message || err));
+      }
+      document.getElementById('ptRuleName').value = '';
+      window.renderPeakTimeRulesList();
+      window.runPeakFareSimulator();
+    };
+    window.togglePeakRule = async function(id) {
+      window.peakTimeRulesCache = window.peakTimeRulesCache.map(r => r.id === id ? { ...r, active: !r.active } : r);
+      localStorage.setItem('tv_peak_rules', JSON.stringify(window.peakTimeRulesCache));
+      try { if (window.firebase && firebase.firestore) await firebase.firestore().collection('pricing_rules').doc('peak_time_rules').set({ rules: window.peakTimeRulesCache }); } catch (_) {}
+      window.renderPeakTimeRulesList(); window.runPeakFareSimulator();
+    };
+    window.deletePeakRule = async function(id) {
+      window.peakTimeRulesCache = window.peakTimeRulesCache.filter(r => r.id !== id);
+      localStorage.setItem('tv_peak_rules', JSON.stringify(window.peakTimeRulesCache));
+      try { if (window.firebase && firebase.firestore) await firebase.firestore().collection('pricing_rules').doc('peak_time_rules').set({ rules: window.peakTimeRulesCache }); } catch (_) {}
+      window.renderPeakTimeRulesList(); window.runPeakFareSimulator();
+    };
+    window.renderPeakTimeRulesList = function() {
+      const box = document.getElementById('peakRulesList');
+      const badge = document.getElementById('ptCountBadge');
+      if (!box) return;
+      const list = window.peakTimeRulesCache || [];
+      if (badge) badge.textContent = `${list.length} rules`;
+      if (!list.length) {
+        box.innerHTML = '<div class="p-4 text-center text-slate-400">No Peak Time rules configured yet.</div>';
+        return;
+      }
+      box.innerHTML = list.map(r => {
+        const sign = r.direction === 'decrease' ? '−' : '+';
+        const adj = r.mode === 'fixed' ? `${sign}₹${r.value}` : `${sign}${r.value}%`;
+        const cls = r.direction === 'decrease' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800';
+        return `<div class="p-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] ${r.active ? '' : 'opacity-50'}">
+          <div>
+            <p class="font-black text-slate-800">${r.name} <span class="px-1.5 py-0.5 rounded ${cls}">${adj}</span> <span class="text-slate-500 font-semibold">${r.city} • ${r.cabType}</span></p>
+            <p class="text-[9px] text-slate-500 font-mono">${String(r.startDt).replace('T', ' ')} → ${String(r.endDt).replace('T', ' ')} ${r.includeExtraKm ? '(Base + Extra KM)' : '(Base only)'}</p>
+          </div>
+          <div class="flex gap-1">
+            <button type="button" onclick="window.togglePeakRule('${r.id}')" class="px-2 py-1 rounded bg-slate-100 font-bold text-slate-700">${r.active ? 'Pause' : 'Resume'}</button>
+            <button type="button" onclick="window.deletePeakRule('${r.id}')" class="px-2 py-1 rounded bg-rose-50 font-bold text-rose-700">Del</button>
+          </div>
+        </div>`;
+      }).join('');
+    };
+    window.runPeakFareSimulator = function() {
+      const box = document.getElementById('simOutputBox');
+      if (!box) return;
+      const city = (document.getElementById('simCity').value || 'All Cities').trim().toLowerCase();
+      const cab = document.getElementById('simCab').value;
+      const dt = document.getElementById('simDt').value;
+      const km = Math.max(0, Number(document.getElementById('simKm').value) || 0);
+      const waitMin = Math.max(0, Number(document.getElementById('simWait').value) || 0);
+
+      // Prefer exact same-city Common Fare, fallback to All Cities, fallback to default
+      const cf = window.commonFaresCache[_cfKey('One Way', city, cab)]
+        || window.commonFaresCache[_cfKey('One Way', 'All Cities', cab)]
+        || { baseFare: 1200, includedKm: 80, extraKmRate: 12, waitingEnabled: true, waitFreeMin: 30, waitRatePerMin: 2 };
+
+      const extraKm = Math.max(0, km - Number(cf.includedKm || 0));
+      const extraKmAmt = Math.round(extraKm * Number(cf.extraKmRate || 0));
+      const waitAmt = (cf.waitingEnabled !== false && waitMin > (cf.waitFreeMin || 0))
+        ? Math.round((waitMin - (cf.waitFreeMin || 0)) * (cf.waitRatePerMin || 0))
+        : 0;
+      const subTotal = Math.round(Number(cf.baseFare || 0) + extraKmAmt);
+
+      // Match active peak rule preferring same-city over All Cities
+      const matching = (window.peakTimeRulesCache || []).filter(r => {
+        if (!r.active) return false;
+        const rCity = String(r.city || 'All Cities').trim().toLowerCase();
+        const cityOk = rCity === city || rCity === 'all cities';
+        const cabOk = r.cabType === 'ALL' || r.cabType === cab;
+        const dtOk = dt && r.startDt <= dt && dt <= r.endDt;
+        return cityOk && cabOk && dtOk;
+      }).sort((a, b) => (String(a.city).toLowerCase() === city ? -1 : 1));
+
+      const rule = matching[0] || null;
+      let peakDelta = 0;
+      if (rule) {
+        const target = rule.includeExtraKm ? subTotal : Number(cf.baseFare || 0);
+        peakDelta = rule.mode === 'fixed' ? Number(rule.value || 0) : Math.round(target * (Number(rule.value || 0) / 100));
+        if (rule.direction === 'decrease') peakDelta = -peakDelta;
+      }
+      const finalFare = Math.max(0, subTotal + peakDelta + waitAmt);
+      box.innerHTML = `
+        <span>Base: ₹${cf.baseFare} | Extra(${extraKm}km): ₹${extraKmAmt} | Wait: ₹${waitAmt} | Peak: <strong class="${peakDelta > 0 ? 'text-rose-700' : peakDelta < 0 ? 'text-emerald-700' : 'text-slate-500'}">${peakDelta >= 0 ? '+' : ''}₹${peakDelta}</strong>${rule ? ` (${rule.name})` : ''}</span>
+        <span class="bg-[#0f2554] text-white px-3 py-1 rounded-lg text-xs font-black">Final: ₹${finalFare}</span>`;
+    };
+
+    // Penalty Add / Reverse / Waive Modal
+    window.openPenaltyModal = async function(docId, mode) {
+      if (window.currentUserRole !== 'superadmin') {
+        alert('Access Denied: Only Super Admin can add or reverse vendor penalties.');
+        return;
+      }
+      const m = document.getElementById('penaltyActionModal');
+      if (!m || !docId) return;
+      document.getElementById('penModalDocId').value = docId;
+      document.getElementById('penModalReason').value = '';
+      document.getElementById('penModalMeta').textContent = 'Loading booking & vendor wallet...';
+      window.setPenaltyMode(mode || 'add');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      try {
+        const bSnap = await firebase.firestore().collection('bookings').doc(docId).get();
+        const b = bSnap.exists ? (bSnap.data() || {}) : {};
+        let sec = 0, bal = 0;
+        if (b.vendorId) {
+          const vSnap = await firebase.firestore().collection('vendors').doc(b.vendorId).get();
+          const v = vSnap.exists ? (vSnap.data() || {}) : {};
+          sec = Math.max(0, Math.round(Number(v.securityDeposit) || 0));
+          bal = Math.max(0, Math.round(Number(v.walletBalance) || 0));
+        }
+        document.getElementById('penModalMeta').innerHTML = `
+          <div>Booking: <span class="font-mono text-blue-700">${b.bookingId || docId}</span></div>
+          <div>Current Penalty: <strong class="text-rose-700">₹${Math.round(Number(b.vendorPenalty) || 0)}</strong> | Shortfall: <strong>₹${Math.round(Number(b.vendorPenaltyShortfall) || 0)}</strong></div>
+          <div>Vendor Security: <strong class="text-sky-700">₹${sec}</strong> | Credit: <strong class="text-emerald-700">₹${bal}</strong></div>`;
+        if (mode === 'reverse') document.getElementById('penModalAmount').value = Math.max(0, Math.round(Number(b.vendorPenalty) || 0));
+      } catch (e) {
+        document.getElementById('penModalMeta').textContent = 'Could not load booking details.';
+      }
+    };
+    window.closePenaltyModal = function() {
+      const m = document.getElementById('penaltyActionModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    };
+    window.setPenaltyMode = function(mode) {
+      document.getElementById('penModalMode').value = mode;
+      const amtInput = document.getElementById('penModalAmount');
+      const chips = document.getElementById('penSlabChips');
+      const btn = document.getElementById('penModalSubmitBtn');
+      const activeCls = { add: 'bg-rose-700 text-white border-rose-700', reverse: 'bg-emerald-700 text-white border-emerald-700', waive: 'bg-slate-800 text-white border-slate-800' };
+      const inactive = 'bg-slate-100 text-slate-700 border-slate-200';
+      ['add', 'reverse', 'waive'].forEach(k => {
+        const el = document.getElementById('penTab' + k.charAt(0).toUpperCase() + k.slice(1));
+        if (el) el.className = `py-2 rounded-xl border transition ${k === mode ? activeCls[k] : inactive}`;
+      });
+      if (mode === 'waive') { amtInput.value = '0'; amtInput.disabled = true; chips.classList.add('hidden'); btn.textContent = 'Waive Entire Penalty & Refund'; }
+      else if (mode === 'reverse') { amtInput.disabled = false; chips.classList.add('hidden'); btn.textContent = 'Reverse Amount & Refund Security'; }
+      else { amtInput.disabled = false; chips.classList.remove('hidden'); btn.textContent = 'Add Penalty (Auto-Debit Wallet/Security)'; }
+    };
+    window.submitPenaltyModal = async function() {
+      if (window.currentUserRole !== 'superadmin') return;
+      const docId = document.getElementById('penModalDocId').value;
+      const mode = document.getElementById('penModalMode').value;
+      const amt = Math.max(0, Math.round(Number(document.getElementById('penModalAmount').value) || 0));
+      const reason = (document.getElementById('penModalReason').value || '').trim();
+      const adminEmail = (firebase.auth().currentUser && firebase.auth().currentUser.email) || 'superadmin';
+      const btn = document.getElementById('penModalSubmitBtn');
+      try {
+        btn.disabled = true;
+        const bRef = firebase.firestore().collection('bookings').doc(docId);
+        const snap = await bRef.get();
+        if (!snap.exists) { alert('Booking not found.'); return; }
+        const b = snap.data() || {};
+        const oldPen = Math.max(0, Math.round(Number(b.vendorPenalty) || 0));
+        const oldShort = Math.max(0, Math.round(Number(b.vendorPenaltyShortfall) || 0));
+        let newPen = oldPen, newShort = oldShort, refundAmt = 0;
+
+        if (mode === 'add') {
+          if (amt <= 0) { alert('Enter a penalty amount > 0.'); return; }
+          newPen = oldPen + amt;
+          if (b.vendorId) {
+            const vRef = firebase.firestore().collection('vendors').doc(b.vendorId);
+            await firebase.firestore().runTransaction(async (tx) => {
+              const vSnap = await tx.get(vRef);
+              const v = vSnap.exists ? (vSnap.data() || {}) : {};
+              let sec = Math.max(0, Math.round(Number(v.securityDeposit) || 0));
+              let bal = Math.max(0, Math.round(Number(v.walletBalance) || 0));
+              let rem = amt;
+              const fromSec = Math.min(sec, rem); sec -= fromSec; rem -= fromSec;
+              const fromBal = Math.min(bal, rem); bal -= fromBal; rem -= fromBal;
+              newShort = oldShort + rem;
+              tx.set(vRef, { securityDeposit: sec, walletBalance: bal, lastPenaltyDebitAmount: amt, lastPenaltyDebitBy: adminEmail, lastPenaltyDebitAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            });
+          } else {
+            newShort = oldShort + amt;
+          }
+        } else {
+          const rev = mode === 'waive' ? oldPen : Math.min(oldPen, amt);
+          newPen = Math.max(0, oldPen - rev);
+          const reduceShort = Math.min(oldShort, rev);
+          newShort = oldShort - reduceShort;
+          refundAmt = rev - reduceShort;
+          if (b.vendorId && refundAmt > 0) {
+            const vRef = firebase.firestore().collection('vendors').doc(b.vendorId);
+            await firebase.firestore().runTransaction(async (tx) => {
+              const vSnap = await tx.get(vRef);
+              const v = vSnap.exists ? (vSnap.data() || {}) : {};
+              const sec = Math.max(0, Math.round(Number(v.securityDeposit) || 0));
+              tx.set(vRef, { securityDeposit: sec + refundAmt, lastPenaltyRefundAmount: refundAmt, lastPenaltyRefundBy: adminEmail, lastPenaltyRefundAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            });
+          }
+        }
+        await bRef.update({
+          vendorPenalty: newPen,
+          vendorPenaltyShortfall: newShort,
+          vendorPenaltyNote: reason || `${mode.toUpperCase()} by ${adminEmail}`,
+          vendorPenaltyAdjustedBy: adminEmail,
+          vendorPenaltyAdjustedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        window.closePenaltyModal();
+        if (typeof showToast === 'function') {
+          showToast(refundAmt > 0 ? `Penalty reversed! New: ₹${newPen}, ₹${refundAmt} refunded to Security.` : `Penalty updated to ₹${newPen} (Shortfall: ₹${newShort}).`, 'success');
+        }
+      } catch (err) {
+        alert('Penalty error: ' + (err.message || err));
+      } finally {
+        btn.disabled = false;
+      }
+    };
+    window.adjustVendorPenalty = function(docId) { window.openPenaltyModal(docId, 'reverse'); };
   </script>
 </body>
 </html>
