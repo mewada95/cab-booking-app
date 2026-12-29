@@ -342,6 +342,22 @@
                 <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" name="staffPerm" value="pricing" class="rounded text-blue-600" /> CSV Rate Uploads</label>
               </div>
             </div>
+            <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-2.5 space-y-2">
+              <label for="staffPasswordInput" class="block text-[10px] font-extrabold text-blue-950 uppercase tracking-wider">Set Login Password (Optional — New Admin / Staff)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="staffPasswordInput" type="password" minlength="6" autocomplete="new-password" placeholder="Min 6 characters (blank = role only)" class="flex-1 bg-white border border-blue-200 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-blue-600" />
+                <button type="button" onclick="window.toggleStaffPwdVis()" class="bg-white border border-blue-200 text-slate-600 hover:text-blue-700 px-2.5 py-1.5 rounded-xl text-xs" title="Show/Hide"><i class="fa-solid fa-eye"></i></button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                <button type="button" onclick="window.createStaffLoginPassword()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1 transition">
+                  <i class="fa-solid fa-key"></i> Create Login Password
+                </button>
+                <button type="button" onclick="window.sendStaffPasswordReset()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-1.5 px-2.5 rounded-xl text-[11px] flex items-center justify-center gap-1 transition">
+                  <i class="fa-solid fa-envelope"></i> Send Set / Reset Link
+                </button>
+              </div>
+              <p class="text-[9px] text-blue-800">Naye admin ke liye password banega (aap logout nahi hoge). Existing Google/Email account par password set karne ke liye Reset Link bhejo.</p>
+            </div>
             <button type="button" id="addStaffBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-[0.99]">
               <i class="fa-solid fa-user-plus mr-1"></i> Grant Role Access
             </button>
@@ -3393,7 +3409,36 @@
 
       <div class="p-4 overflow-y-auto space-y-4 text-xs">
         <!-- Quick Select Row -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <div>
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">State (Filter Cities)</label>
+            <select id="cfState" onchange="window.onCfStateChange()" class="w-full bg-white border border-slate-200 rounded-xl px-2 py-2 font-bold text-slate-800 text-[11px]">
+              <option value="All States">All States (India)</option>
+              <option value="Madhya Pradesh">Madhya Pradesh</option>
+              <option value="Rajasthan">Rajasthan</option>
+              <option value="Maharashtra">Maharashtra</option>
+              <option value="Gujarat">Gujarat</option>
+              <option value="Uttar Pradesh">Uttar Pradesh</option>
+              <option value="Delhi NCR">Delhi NCR</option>
+              <option value="Uttarakhand">Uttarakhand</option>
+              <option value="Himachal Pradesh">Himachal Pradesh</option>
+              <option value="Punjab">Punjab</option>
+              <option value="Haryana">Haryana</option>
+              <option value="Jammu & Kashmir">Jammu &amp; Kashmir</option>
+              <option value="Chhattisgarh">Chhattisgarh</option>
+              <option value="Karnataka">Karnataka</option>
+              <option value="Telangana">Telangana</option>
+              <option value="Andhra Pradesh">Andhra Pradesh</option>
+              <option value="Tamil Nadu">Tamil Nadu</option>
+              <option value="Kerala">Kerala</option>
+              <option value="West Bengal">West Bengal</option>
+              <option value="Bihar">Bihar</option>
+              <option value="Jharkhand">Jharkhand</option>
+              <option value="Odisha">Odisha</option>
+              <option value="Goa">Goa</option>
+              <option value="Northeast India">Northeast India</option>
+            </select>
+          </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 mb-1">Trip Type</label>
             <select id="cfTripType" onchange="window.loadSelectedCommonFare()" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 font-bold text-slate-800">
@@ -3403,26 +3448,25 @@
               <option value="Airport Transfer">Airport Transfer</option>
             </select>
           </div>
-          <div>
-            <label class="block text-[10px] font-bold text-slate-600 mb-1">City Preference</label>
-            <input id="cfCity" list="cfCitySuggestions" value="All Cities" onchange="window.loadSelectedCommonFare()" placeholder="All Cities / Bhopal" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 font-bold text-slate-800" />
-            <datalist id="cfCitySuggestions">
-              <option value="All Cities"></option>
-              <option value="Bhopal"></option>
-              <option value="Indore"></option>
-              <option value="Ujjain"></option>
-              <option value="Jabalpur"></option>
-              <option value="Gwalior"></option>
-            </datalist>
+          <div class="relative" id="cfCityWrap">
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">City Preference <span class="text-slate-400 font-normal">(Search India)</span></label>
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass text-slate-400 text-[10px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="cfCity" type="text" autocomplete="off" value="All Cities" placeholder="Search city (e.g. Bhopal, Delhi)..." onfocus="window.openCityPicker('cfCity')" oninput="window.filterCityPicker('cfCity')" class="w-full bg-white border border-slate-200 rounded-xl pl-7 pr-7 py-2 font-bold text-slate-800 focus:outline-none focus:border-blue-600" />
+              <button type="button" onclick="window.clearCityPicker('cfCity')" title="Clear / Search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs px-1">×</button>
+            </div>
+            <div id="cfCityDropdown" class="hidden absolute z-[200] left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-56 overflow-y-auto text-[11px]"></div>
           </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 mb-1">Cab Category</label>
             <select id="cfCabType" onchange="window.loadSelectedCommonFare()" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 font-bold text-slate-800">
               <option value="Hatchback">Hatchback (WagonR / Swift)</option>
               <option value="Sedan">Sedan (Dzire / Etios)</option>
-              <option value="SUV">SUV (Ertiga / Rumion)</option>
-              <option value="Innova Crysta">Innova Crysta</option>
-              <option value="Tempo Traveller">Tempo Traveller</option>
+              <option value="MUV">MUV (Ertiga / Rumion)</option>
+              <option value="SUV">SUV (Innova Crysta)</option>
+              <option value="Tempo 12">Tempo Traveller 12 Seater</option>
+              <option value="Tempo 16">Tempo Traveller 16 Seater</option>
+              <option value="Tempo 23">Tempo Traveller 23 Seater</option>
             </select>
           </div>
         </div>
@@ -3487,6 +3531,68 @@
           <p id="cfWaitingPreview" class="text-[11px] font-bold text-amber-950">Preview: 45 min wait − 30 min free = 15 chargeable min × ₹2/min = ₹30</p>
         </div>
 
+        <!-- Hill Area Destination Rule (synced live to Customer App) -->
+        <div class="bg-teal-50/80 border border-teal-200 rounded-2xl p-3 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="flex items-center gap-2 font-black text-teal-950 text-[11px] cursor-pointer">
+              <input id="cfHillEnabled" type="checkbox" checked class="w-4 h-4 rounded text-teal-700" />
+              <i class="fa-solid fa-mountain text-teal-600"></i> Hill Area Destination Charge Rule
+            </label>
+            <button type="button" onclick="window.saveHillAreaRules()" class="bg-teal-700 hover:bg-teal-800 text-white font-bold px-3 py-1 rounded-lg text-[10px]">Save Hill Rule</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px]">
+            <div>
+              <label class="block text-[9px] font-bold text-teal-900 mb-0.5">Charge Type</label>
+              <select id="cfHillType" class="w-full bg-white border border-teal-200 rounded-xl px-2 py-1.5 font-bold">
+                <option value="percent">% Extra on Fare</option>
+                <option value="fixed">₹ Fixed Extra</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-teal-900 mb-0.5">Charge Value</label>
+              <input id="cfHillValue" type="number" min="0" step="0.5" value="15" class="w-full bg-white border border-teal-200 rounded-xl px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-teal-900 mb-0.5">Rajasthan Carrier Block</label>
+              <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl px-2 py-1.5 font-black text-[9px]">ALWAYS LOCKED (Source / Dest)</div>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[9px] font-bold text-teal-900 mb-0.5">Hill Area Destinations (comma-separated)</label>
+            <input id="cfHillCities" type="text" value="Shimla, Manali, Mussoorie, Nainital, Ooty, Munnar, Darjeeling, Gangtok, Pachmarhi, Mount Abu, Mahabaleshwar, Lonavala, Leh, Ladakh, Kodaikanal, Coorg, Dharamshala, Rishikesh, Auli, Spiti, Wayanad, Tawang, Gulmarg, Pahalgam, Dalhousie, Kasol, Ranikhet, Badrinath, Kedarnath, Gangotri, Yamunotri" class="w-full bg-white border border-teal-200 rounded-xl px-2.5 py-1.5 text-[10px] font-semibold" />
+          </div>
+        </div>
+
+        <!-- Global Common Charges (synced live to Customer App) -->
+        <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <p class="font-black text-blue-950 text-[11px] flex items-center gap-1.5"><i class="fa-solid fa-sliders text-blue-600"></i> Global Common Charges (Single Source of Truth)</p>
+            <button type="button" onclick="window.saveGlobalCommonCharges()" class="bg-blue-700 hover:bg-blue-800 text-white font-bold px-3 py-1 rounded-lg text-[10px]">Save Globals</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-[10px]">
+            <div>
+              <label class="block text-[9px] font-bold text-blue-900 mb-0.5">Driver Allow. (₹/day)</label>
+              <input id="cfGlobalDriverAllow" type="number" min="0" value="300" class="w-full bg-white border border-blue-200 rounded-xl px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-blue-900 mb-0.5">Carrier Charge (₹)</label>
+              <input id="cfGlobalCarrierCharge" type="number" min="0" value="350" class="w-full bg-white border border-blue-200 rounded-xl px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-blue-900 mb-0.5">Night Allow. (₹)</label>
+              <input id="cfGlobalNightAllow" type="number" min="0" value="350" class="w-full bg-white border border-blue-200 rounded-xl px-2 py-1.5 font-bold" />
+            </div>
+          </div>
+          <p class="text-[9px] text-blue-800">Yeh charges seedha Customer App mein live apply hote hain — alag se HTML edit karne ki zaroorat nahi.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-2 text-[11px] font-bold text-indigo-950">
+          <label class="flex items-center gap-2 cursor-pointer">
+            <input id="cfMultiCityCheck" type="checkbox" class="w-4 h-4 rounded text-indigo-700" />
+            <span><i class="fa-solid fa-route text-indigo-600 mr-1"></i> Enable for Multi-City Trips (Stops wale routes par bhi yeh rate dikhe)</span>
+          </label>
+        </div>
+
         <button type="button" id="cfSaveBtn" onclick="window.saveCommonFare()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
           <i class="fa-solid fa-floppy-disk mr-1"></i> Save Common Fare Rule
         </button>
@@ -3528,14 +3634,105 @@
       </div>
 
       <div class="p-4 overflow-y-auto space-y-4 text-xs">
+        <!-- INSTANT CURRENT-TIME SLAB -->
+        <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="font-black text-amber-950 text-[11px] flex items-center gap-1.5">
+              <i class="fa-solid fa-stopwatch text-amber-600"></i> Current Time Instant Slab (Abhi se X min tak)
+            </p>
+            <div class="flex flex-wrap gap-1 text-[10px]">
+              <button type="button" onclick="document.getElementById('instSlabMin').value='15'" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">15m</button>
+              <button type="button" onclick="document.getElementById('instSlabMin').value='30'" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">30m</button>
+              <button type="button" onclick="document.getElementById('instSlabMin').value='60'" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">60m</button>
+              <button type="button" onclick="document.getElementById('instSlabMin').value='120'" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">2h</button>
+              <button type="button" onclick="document.getElementById('instSlabMin').value='180'" class="bg-white border border-amber-300 px-2 py-0.5 rounded-lg font-bold text-amber-900 hover:bg-amber-100">3h</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+            <div>
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5">Duration (Minutes)</label>
+              <input id="instSlabMin" type="number" min="1" value="60" class="w-full bg-white border border-amber-300 rounded-xl px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5">Trip Scope</label>
+              <select id="instSlabTrip" onchange="window.toggleInstantSlabScope()" class="w-full bg-white border border-amber-300 rounded-xl px-2 py-1.5 font-bold">
+                <option value="ALL">All Trips</option>
+                <option value="One Way">One Way</option>
+                <option value="Round Trip">Round Trip (City-Wise)</option>
+                <option value="Local Rental">Local Rental</option>
+                <option value="Airport Transfer">Airport Transfer</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5">Match Type</label>
+              <select id="instSlabMatchType" onchange="window.toggleInstantSlabScope()" class="w-full bg-white border border-amber-300 rounded-xl px-2 py-1.5 font-bold">
+                <option value="city">City-Wise</option>
+                <option value="route">Route-Wise (From → To)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5">Cab Category</label>
+              <select id="instSlabCab" class="w-full bg-white border border-amber-300 rounded-xl px-2 py-1.5 font-bold">
+                <option value="ALL">All Cab Types</option>
+                <option value="Hatchback">Hatchback</option>
+                <option value="Sedan">Sedan</option>
+                <option value="MUV">MUV (Ertiga)</option>
+                <option value="SUV">SUV (Innova Crysta)</option>
+                <option value="Tempo 12">Tempo 12 Seater</option>
+                <option value="Tempo 16">Tempo 16 Seater</option>
+                <option value="Tempo 23">Tempo 23 Seater</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[10px]">
+            <div class="relative" id="instCityWrap">
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5" id="instCityLabel">City / From City</label>
+              <input id="instCity" type="text" autocomplete="off" value="Bhopal" onfocus="window.openCityPicker('instCity')" oninput="window.filterCityPicker('instCity')" placeholder="Search city..." class="w-full bg-white border border-amber-300 rounded-xl px-2.5 pr-6 py-1.5 font-bold" />
+              <button type="button" onclick="window.clearCityPicker('instCity')" class="absolute right-2 bottom-1.5 text-slate-400 hover:text-slate-700 text-xs">×</button>
+              <div id="instCityDropdown" class="hidden absolute z-[210] left-0 right-0 mt-1 bg-white border border-amber-300 rounded-xl shadow-xl max-h-48 overflow-y-auto text-[10px]"></div>
+            </div>
+            <div class="relative hidden" id="instToCityWrap">
+              <label class="block text-[9px] font-bold text-amber-900 mb-0.5">To City (Destination)</label>
+              <input id="instToCity" type="text" autocomplete="off" value="Indore" onfocus="window.openCityPicker('instToCity')" oninput="window.filterCityPicker('instToCity')" placeholder="Search destination city..." class="w-full bg-white border border-amber-300 rounded-xl px-2.5 pr-6 py-1.5 font-bold" />
+              <button type="button" onclick="window.clearCityPicker('instToCity')" class="absolute right-2 bottom-1.5 text-slate-400 hover:text-slate-700 text-xs">×</button>
+              <div id="instToCityDropdown" class="hidden absolute z-[210] left-0 right-0 mt-1 bg-white border border-amber-300 rounded-xl shadow-xl max-h-48 overflow-y-auto text-[10px]"></div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[10px]">
+            <div class="flex items-center gap-1.5">
+              <select id="instDir" class="bg-white border border-amber-300 rounded-xl px-2 py-1.5 font-bold">
+                <option value="increase">+ High</option>
+                <option value="decrease">− Low</option>
+              </select>
+              <select id="instMode" class="bg-white border border-amber-300 rounded-xl px-2 py-1.5 font-bold">
+                <option value="percent">%</option>
+                <option value="fixed">₹ Fix</option>
+              </select>
+              <input id="instVal" type="number" min="0" step="0.5" value="20" class="w-20 bg-white border border-amber-300 rounded-xl px-2 py-1.5 font-bold" />
+            </div>
+            <label class="flex items-center gap-1.5 font-bold text-amber-950 cursor-pointer">
+              <input id="instMultiCityCheck" type="checkbox" checked class="w-3.5 h-3.5 rounded text-amber-700" />
+              Multi-City
+            </label>
+            <button type="button" onclick="window.activateInstantPeakSlab()" class="bg-amber-600 hover:bg-amber-700 text-white font-black px-4 py-2 rounded-xl text-[11px] shadow-sm transition">
+              <i class="fa-solid fa-bolt mr-1"></i> Activate Instant Slab Now
+            </button>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 bg-purple-50/70 border border-purple-200 rounded-2xl p-3">
           <div>
             <label class="block text-[10px] font-bold text-purple-900 mb-1">Rule Name</label>
             <input id="ptRuleName" type="text" placeholder="e.g. Evening Rush / Diwali Surge" class="w-full bg-white border border-purple-200 rounded-xl px-2.5 py-2 font-bold" />
           </div>
-          <div>
-            <label class="block text-[10px] font-bold text-purple-900 mb-1">Same-City Preference</label>
-            <input id="ptCity" list="cfCitySuggestions" value="All Cities" placeholder="All Cities / Bhopal" class="w-full bg-white border border-purple-200 rounded-xl px-2.5 py-2 font-bold" />
+          <div class="relative" id="ptCityWrap">
+            <label class="block text-[10px] font-bold text-purple-900 mb-1">Same-City Preference <span class="text-purple-500 font-normal">(Search India)</span></label>
+            <div class="relative">
+              <i class="fa-solid fa-magnifying-glass text-purple-400 text-[10px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="ptCity" type="text" autocomplete="off" value="All Cities" placeholder="Search city (e.g. Indore, Pune)..." onfocus="window.openCityPicker('ptCity')" oninput="window.filterCityPicker('ptCity')" class="w-full bg-white border border-purple-200 rounded-xl pl-7 pr-7 py-2 font-bold text-slate-800 focus:outline-none focus:border-purple-600" />
+              <button type="button" onclick="window.clearCityPicker('ptCity')" title="Clear / Search" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs px-1">×</button>
+            </div>
+            <div id="ptCityDropdown" class="hidden absolute z-[200] left-0 right-0 mt-1 bg-white border border-purple-200 rounded-2xl shadow-xl max-h-56 overflow-y-auto text-[11px]"></div>
           </div>
           <div>
             <label class="block text-[10px] font-bold text-purple-900 mb-1">Cab Category</label>
@@ -3543,9 +3740,11 @@
               <option value="ALL">All Cab Types</option>
               <option value="Hatchback">Hatchback</option>
               <option value="Sedan">Sedan</option>
-              <option value="SUV">SUV</option>
-              <option value="Innova Crysta">Innova Crysta</option>
-              <option value="Tempo Traveller">Tempo Traveller</option>
+              <option value="MUV">MUV (Ertiga)</option>
+              <option value="SUV">SUV (Innova Crysta)</option>
+              <option value="Tempo 12">Tempo Traveller 12 Seater</option>
+              <option value="Tempo 16">Tempo Traveller 16 Seater</option>
+              <option value="Tempo 23">Tempo Traveller 23 Seater</option>
             </select>
           </div>
           <div>
@@ -3577,10 +3776,16 @@
             </div>
           </div>
           <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label class="flex items-center gap-1.5 font-bold text-purple-900 cursor-pointer text-[11px]">
-              <input id="ptIncludeExtraKm" type="checkbox" checked class="rounded text-purple-700" />
-              Apply adjustment on Base Fare + Extra KM charges
-            </label>
+            <div class="flex flex-wrap items-center gap-4 text-[11px]">
+              <label class="flex items-center gap-1.5 font-bold text-purple-900 cursor-pointer">
+                <input id="ptIncludeExtraKm" type="checkbox" checked class="rounded text-purple-700" />
+                Apply on Base + Extra KM
+              </label>
+              <label class="flex items-center gap-1.5 font-bold text-indigo-900 cursor-pointer">
+                <input id="ptMultiCityCheck" type="checkbox" checked class="rounded text-indigo-700" />
+                Apply on Multi-City Trips
+              </label>
+            </div>
             <button type="button" onclick="window.addPeakTimeRule()" class="bg-purple-700 hover:bg-purple-800 text-white font-extrabold px-4 py-2 rounded-xl text-xs shadow-sm transition">
               <i class="fa-solid fa-plus mr-1"></i> Save Peak Rule
             </button>
@@ -3591,13 +3796,19 @@
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
           <p class="font-black text-slate-800 text-[11px] flex items-center gap-1.5"><i class="fa-solid fa-calculator text-blue-600"></i> Live Minute-to-Minute Fare Simulator</p>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[10px]">
-            <input id="simCity" list="cfCitySuggestions" value="Bhopal" oninput="window.runPeakFareSimulator()" placeholder="City" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold" />
+            <div class="relative" id="simCityWrap">
+              <input id="simCity" type="text" autocomplete="off" value="Bhopal" onfocus="window.openCityPicker('simCity')" oninput="window.filterCityPicker('simCity'); window.runPeakFareSimulator()" placeholder="Search city..." class="w-full bg-white border border-slate-200 rounded-xl px-2 pr-5 py-1.5 font-bold" />
+              <button type="button" onclick="window.clearCityPicker('simCity')" class="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs">×</button>
+              <div id="simCityDropdown" class="hidden absolute z-[200] left-0 min-w-[200px] mt-1 bg-white border border-slate-200 rounded-xl shadow-xl max-h-48 overflow-y-auto text-[10px]"></div>
+            </div>
             <select id="simCab" onchange="window.runPeakFareSimulator()" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold">
               <option value="Hatchback">Hatchback</option>
               <option value="Sedan" selected>Sedan</option>
-              <option value="SUV">SUV</option>
-              <option value="Innova Crysta">Innova Crysta</option>
-              <option value="Tempo Traveller">Tempo Traveller</option>
+              <option value="MUV">MUV (Ertiga)</option>
+              <option value="SUV">SUV (Innova Crysta)</option>
+              <option value="Tempo 12">Tempo 12 Seater</option>
+              <option value="Tempo 16">Tempo 16 Seater</option>
+              <option value="Tempo 23">Tempo 23 Seater</option>
             </select>
             <input id="simDt" type="datetime-local" oninput="window.runPeakFareSimulator()" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold" />
             <input id="simKm" type="number" min="0" value="120" oninput="window.runPeakFareSimulator()" placeholder="Dist (KM)" class="bg-white border border-slate-200 rounded-xl px-2 py-1.5 font-bold" />
@@ -3670,7 +3881,19 @@
       try {
         if (window.firebase && firebase.firestore) {
           const cfDoc = await firebase.firestore().collection('pricing_rules').doc('common_fares').get();
-          if (cfDoc.exists) window.commonFaresCache = (cfDoc.data() && cfDoc.data().items) || {};
+          if (cfDoc.exists) {
+            const cfd = cfDoc.data() || {};
+            window.commonFaresCache = cfd.items || {};
+            const gd = cfd.globalDefaults || {};
+            if (gd.driverAllowancePerDay !== undefined) document.getElementById('cfGlobalDriverAllow').value = gd.driverAllowancePerDay;
+            if (gd.carrierCharge !== undefined) document.getElementById('cfGlobalCarrierCharge').value = gd.carrierCharge;
+            if (gd.nightAllowance !== undefined) document.getElementById('cfGlobalNightAllow').value = gd.nightAllowance;
+            const hr = cfd.hillRules || {};
+            if (hr.enabled !== undefined) document.getElementById('cfHillEnabled').checked = !!hr.enabled;
+            if (hr.type) document.getElementById('cfHillType').value = hr.type;
+            if (hr.value !== undefined) document.getElementById('cfHillValue').value = hr.value;
+            if (Array.isArray(hr.cities) && hr.cities.length) document.getElementById('cfHillCities').value = hr.cities.join(', ');
+          }
           const ptDoc = await firebase.firestore().collection('pricing_rules').doc('peak_time_rules').get();
           if (ptDoc.exists) window.peakTimeRulesCache = Array.isArray(ptDoc.data().rules) ? ptDoc.data().rules : [];
         }
@@ -3731,7 +3954,49 @@
       document.getElementById('cfWaitingEnabled').checked = item.waitingEnabled !== false;
       document.getElementById('cfWaitFreeMin').value = item.waitFreeMin ?? 30;
       document.getElementById('cfWaitRatePerMin').value = item.waitRatePerMin ?? 2;
+      const mcEl = document.getElementById('cfMultiCityCheck'); if (mcEl) mcEl.checked = !!item.multiCityEnabled;
       window.updateWaitingPreview();
+    };
+    window.saveHillAreaRules = async function() {
+      const hillRules = {
+        enabled: !!document.getElementById('cfHillEnabled').checked,
+        type: document.getElementById('cfHillType').value,
+        value: Math.max(0, Number(document.getElementById('cfHillValue').value) || 0),
+        cities: (document.getElementById('cfHillCities').value || '').split(',').map(s => s.trim()).filter(Boolean),
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        if (window.firebase && firebase.firestore) {
+          await firebase.firestore().collection('pricing_rules').doc('common_fares').set({ hillRules }, { merge: true });
+        }
+        if (typeof showToast === 'function') showToast(`Hill rule saved (${hillRules.enabled ? (hillRules.type === 'fixed' ? '+₹' + hillRules.value : '+' + hillRules.value + '%') : 'OFF'})!`, 'success');
+      } catch (err) { alert('Error saving Hill Rule: ' + (err.message || err)); }
+    };
+    window.onCfStateChange = function() {
+      const st = (document.getElementById('cfState') && document.getElementById('cfState').value) || 'All States';
+      const cityEl = document.getElementById('cfCity');
+      if (cityEl && st !== 'All States') {
+        cityEl.value = '';
+        window.openCityPicker('cfCity');
+      } else if (cityEl) {
+        cityEl.value = 'All Cities';
+      }
+    };
+    window.saveGlobalCommonCharges = async function() {
+      const globalDefaults = {
+        driverAllowancePerDay: Math.max(0, Math.round(Number(document.getElementById('cfGlobalDriverAllow').value) || 0)),
+        carrierCharge: Math.max(0, Math.round(Number(document.getElementById('cfGlobalCarrierCharge').value) || 0)),
+        nightAllowance: Math.max(0, Math.round(Number(document.getElementById('cfGlobalNightAllow').value) || 0)),
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        if (window.firebase && firebase.firestore) {
+          await firebase.firestore().collection('pricing_rules').doc('common_fares').set({ globalDefaults }, { merge: true });
+        }
+        if (typeof showToast === 'function') showToast(`Global charges updated! Driver ₹${globalDefaults.driverAllowancePerDay}, Carrier ₹${globalDefaults.carrierCharge}, Night ₹${globalDefaults.nightAllowance}`, 'success');
+      } catch (err) {
+        alert('Error saving global charges: ' + (err.message || err));
+      }
     };
     window.saveCommonFare = async function() {
       const tripType = document.getElementById('cfTripType').value;
@@ -3739,7 +4004,7 @@
       const cabType = document.getElementById('cfCabType').value;
       const key = _cfKey(tripType, city, cabType);
       const entry = {
-        tripType, city, cabType,
+        state: (document.getElementById('cfState') && document.getElementById('cfState').value) || 'All States', tripType, city, cabType,
         baseFare: Math.max(0, Number(document.getElementById('cfBaseFare').value) || 0),
         includedKm: Math.max(0, Number(document.getElementById('cfIncludedKm').value) || 0),
         extraKmRate: Math.max(0, Number(document.getElementById('cfExtraKmRate').value) || 0),
@@ -3749,6 +4014,7 @@
         waitingEnabled: !!document.getElementById('cfWaitingEnabled').checked,
         waitFreeMin: Math.max(0, Number(document.getElementById('cfWaitFreeMin').value) || 0),
         waitRatePerMin: Math.max(0, Number(document.getElementById('cfWaitRatePerMin').value) || 0),
+        multiCityEnabled: !!(document.getElementById('cfMultiCityCheck') && document.getElementById('cfMultiCityCheck').checked),
         updatedAt: new Date().toISOString()
       };
       window.commonFaresCache[key] = entry;
@@ -3794,7 +4060,7 @@
       }
       tbody.innerHTML = entries.map(([k, it]) => `
         <tr class="hover:bg-slate-50">
-          <td class="p-2 font-bold text-slate-800">${it.tripType} • ${it.city}<br><span class="text-blue-700">${it.cabType}</span></td>
+          <td class="p-2 font-bold text-slate-800">${it.tripType} • ${it.city}<br><span class="text-blue-700">${it.cabType}</span>${it.multiCityEnabled ? ' <span class="bg-indigo-100 text-indigo-800 px-1 rounded text-[8px] font-black">MULTI-CITY</span>' : ''}</td>
           <td class="p-2 font-bold tabular-nums">₹${it.baseFare} / ${it.includedKm} km</td>
           <td class="p-2 font-bold tabular-nums">₹${it.extraKmRate}/km<br><span class="text-slate-400 font-normal">Night: ₹${it.nightAllowance || 0}</span></td>
           <td class="p-2 tabular-nums">${it.waitingEnabled !== false ? `Free ${it.waitFreeMin}m<br>₹${it.waitRatePerMin}/min` : '<span class="text-slate-400">Off</span>'}</td>
@@ -3841,9 +4107,10 @@
       const mode = document.getElementById('ptMode').value;
       const value = Math.max(0, Number(document.getElementById('ptValue').value) || 0);
       const includeExtraKm = !!document.getElementById('ptIncludeExtraKm').checked;
+      const multiCityEnabled = !!(document.getElementById('ptMultiCityCheck') && document.getElementById('ptMultiCityCheck').checked);
       if (!startDt || !endDt || endDt <= startDt) { alert('Please select a valid Start & End Date/Time.'); return; }
       window.peakTimeRulesCache.unshift({
-        id: 'pt_' + Date.now(), name, city, cabType, startDt, endDt, direction, mode, value, includeExtraKm, active: true
+        id: 'pt_' + Date.now(), name, city, cabType, startDt, endDt, direction, mode, value, includeExtraKm, multiCityEnabled, active: true
       });
       localStorage.setItem('tv_peak_rules', JSON.stringify(window.peakTimeRulesCache));
       try {
@@ -3855,6 +4122,56 @@
         alert('Error saving Peak Rule: ' + (err.message || err));
       }
       document.getElementById('ptRuleName').value = '';
+      window.renderPeakTimeRulesList();
+      window.runPeakFareSimulator();
+    };
+    window.toggleInstantSlabScope = function() {
+      const trip = document.getElementById('instSlabTrip').value;
+      const matchSel = document.getElementById('instSlabMatchType');
+      if (trip === 'Round Trip') {
+        matchSel.value = 'city';
+      }
+      const isRoute = matchSel.value === 'route' && trip !== 'Round Trip';
+      const toWrap = document.getElementById('instToCityWrap');
+      const lbl = document.getElementById('instCityLabel');
+      if (toWrap) toWrap.classList.toggle('hidden', !isRoute);
+      if (lbl) lbl.textContent = isRoute ? 'From City (Pickup)' : 'City (Same-City / Round Trip)';
+    };
+    window.activateInstantPeakSlab = async function() {
+      const mins = Math.max(1, Math.round(Number(document.getElementById('instSlabMin').value) || 60));
+      const tripScope = document.getElementById('instSlabTrip').value;
+      const matchType = tripScope === 'Round Trip' ? 'city' : document.getElementById('instSlabMatchType').value;
+      const cabType = document.getElementById('instSlabCab').value;
+      const city = (document.getElementById('instCity').value || 'All Cities').trim();
+      const toCity = matchType === 'route' ? (document.getElementById('instToCity').value || '').trim() : '';
+      const direction = document.getElementById('instDir').value;
+      const mode = document.getElementById('instMode').value;
+      const value = Math.max(0, Number(document.getElementById('instVal').value) || 0);
+      if (matchType === 'route' && !toCity) { alert('Route-wise slab ke liye To City select karo.'); return; }
+      const now = new Date();
+      const end = new Date(now.getTime() + mins * 60000);
+      const pad = n => String(n).padStart(2, '0');
+      const fmt = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      const startDt = fmt(now);
+      const endDt = fmt(end);
+      const sign = direction === 'decrease' ? '−' : '+';
+      const adj = mode === 'fixed' ? `${sign}₹${value}` : `${sign}${value}%`;
+      const targetTxt = matchType === 'route' ? `${city} → ${toCity}` : city;
+      const name = `Instant ${mins}m (${targetTxt} • ${tripScope === 'ALL' ? 'All Trips' : tripScope})`;
+      window.peakTimeRulesCache.unshift({
+        id: 'inst_' + Date.now(),
+        name, city, toCity, matchType, tripScope, cabType, startDt, endDt,
+        direction, mode, value, includeExtraKm: true, multiCityEnabled: !!(document.getElementById('instMultiCityCheck') && document.getElementById('instMultiCityCheck').checked), active: true, isInstantSlab: true
+      });
+      localStorage.setItem('tv_peak_rules', JSON.stringify(window.peakTimeRulesCache));
+      try {
+        if (window.firebase && firebase.firestore) {
+          await firebase.firestore().collection('pricing_rules').doc('peak_time_rules').set({ rules: window.peakTimeRulesCache }, { merge: true });
+        }
+        if (typeof showToast === 'function') showToast(`Instant Slab LIVE (${adj}) till ${pad(end.getHours())}:${pad(end.getMinutes())}!`, 'success');
+      } catch (err) {
+        alert('Error saving Instant Slab: ' + (err.message || err));
+      }
       window.renderPeakTimeRulesList();
       window.runPeakFareSimulator();
     };
@@ -4062,6 +4379,241 @@
       }
     };
     window.adjustVendorPenalty = function(docId) { window.openPenaltyModal(docId, 'reverse'); };
+  </script>
+  <script>
+    // ---------- SEARCHABLE INDIA CITY PICKER (220+ Cities + Custom Town Support) ----------
+    window.INDIA_CITIES = [
+      'All Cities',
+      // Madhya Pradesh (All Districts & Major Hubs)
+      'Bhopal','Indore','Ujjain','Jabalpur','Gwalior','Dewas','Ratlam','Sagar','Satna','Rewa','Katni','Chhindwara',
+      'Vidisha','Sehore','Narmadapuram (Hoshangabad)','Itarsi','Khandwa','Khargone','Burhanpur','Neemuch','Mandsaur',
+      'Shivpuri','Morena','Bhind','Damoh','Singrauli','Chhatarpur','Tikamgarh','Panna','Shahdol','Umaria','Anuppur',
+      'Betul','Harda','Raisen','Rajgarh','Shajapur','Agar Malwa','Barwani','Alirajpur','Jhabua','Dhar','Mandla',
+      'Balaghat','Seoni','Narsinghpur','Ashoknagar','Guna','Datia','Sheopur','Sidhi','Niwari','Maihar','Pandhurna',
+      'Mauganj','Pithampur','Mhow','Nagda','Bina','Dabra','Sarni','Waidhan','Sendhwa','Sanawad','Barwaha','Mandi Deep',
+      'Pachmarhi','Omkareshwar','Maheshwar','Mandu','Khajuraho','Orchha','Sanchi','Bhimbetka','Amarkantak','Kanha','Bandhavgarh','Pench','Bhedaghat','Chitrakoot (MP)',
+      // Chhattisgarh
+      'Raipur','Bilaspur','Durg','Bhilai','Korba','Rajnandgaon','Jagdalpur','Ambikapur','Raigarh','Dhamtari','Mahasamund','Kanker','Kawardha','Janjgir-Champa','Surajpur','Baloda Bazar','Mungeli','Jashpur','Bastar',
+      // Delhi NCR
+      'New Delhi','Delhi','Noida','Greater Noida','Gurugram','Gurgaon','Faridabad','Ghaziabad','Sonipat','Bahadurgarh','Manesar','Jewar','Hapur','Modinagar',
+      // Rajasthan (All Districts & Hubs)
+      'Jaipur','Jodhpur','Udaipur','Kota','Ajmer','Pushkar','Bikaner','Jaisalmer','Alwar','Bharatpur','Bhilwara','Sikar','Jhunjhunu','Chittorgarh',
+      'Mount Abu','Pali','Tonk','Sawai Madhopur','Ranthambore','Kishangarh','Bundi','Jhalawar','Barmer','Sri Ganganagar','Hanumangarh','Nagaur','Churu',
+      'Dholpur','Karauli','Dausa','Banswara','Dungarpur','Pratapgarh (RJ)','Rajsamand','Nathdwara','Jalore','Sirohi','Baran','Beawar','Bhiwadi','Neemrana','Mandawa','Khimsar','Kumbhalgarh','Chaksu',
+      // Uttar Pradesh (All Districts & Major Hubs)
+      'Lucknow','Kanpur','Varanasi','Agra','Mathura','Vrindavan','Prayagraj (Allahabad)','Ayodhya','Gorakhpur','Bareilly','Meerut','Aligarh','Moradabad','Saharanpur',
+      'Jhansi','Firozabad','Muzaffarnagar','Rampur','Shahjahanpur','Etawah','Mirzapur','Sonbhadra','Chitrakoot','Banda','Sitapur','Lakhimpur Kheri','Barabanki','Sultanpur',
+      'Jaunpur','Azamgarh','Ballia','Deoria','Basti','Gonda','Bahraich','Shravasti','Balrampur','Mau','Ghazipur','Chandauli','Bhadohi','Pratapgarh (UP)','Rae Bareli',
+      'Amethi','Unnao','Hardoi','Farrukhabad','Kannauj','Mainpuri','Etah','Kasganj','Hathras','Bulandshahr','Amroha','Sambhal','Bijnor','Shamli','Baghpat',
+      'Pilibhit','Budaun','Lalitpur','Orai','Jalaun','Hamirpur (UP)','Mahoba','Fatehpur','Kaushambi','Kushinagar','Maharajganj','Sant Kabir Nagar','Siddharthnagar','Ambedkar Nagar',
+      // Uttarakhand
+      'Dehradun','Haridwar','Rishikesh','Nainital','Mussoorie','Haldwani','Roorkee','Rudrapur','Kashipur','Almora','Pithoragarh','Ranikhet','Bhimtal','Ramnagar','Jim Corbett',
+      'Kotdwar','Pauri','Tehri','New Tehri','Chamoli','Joshimath','Badrinath','Kedarnath','Gangotri','Yamunotri','Uttarkashi','Rudraprayag','Bageshwar','Champawat','Lansdowne','Auli',
+      // Himachal Pradesh
+      'Shimla','Manali','Dharamshala','McLeod Ganj','Dalhousie','Kullu','Kasol','Solan','Mandi','Bilaspur (HP)','Palampur','Kangra','Chamba','Hamirpur (HP)','Una','Nahan','Sirmaur',
+      'Kasauli','Chail','Baddi','Kalpa','Kinnaur','Keylong','Lahaul','Spiti','Bir Billing','Tirthan Valley','Khajjiar','Rohtang',
+      // Punjab & Chandigarh
+      'Chandigarh','Mohali','Panchkula','Ludhiana','Amritsar','Jalandhar','Patiala','Bathinda','Pathankot','Hoshiarpur','Moga','Firozpur','Fazilka','Abohar','Muktsar',
+      'Faridkot','Sangrur','Barnala','Mansa','Kapurthala','Gurdaspur','Batala','Tarn Taran','Rupnagar (Ropar)','Anandpur Sahib','Zirakpur','Kharar','Phagwara','Khanna','Rajpura',
+      // Haryana
+      'Panipat','Ambala','Karnal','Kurukshetra','Rohtak','Hisar','Sirsa','Yamunanagar','Bhiwani','Rewari','Palwal','Jind','Kaithal','Fatehabad','Jhajjar','Mahendragarh','Narnaul','Nuh','Panchkula',
+      // Jammu & Kashmir + Ladakh
+      'Srinagar','Jammu','Katra','Vaishno Devi','Gulmarg','Pahalgam','Sonamarg','Anantnag','Baramulla','Pulwama','Budgam','Kupwara','Udhampur','Kathua','Samba','Rajouri','Poonch','Doda','Kishtwar','Patnitop','Leh','Kargil','Nubra Valley','Pangong',
+      // Gujarat (All Districts & Hubs)
+      'Ahmedabad','Surat','Vadodara','Rajkot','Bhavnagar','Jamnagar','Junagadh','Gandhinagar','Anand','Nadiad','Bharuch','Vapi','Valsad','Navsari','Mehsana','Palanpur','Patan',
+      'Bhuj','Gandhidham','Mundra','Anjar','Morbi','Surendranagar','Porbandar','Dwarka','Somnath','Veraval','Amreli','Botad','Godhra','Dahod','Himmatnagar','Modasa','Visnagar',
+      'Statute of Unity (Ekta Nagar)','Saputara','Diu','Daman','Silvassa','Gir (Sasan Gir)','Rann of Kutch',
+      // Maharashtra (All Districts & Hubs)
+      'Mumbai','Navi Mumbai','Thane','Pune','Nagpur','Nashik','Chhatrapati Sambhajinagar (Aurangabad)','Solapur','Kolhapur','Sangli','Satara','Jalgaon','Akola','Amravati','Nanded','Latur',
+      'Dhule','Ahilyanagar (Ahmednagar)','Chandrapur','Wardha','Yavatmal','Buldhana','Washim','Hingoli','Parbhani','Jalna','Beed','Dharashiv (Osmanabad)','Gondia','Bhandara','Gadchiroli',
+      'Nandurbar','Ratnagiri','Sindhudurg','Raigad','Palghar','Panvel','Kalyan','Dombivli','Vasai-Virar','Mira-Bhayandar','Ulhasnagar','Bhiwandi','Pimpri-Chinchwad','Ichalkaranji','Malegaon',
+      'Lonavala','Khandala','Mahabaleshwar','Panchgani','Alibaug','Matheran','Shirdi','Trimbakeshwar','Ajanta','Ellora','Karad','Baramati','Pandharpur','Tuljapur','Ganpatipule','Tarkarli','Tadoba',
+      // Goa
+      'Goa','Panaji','Margao','Vasco da Gama','Mapusa','Ponda','Calangute','Baga','Candolim','Anjuna','Arambol','Colva','Palolem','Mopa Airport','Dabolim',
+      // Karnataka
+      'Bengaluru','Mysuru','Mangaluru','Hubballi','Dharwad','Belagavi','Kalaburagi (Gulbarga)','Ballari','Davangere','Shivamogga','Tumakuru','Udupi','Vijayapura (Bijapur)','Raichur','Bidar','Hassan',
+      'Mandya','Kolar','Chikkaballapur','Ramanagara','Chamarajanagar','Kodagu','Coorg (Madikeri)','Chikmagalur','Chitradurga','Koppal','Gadag','Haveri','Bagalkot','Yadgir','Karwar','Gokarna','Murudeshwar','Hampi','Dandeli','Kabini','Nandi Hills','Manipal','Hosur',
+      // Telangana
+      'Hyderabad','Secunderabad','Warangal','Nizamabad','Karimnagar','Khammam','Ramagundam','Mahbubnagar','Nalgonda','Suryapet','Siddipet','Adilabad','Mancherial','Jagtial','Kamareddy','Sangareddy','Medak','Vikarabad','Bhadrachalam','Basara','Ramoji Film City',
+      // Andhra Pradesh
+      'Vijayawada','Visakhapatnam (Vizag)','Tirupati','Guntur','Nellore','Kurnool','Rajahmundry','Kakinada','Anantapur','Kadapa','Chittoor','Eluru','Ongole','Srikakulam','Vizianagaram','Machilipatnam','Tenali','Proddatur','Nandyal','Hindupur','Araku Valley','Srisailam','Amaravati','Bhimavaram',
+      // Tamil Nadu & Puducherry
+      'Chennai','Coimbatore','Madurai','Tiruchirappalli (Trichy)','Salem','Tirunelveli','Erode','Vellore','Thoothukudi (Tuticorin)','Dindigul','Thanjavur','Karur','Namakkal','Krishnagiri','Dharmapuri','Kanchipuram','Chengalpattu','Tiruppur','Cuddalore','Villupuram','Nagapattinam','Kumbakonam','Ramanathapuram','Sivaganga','Virudhunagar','Theni','Nagercoil','Ooty','Coonoor','Kodaikanal','Kanyakumari','Rameswaram','Mahabalipuram','Yercaud','Puducherry','Karaikal',
+      // Kerala
+      'Kochi (Ernakulam)','Thiruvananthapuram','Kozhikode (Calicut)','Thrissur','Kollam','Alappuzha (Alleppey)','Kottayam','Palakkad','Malappuram','Kannur','Kasaragod','Pathanamthitta','Idukki','Wayanad','Munnar','Thekkady','Kumarakom','Varkala','Kovalam','Guruvayur','Sabarimala','Bekal','Athirappilly',
+      // West Bengal & Sikkim
+      'Kolkata','Howrah','Siliguri','Darjeeling','Durgapur','Asansol','Kharagpur','Haldia','Bardhaman','Malda','Jalpaiguri','Alipurduar','Cooch Behar','Raiganj','Balurghat','Krishnanagar','Berhampore','Bankura','Purulia','Midnapore','Tamluk','Bolpur (Shantiniketan)','Digha','Mandarmani','Kalimpong','Kurseong','Mirik','Sundarbans','Gangtok','Pelling','Namchi','Lachung','Lachen','Ravangla',
+      // Bihar & Jharkhand
+      'Patna','Gaya','Bodh Gaya','Muzaffarpur','Bhagalpur','Darbhanga','Purnia','Bihar Sharif','Arrah','Begusarai','Katihar','Munger','Chhapra','Bettiah','Motihari','Saharsa','Sasaram','Hajipur','Samastipur','Siwan','Buxar','Sitamarhi','Madhubani','Rajgir','Nalanda','Vaishali','Pawapuri',
+      'Ranchi','Jamshedpur','Dhanbad','Bokaro','Deoghar','Hazaribagh','Giridih','Ramgarh','Dumka','Chaibasa','Medininagar (Daltonganj)','Gumla','Lohardaga','Koderma','Netarhat',
+      // Odisha
+      'Bhubaneswar','Cuttack','Puri','Konark','Rourkela','Sambalpur','Berhampur (Brahmapur)','Balasore','Bhadrak','Baripada','Jharsuguda','Angul','Dhenkanal','Jeypore','Koraput','Rayagada','Bolangir','Bargarh','Chilika','Gopalpur','Similipal',
+      // Northeast India
+      'Guwahati','Dibrugarh','Silchar','Jorhat','Tezpur','Nagaon','Tinsukia','Bongaigaon','Sivasagar','Goalpara','Dhubri','Barpeta','Kaziranga','Majuli','Manas',
+      'Shillong','Cherrapunji (Sohra)','Dawki','Tura','Mawlynnong','Itanagar','Tawang','Ziro','Bomdila','Pasighat',
+      'Imphal','Ukhrul','Aizawl','Lunglei','Agartala','Udaipur (TR)','Kohima','Dimapur','Mokokchung',
+      // Andaman & Lakshadweep
+      'Port Blair (Sri Vijaya Puram)','Havelock Island (Swaraj Dweep)','Neil Island (Shaheed Dweep)','Kavaratti','Agatti'
+    ];
+
+    function _getAllSearchableCities() {
+      const set = new Set(window.INDIA_CITIES);
+      try {
+        Object.values(window.commonFaresCache || {}).forEach(it => { if (it && it.city) set.add(String(it.city).trim()); });
+        (window.peakTimeRulesCache || []).forEach(r => { if (r && r.city) set.add(String(r.city).trim()); });
+        if (typeof allMasterBookings !== 'undefined' && Array.isArray(allMasterBookings)) {
+          allMasterBookings.forEach(b => {
+            if (b.from) set.add(String(b.from).split(',')[0].trim());
+            if (b.to) set.add(String(b.to).split(',')[0].trim());
+          });
+        }
+      } catch (_) {}
+      return Array.from(set).filter(Boolean);
+    }
+
+    window.openCityPicker = function(inputId) {
+      window.filterCityPicker(inputId);
+      const dd = document.getElementById(inputId + 'Dropdown');
+      if (dd) dd.classList.remove('hidden');
+    };
+    window.clearCityPicker = function(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.value = '';
+      el.focus();
+      window.openCityPicker(inputId);
+    };
+    window.selectCityPicker = function(inputId, cityName) {
+      const el = document.getElementById(inputId);
+      const dd = document.getElementById(inputId + 'Dropdown');
+      if (el) el.value = cityName;
+      if (dd) dd.classList.add('hidden');
+      if (inputId === 'cfCity' && typeof window.loadSelectedCommonFare === 'function') window.loadSelectedCommonFare();
+      if (inputId === 'simCity' && typeof window.runPeakFareSimulator === 'function') window.runPeakFareSimulator();
+    };
+
+    window.INDIA_STATE_CITIES = {
+      'Madhya Pradesh': ['Bhopal','Indore','Ujjain','Jabalpur','Gwalior','Dewas','Ratlam','Sagar','Satna','Rewa','Katni','Chhindwara','Vidisha','Sehore','Narmadapuram (Hoshangabad)','Itarsi','Khandwa','Khargone','Burhanpur','Neemuch','Mandsaur','Shivpuri','Morena','Bhind','Damoh','Singrauli','Chhatarpur','Tikamgarh','Panna','Shahdol','Umaria','Anuppur','Betul','Harda','Raisen','Rajgarh','Shajapur','Agar Malwa','Barwani','Alirajpur','Jhabua','Dhar','Mandla','Balaghat','Seoni','Narsinghpur','Ashoknagar','Guna','Datia','Sheopur','Sidhi','Niwari','Maihar','Pandhurna','Pachmarhi','Omkareshwar','Maheshwar','Mandu','Khajuraho','Orchha','Sanchi','Amarkantak','Kanha','Bandhavgarh','Pench'],
+      'Rajasthan': ['Jaipur','Jodhpur','Udaipur','Kota','Ajmer','Pushkar','Bikaner','Jaisalmer','Alwar','Bharatpur','Bhilwara','Sikar','Jhunjhunu','Chittorgarh','Mount Abu','Pali','Tonk','Sawai Madhopur','Ranthambore','Kishangarh','Bundi','Jhalawar','Barmer','Sri Ganganagar','Hanumangarh','Nagaur','Churu','Dholpur','Karauli','Dausa','Banswara','Dungarpur','Pratapgarh (RJ)','Rajsamand','Nathdwara','Jalore','Sirohi','Baran','Beawar','Bhiwadi','Neemrana','Mandawa','Kumbhalgarh','Chaksu'],
+      'Maharashtra': ['Mumbai','Navi Mumbai','Thane','Pune','Nagpur','Nashik','Chhatrapati Sambhajinagar (Aurangabad)','Solapur','Kolhapur','Sangli','Satara','Jalgaon','Akola','Amravati','Nanded','Latur','Dhule','Ahilyanagar (Ahmednagar)','Chandrapur','Wardha','Yavatmal','Buldhana','Washim','Hingoli','Parbhani','Jalna','Beed','Dharashiv (Osmanabad)','Gondia','Bhandara','Gadchiroli','Nandurbar','Ratnagiri','Sindhudurg','Raigad','Palghar','Lonavala','Khandala','Mahabaleshwar','Panchgani','Alibaug','Shirdi'],
+      'Gujarat': ['Ahmedabad','Surat','Vadodara','Rajkot','Bhavnagar','Jamnagar','Junagadh','Gandhinagar','Anand','Nadiad','Bharuch','Vapi','Valsad','Navsari','Mehsana','Palanpur','Patan','Bhuj','Gandhidham','Morbi','Surendranagar','Porbandar','Dwarka','Somnath','Veraval','Statute of Unity (Ekta Nagar)','Saputara','Diu','Daman','Silvassa'],
+      'Uttar Pradesh': ['Lucknow','Kanpur','Varanasi','Agra','Mathura','Vrindavan','Prayagraj (Allahabad)','Ayodhya','Gorakhpur','Bareilly','Meerut','Aligarh','Moradabad','Saharanpur','Jhansi','Firozabad','Muzaffarnagar','Rampur','Shahjahanpur','Etawah','Mirzapur','Chitrakoot','Banda','Sitapur','Lakhimpur Kheri','Barabanki','Sultanpur','Jaunpur','Azamgarh','Ballia','Deoria','Basti','Gonda','Bahraich','Rae Bareli','Amethi','Unnao'],
+      'Delhi NCR': ['New Delhi','Delhi','Noida','Greater Noida','Gurugram','Gurgaon','Faridabad','Ghaziabad','Sonipat','Bahadurgarh','Manesar','Jewar'],
+      'Uttarakhand': ['Dehradun','Haridwar','Rishikesh','Nainital','Mussoorie','Haldwani','Roorkee','Rudrapur','Kashipur','Almora','Pithoragarh','Ranikhet','Bhimtal','Ramnagar','Jim Corbett','Joshimath','Badrinath','Kedarnath','Gangotri','Yamunotri','Auli'],
+      'Himachal Pradesh': ['Shimla','Manali','Dharamshala','McLeod Ganj','Dalhousie','Kullu','Kasol','Solan','Mandi','Palampur','Kangra','Chamba','Una','Nahan','Kasauli','Chail','Baddi','Spiti','Bir Billing'],
+      'Punjab': ['Chandigarh','Mohali','Panchkula','Ludhiana','Amritsar','Jalandhar','Patiala','Bathinda','Pathankot','Hoshiarpur','Moga','Firozpur','Sangrur','Kapurthala','Gurdaspur','Zirakpur','Phagwara'],
+      'Haryana': ['Panipat','Ambala','Karnal','Kurukshetra','Rohtak','Hisar','Sirsa','Yamunanagar','Bhiwani','Rewari','Palwal','Jind','Kaithal','Jhajjar','Narnaul'],
+      'Jammu & Kashmir': ['Srinagar','Jammu','Katra','Vaishno Devi','Gulmarg','Pahalgam','Sonamarg','Anantnag','Baramulla','Udhampur','Kathua','Leh','Kargil'],
+      'Chhattisgarh': ['Raipur','Bilaspur','Durg','Bhilai','Korba','Rajnandgaon','Jagdalpur','Ambikapur','Raigarh','Dhamtari'],
+      'Karnataka': ['Bengaluru','Mysuru','Mangaluru','Hubballi','Dharwad','Belagavi','Kalaburagi (Gulbarga)','Ballari','Davangere','Shivamogga','Tumakuru','Udupi','Vijayapura (Bijapur)','Raichur','Bidar','Hassan','Coorg (Madikeri)','Chikmagalur','Hampi','Gokarna'],
+      'Telangana': ['Hyderabad','Secunderabad','Warangal','Nizamabad','Karimnagar','Khammam','Mahbubnagar','Nalgonda','Adilabad'],
+      'Andhra Pradesh': ['Vijayawada','Visakhapatnam (Vizag)','Tirupati','Guntur','Nellore','Kurnool','Rajahmundry','Kakinada','Anantapur','Kadapa','Chittoor','Araku Valley'],
+      'Tamil Nadu': ['Chennai','Coimbatore','Madurai','Tiruchirappalli (Trichy)','Salem','Tirunelveli','Erode','Vellore','Thoothukudi (Tuticorin)','Thanjavur','Ooty','Kodaikanal','Kanyakumari','Rameswaram','Mahabalipuram','Puducherry'],
+      'Kerala': ['Kochi (Ernakulam)','Thiruvananthapuram','Kozhikode (Calicut)','Thrissur','Kollam','Alappuzha (Alleppey)','Kottayam','Palakkad','Kannur','Wayanad','Munnar','Thekkady','Varkala','Kovalam'],
+      'West Bengal': ['Kolkata','Howrah','Siliguri','Darjeeling','Durgapur','Asansol','Kharagpur','Haldia','Bardhaman','Malda','Digha','Kalimpong','Gangtok'],
+      'Bihar': ['Patna','Gaya','Bodh Gaya','Muzaffarpur','Bhagalpur','Darbhanga','Purnia','Bihar Sharif','Arrah','Begusarai','Katihar','Munger','Sasaram','Rajgir','Nalanda'],
+      'Jharkhand': ['Ranchi','Jamshedpur','Dhanbad','Bokaro','Deoghar','Hazaribagh','Giridih','Ramgarh','Dumka'],
+      'Odisha': ['Bhubaneswar','Cuttack','Puri','Konark','Rourkela','Sambalpur','Berhampur (Brahmapur)','Balasore','Jharsuguda'],
+      'Goa': ['Goa','Panaji','Margao','Vasco da Gama','Mapusa','Calangute','Baga','Candolim','Palolem'],
+      'Northeast India': ['Guwahati','Dibrugarh','Silchar','Jorhat','Tezpur','Kaziranga','Shillong','Cherrapunji (Sohra)','Itanagar','Tawang','Imphal','Aizawl','Agartala','Kohima','Dimapur']
+    };
+    window.filterCityPicker = function(inputId) {
+      const el = document.getElementById(inputId);
+      const dd = document.getElementById(inputId + 'Dropdown');
+      if (!el || !dd) return;
+      const q = (el.value || '').trim().toLowerCase();
+      let all = _getAllSearchableCities();
+      if (inputId === 'cfCity') {
+        const stSel = document.getElementById('cfState');
+        const stVal = stSel ? stSel.value : 'All States';
+        if (stVal && stVal !== 'All States' && window.INDIA_STATE_CITIES && window.INDIA_STATE_CITIES[stVal]) {
+          all = ['All Cities', ...window.INDIA_STATE_CITIES[stVal]];
+        }
+      }
+      const matches = q
+        ? all.filter(c => c.toLowerCase().includes(q)).slice(0, 20)
+        : all.slice(0, 25);
+      const safe = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const attrSafe = s => String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+      let out = '';
+      if (q && !matches.some(m => m.toLowerCase() === q)) {
+        out += `<button type="button" onclick="window.selectCityPicker('${inputId}','${attrSafe(el.value.trim())}')" class="w-full text-left px-3 py-2 bg-blue-50 hover:bg-blue-100 text-blue-900 font-bold border-b border-blue-100"><i class="fa-solid fa-plus mr-1 text-blue-600"></i> Use custom city: "${safe(el.value.trim())}"</button>`;
+      }
+      out += matches.map(c => `
+        <button type="button" onclick="window.selectCityPicker('${inputId}','${attrSafe(c)}')" class="w-full text-left px-3 py-1.5 hover:bg-slate-100 font-semibold text-slate-800 flex items-center justify-between border-b border-slate-50 last:border-0">
+          <span>${c === 'All Cities' ? '<i class="fa-solid fa-globe text-blue-600 mr-1.5"></i>' : '<i class="fa-solid fa-location-dot text-slate-400 mr-1.5 text-[10px]"></i>'}${safe(c)}</span>
+          ${c === 'All Cities' ? '<span class="text-[9px] bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded font-bold">DEFAULT</span>' : ''}
+        </button>`).join('');
+      if (!out) out = '<div class="px-3 py-2 text-slate-400">Type any city/town name...</div>';
+      dd.innerHTML = out;
+      dd.classList.remove('hidden');
+    };
+    document.addEventListener('click', function(ev) {
+      ['cfCity', 'ptCity', 'simCity', 'instCity', 'instToCity'].forEach(id => {
+        const wrap = document.getElementById(id + 'Wrap');
+        const dd = document.getElementById(id + 'Dropdown');
+        if (wrap && dd && !wrap.contains(ev.target)) dd.classList.add('hidden');
+      });
+    });
+  </script>
+  <script>
+    window.toggleStaffPwdVis = function() {
+      const el = document.getElementById('staffPasswordInput');
+      if (el) el.type = el.type === 'password' ? 'text' : 'password';
+    };
+    window.createStaffLoginPassword = async function() {
+      if (window.currentUserRole !== 'superadmin') {
+        alert('Access Denied: Only Super Admin can create admin/staff passwords.');
+        return;
+      }
+      const email = (document.getElementById('staffEmailInput')?.value || '').trim().toLowerCase();
+      const password = (document.getElementById('staffPasswordInput')?.value || '').trim();
+      if (!email || !email.includes('@')) { alert('Pehle valid Staff/Admin email address daalo.'); return; }
+      if (password.length < 6) { alert('Password kam se kam 6 characters ka hona chahiye.'); return; }
+      try {
+        if (!window.firebase || typeof firebase.initializeApp !== 'function' || typeof firebaseConfig === 'undefined') {
+          alert('Firebase Auth ready nahi hai.');
+          return;
+        }
+        // Secondary app instance prevents signing out the currently logged-in Super Admin
+        let secApp;
+        const existing = firebase.apps.find(a => a.name === 'secondaryAdminAuth');
+        secApp = existing || firebase.initializeApp(firebaseConfig, 'secondaryAdminAuth');
+        await secApp.auth().createUserWithEmailAndPassword(email, password);
+        await secApp.auth().signOut();
+        document.getElementById('staffPasswordInput').value = '';
+        if (typeof showToast === 'function') {
+          showToast(`Password created for ${email}! Ab Grant Role Access click karke role de do.`, 'success');
+        } else {
+          alert(`Password created for ${email}!`);
+        }
+      } catch (err) {
+        const code = err && err.code;
+        if (code === 'auth/email-already-in-use') {
+          alert('Is email ka Firebase account pehle se bana hua hai! Password set/change karne ke liye "Send Set / Reset Link" button use karein.');
+        } else {
+          alert('Password create error: ' + (err.message || err));
+        }
+      }
+    };
+    window.sendStaffPasswordReset = async function() {
+      if (window.currentUserRole !== 'superadmin') {
+        alert('Access Denied: Only Super Admin can send password reset links.');
+        return;
+      }
+      const email = (document.getElementById('staffEmailInput')?.value || '').trim().toLowerCase();
+      if (!email || !email.includes('@')) { alert('Pehle valid Staff/Admin email address daalo.'); return; }
+      try {
+        await firebase.auth().sendPasswordResetEmail(email);
+        if (typeof showToast === 'function') {
+          showToast(`Password set/reset link sent to ${email}! (Spam folder bhi check karwana)`, 'success');
+        } else {
+          alert(`Password reset link sent to ${email}`);
+        }
+      } catch (err) {
+        alert('Reset link error: ' + (err.message || err));
+      }
+    };
   </script>
 </body>
 </html>
