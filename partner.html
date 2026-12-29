@@ -188,7 +188,7 @@
           <p class="text-[9px] uppercase tracking-wider text-blue-200 font-bold">15% Comm.</p>
           <p id="walletTotalComm" class="text-xs font-black text-white tabular-nums mt-0.5">₹0</p>
         </div>
-        <div class="sm:border-l border-white/15">
+        <div id="walletDueBox" class="sm:border-l border-white/15">
           <p class="text-[9px] uppercase tracking-wider text-amber-200 font-bold">Balance Payable</p>
           <p id="walletTotalDue" class="text-xs font-black text-amber-300 tabular-nums mt-0.5">₹0</p>
         </div>
@@ -1893,8 +1893,12 @@
         if (wMinWarn) wMinWarn.classList.toggle('hidden', !isLoggedVendor || (wallet.securityDeposit || 0) >= 1000);
         if (wComm) wComm.textContent = formatCurrency(wallet.totalCommission);
         if (wPaid) wPaid.textContent = formatCurrency((wallet.walletCredit || 0) + (wallet.totalVerifiedPaid || 0));
+        const wDueBox = document.getElementById('walletDueBox');
+        if (wDueBox) {
+          wDueBox.classList.toggle('hidden', !wallet.isWalletLocked);
+        }
         if (wDue) {
-          wDue.textContent = formatCurrency(wallet.totalDue);
+          wDue.textContent = wallet.isWalletLocked ? formatCurrency(wallet.totalDue) : '';
           wDue.className = 'text-xs font-black tabular-nums mt-0.5 ' + (wallet.isWalletLocked ? 'text-rose-300' : 'text-emerald-300');
         }
         if (wBadge) {
@@ -1905,17 +1909,18 @@
             wBadge.textContent = 'ID LOCKED • PAY DUE';
             wBadge.className = 'text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500/30 text-rose-200 border border-rose-400/50';
           } else {
-            wBadge.textContent = 'UNLOCKED • READY';
+            wBadge.textContent = 'PAID • UNLOCKED';
             wBadge.className = 'text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
           }
         }
         if (wBtn) {
           if (wallet.isWalletLocked) {
+            wBtn.classList.remove('hidden');
             wBtn.innerHTML = `<i class="fa-solid fa-qrcode mr-1"></i> Pay Due ${formatCurrency(wallet.totalDue)} (QR)`;
             wBtn.className = 'bg-amber-400 hover:bg-amber-300 text-[#0f2554] font-extrabold text-[11px] px-3.5 py-2 rounded-xl shadow-sm transition shrink-0 animate-pulse';
           } else {
-            wBtn.innerHTML = '<i class="fa-solid fa-qrcode mr-1"></i> Open QR &amp; Submit UTR';
-            wBtn.className = 'bg-white/15 hover:bg-white/25 text-white font-extrabold text-[11px] px-3.5 py-2 rounded-xl shadow-sm transition shrink-0 border border-white/20';
+            // Hide QR button completely when no due amount remains
+            wBtn.classList.add('hidden');
           }
         }
         if (wNote) {
@@ -2106,6 +2111,9 @@
                     }
                     if (ps === 'pending') {
                       return `<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3 py-2 text-[10px] font-bold flex items-center justify-between"><span><i class="fa-solid fa-clock mr-1"></i> UPI Pending Verify (${formatCurrency(b.vendorPaymentAmount || feeAmt)})</span><span class="font-mono text-[9px]">UTR: ${escapeHtml(b.vendorPaymentUtr || '')}</span></div>`;
+                    }
+                    if (!wallet.isWalletLocked || wallet.totalDue <= 0) {
+                      return `<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-[10px] font-bold flex items-center gap-1.5"><i class="fa-solid fa-circle-check"></i> Fee Settled / Paid — No Due</div>`;
                     }
                     const rejHtml = ps === 'rejected' ? `<p class="text-[10px] text-rose-600 font-bold mb-1"><i class="fa-solid fa-circle-xmark mr-1"></i> Previous UTR rejected. Please re-submit.</p>` : '';
                     return `${rejHtml}<button type="button" data-action="pay-bharatpe" data-doc-id="${escapeHtml(b.docId)}" data-amount="${feeAmt}" class="w-full bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-extrabold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-qrcode"></i> Pay Fee (${formatCurrency(feeAmt)}) via BharatPe QR</button>`;
@@ -2995,6 +3003,13 @@
       }
     };
     window.openBharatPeModal = function(docId, prefillAmount) {
+      if (docId && typeof currentAcceptedBookings !== 'undefined' && Array.isArray(currentAcceptedBookings)) {
+        const bk = currentAcceptedBookings.find(x => x.docId === docId);
+        if (bk && String(bk.vendorPaymentStatus || '').toLowerCase() === 'verified') {
+          if (typeof showToast === 'function') showToast('Is booking ki payment already verified hai!', 'success');
+          return;
+        }
+      }
       const m = document.getElementById('bharatPePayModal');
       if (!m) return;
       const resolvedDoc = docId || window.__lastUnpaidBookingDocId || '';
