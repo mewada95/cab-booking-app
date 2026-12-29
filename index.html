@@ -1604,8 +1604,9 @@
     const ROUND_300_KEYS = ['maharashtra', 'gujarat', 'goa', 'tamil nadu', 'telangana', 'andhra pradesh', 'west bengal', 'jharkhand', 'odisha'];
     const CARRIER_RESTRICTED_KEYS = ['rajasthan', 'rajsamand', 'nathdwara', 'udaipur', 'jaipur', 'jodhpur', 'kota', 'ajmer', 'bikaner', 'alwar', 'bhilwara', 'sikar', 'pali', 'chaksu', 'ujjain', 'indore', 'madhya pradesh'];
 
-    const DRIVER_ALLOWANCE_PER_DAY = 300;
-    const CARRIER_CHARGE = 350;
+    let DRIVER_ALLOWANCE_PER_DAY = 300;
+    let CARRIER_CHARGE = 350;
+    let NIGHT_ALLOWANCE_FEE = 350;
     const RECENT_ROUTES_KEY = 'tripvyom_recent_routes_v1';
 
     const firebaseConfig = {
@@ -1846,7 +1847,13 @@
       const pickVal = (document.getElementById('pickupLocation')?.value || '');
       const dropVal = (document.getElementById('dropLocation')?.value || '');
       const stops = (typeof getMultiCityStops === 'function') ? getMultiCityStops() : [];
-      const isRajasthan = (stName, tx) => (typeof detectIndianState === 'function' && detectIndianState(stName, tx) === 'rj') || /\brajasthan\b/i.test(tx || '');
+      const rjKeywords = ['rajasthan','jaipur','jodhpur','udaipur','kota','ajmer','pushkar','bikaner','jaisalmer','alwar','bharatpur','bhilwara','sikar','jhunjhunu','chittorgarh','mount abu','abu road','pali','tonk','sawai madhopur','ranthambore','kishangarh','bundi','jhalawar','barmer','sri ganganagar','hanumangarh','nagaur','churu','dholpur','karauli','dausa','banswara','dungarpur','pratapgarh','rajsamand','nathdwara','jalore','sirohi','baran','beawar','bhiwadi','neemrana','mandawa','kumbhalgarh','chaksu','khimsar','sujangarh','chomu','phalodi','balotra','salumber','didwana','kotputli','behror','deeg','gangapur','kekri','shahpura'];
+      const isRajasthan = (stName, tx) => {
+        const hay = `${stName || ''} ${tx || ''}`.toLowerCase();
+        if (typeof detectIndianState === 'function' && detectIndianState(stName, tx) === 'rj') return true;
+        if (/\brajasthan\b|\b\(rj\)\b/i.test(hay)) return true;
+        return rjKeywords.some(k => hay.includes(k));
+      };
       const restricted = isRajasthan(state.pickupStateName, pickVal)
         || isRajasthan(state.dropStateName, dropVal)
         || stops.some(stopCity => isRajasthan('', stopCity));
@@ -1865,7 +1872,7 @@
       } else {
         wrapper.classList.remove('opacity-50', 'cursor-not-allowed');
         wrapper.classList.add('cursor-pointer');
-        sub.textContent = 'Optional roof rack (+₹350 flat)';
+        sub.textContent = `Optional roof rack (+₹${CARRIER_CHARGE} flat)`;
       }
     }
 
@@ -2244,12 +2251,15 @@
     }
 
     function _tvNormCab(v) {
-      const s = String(v || '').toLowerCase();
+      const s = String(v || '').trim().toLowerCase();
+      if (s === 'all') return 'all';
       if (s.includes('hatch')) return 'hatchback';
       if (s.includes('sedan')) return 'sedan';
-      if (s.includes('innova') || s.includes('crysta')) return 'innova crysta';
-      if (s.includes('tempo')) return 'tempo traveller';
-      if (s.includes('muv') || s.includes('suv') || s.includes('ertiga')) return 'suv';
+      if (s.includes('tempo') && s.includes('12')) return 'tempo 12';
+      if (s.includes('tempo') && s.includes('16')) return 'tempo 16';
+      if (s.includes('tempo') && s.includes('23')) return 'tempo 23';
+      if (s.includes('muv') || s.includes('ertiga')) return 'muv';
+      if (s.includes('suv') || s.includes('innova') || s.includes('crysta')) return 'suv';
       return s;
     }
 
@@ -2267,9 +2277,13 @@
       // 1) Common Fare fallback when no CSV route overrides it
       const cfItems = state.adminCommonFares || {};
       if (!res.isCsvPackage && Object.keys(cfItems).length > 0 && dist > 0) {
+        const isMultiTripCf = document.querySelectorAll('.multi-city-stop-input').length > 0 || tType.includes('multi');
         const kCity = `${tType}__${city}__${cabKey}`;
         const kAll = `${tType}__all cities__${cabKey}`;
-        const cf = cfItems[kCity] || cfItems[kAll];
+        let cf = cfItems[kCity] || cfItems[kAll];
+        if (!cf && isMultiTripCf) {
+          cf = Object.values(cfItems).find(it => it && it.multiCityEnabled && _tvNormCab(it.cabType) === cabKey && (String(it.city || '').toLowerCase() === city || String(it.city || '').toLowerCase() === 'all cities'));
+        }
         if (cf && Number(cf.baseFare) > 0) {
           const incKm = Math.max(0, Number(cf.includedKm) || 0);
           const extraRate = Math.max(0, Number(cf.extraKmRate) || 0);
@@ -2294,18 +2308,27 @@
       res.peakRuleName = '';
 
       if (pickupDt && rules.length > 0 && Number(res.baseFare) > 0 && !res.unavailable) {
+        const dropCityRaw = (document.getElementById('dropLocation')?.value || '').trim();
+        const dropCity = dropCityRaw ? dropCityRaw.split(',')[0].trim().toLowerCase() : '';
         const matches = rules.filter(r => {
           if (!r || !r.active) return false;
+          const isMultiTrip = document.querySelectorAll('.multi-city-stop-input').length > 0 || tType.includes('multi');
+          const rScope = String(r.tripScope || 'ALL').trim().toLowerCase();
+          const scopeOk = rScope === 'all' || rScope === tType || (isMultiTrip && r.multiCityEnabled === true);
           const rCity = String(r.city || 'All Cities').trim().toLowerCase();
-          const cityOk = rCity === 'all cities' || (city && (city === rCity || city.includes(rCity) || rCity.includes(city)));
+          const rToCity = String(r.toCity || '').trim().toLowerCase();
+          let cityOk = rCity === 'all cities' || (city && (city === rCity || city.includes(rCity) || rCity.includes(city)));
+          if (r.matchType === 'route' && rToCity) {
+            const toOk = dropCity && (dropCity === rToCity || dropCity.includes(rToCity) || rToCity.includes(dropCity));
+            cityOk = cityOk && toOk;
+          }
           const rCab = _tvNormCab(r.cabType);
           const cabOk = rCab === 'all' || !r.cabType || rCab === cabKey;
           const dtOk = r.startDt && r.endDt && r.startDt <= pickupDt && pickupDt <= r.endDt;
-          return cityOk && cabOk && dtOk;
+          return scopeOk && cityOk && cabOk && dtOk;
         }).sort((a, b) => {
-          const aExact = String(a.city || '').toLowerCase() === city ? -1 : 1;
-          const bExact = String(b.city || '').toLowerCase() === city ? -1 : 1;
-          return aExact - bExact;
+          const score = x => (x.matchType === 'route' ? 3 : 0) + (String(x.city || '').toLowerCase() === city ? 2 : 0) + (x.isInstantSlab ? 1 : 0);
+          return score(b) - score(a);
         });
 
         const rule = matches[0];
@@ -2316,6 +2339,17 @@
           if (rule.direction === 'decrease') delta = -delta;
           res.peakDelta = delta;
           res.peakRuleName = String(rule.name || 'Peak Adjustment');
+        }
+      }
+      // 3) Admin Hill Area Destination Rule (when destination/stop matches Hill cities)
+      const hr = state.adminHillRules || null;
+      if (hr && hr.enabled && Number(hr.value) > 0 && Array.isArray(hr.cities) && hr.cities.length > 0 && Number(res.baseFare) > 0 && !res.unavailable) {
+        const dropHay = `${document.getElementById('dropLocation')?.value || ''} ${(typeof getMultiCityStops === 'function' ? getMultiCityStops().join(' ') : '')}`.toLowerCase();
+        const isHillDest = hr.cities.some(hc => hc && dropHay.includes(String(hc).trim().toLowerCase()));
+        if (isHillDest && !res.hillCharge) {
+          res.hillCharge = hr.type === 'fixed'
+            ? Math.round(Number(hr.value))
+            : Math.round(Number(res.baseFare) * (Number(hr.value) / 100));
         }
       }
       return res;
@@ -2336,7 +2370,7 @@
         if (v.startsWith('Tempo')) {
           const card = tag ? tag.closest('[data-vehicle], .vehicle-card, button, label, div.cursor-pointer') : null;
           if (card) {
-            const shouldHide = Boolean(res.unavailable || !res.isCsvPackage);
+            const shouldHide = Boolean(res.unavailable || (!res.isCsvPackage && !res.isCommonFare));
             card.classList.toggle('hidden', shouldHide);
             if (shouldHide && state.selectedVehicle === v) state.selectedVehicle = '';
           }
@@ -2439,9 +2473,21 @@
       }
 
       searchDebounceTimer = setTimeout(() => {
-        const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&countrycodes=in&limit=6&addressdetails=1`;
+        let searchQuery = query;
+        let airportAnchorCity = '';
+        if (state.tripType === 'Airport Transfer') {
+          const pkg = document.getElementById('localPackageSelect').value;
+          const mustBeAirport = (type === 'pickup' && pkg === 'airport_pickup') || (type === 'drop' && pkg === 'airport_drop');
+          if (!mustBeAirport) {
+            airportAnchorCity = (pkg === 'airport_pickup' ? state.pickupCityName : state.dropCityName || '').trim().toLowerCase();
+            if (airportAnchorCity && !searchQuery.toLowerCase().includes(airportAnchorCity)) {
+              searchQuery = `${query}, ${airportAnchorCity}`;
+            }
+          }
+        }
+        const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&countrycodes=in&limit=8&addressdetails=1`;
         const searchReq = (typeof LOCATIONIQ_API_KEY !== 'undefined' && LOCATIONIQ_API_KEY)
-          ? fetch(`https://api.locationiq.com/v1/autocomplete?key=${encodeURIComponent(LOCATIONIQ_API_KEY)}&q=${encodeURIComponent(query)}&countrycodes=in&limit=6&dedupe=1&addressdetails=1`)
+          ? fetch(`https://api.locationiq.com/v1/autocomplete?key=${encodeURIComponent(LOCATIONIQ_API_KEY)}&q=${encodeURIComponent(searchQuery)}&countrycodes=in&limit=8&dedupe=1&addressdetails=1`)
               .then(r => r.ok ? r.json() : fetch(nomUrl, { headers: { 'Accept-Language': 'en' } }).then(x => x.json()))
           : fetch(nomUrl, { headers: { 'Accept-Language': 'en' } }).then(r => r.json());
         searchReq
@@ -2454,7 +2500,12 @@
                 data = data.filter(item => {
                   const n = (item.name || '').toLowerCase();
                   const d = (item.display_name || '').toLowerCase();
-                  return !n.includes('airport') && !d.includes('airport');
+                  if (n.includes('airport') || d.includes('airport')) return false;
+                  if (airportAnchorCity) {
+                    const ic = `${item.address?.city || ''} ${item.address?.town || ''} ${item.address?.state_district || ''} ${d}`.toLowerCase();
+                    return ic.includes(airportAnchorCity);
+                  }
+                  return true;
                 });
               }
             }
@@ -2501,7 +2552,16 @@
         document.getElementById('dropSuggestions').classList.add('hidden');
       }
       if (state.tripType === 'Airport Transfer' && state.pickupCityName && state.dropCityName && state.pickupCityName !== state.dropCityName) {
-        showToast('Airport Transfer rule: Pickup & Drop should be within the same city.', 'warning');
+        if (type === 'pickup') {
+          document.getElementById('pickupLocation').value = '';
+          state.pickupCoords = null; state.pickupCityName = ''; state.pickupStateName = '';
+        } else {
+          document.getElementById('dropLocation').value = '';
+          state.dropCoords = null; state.dropCityName = ''; state.dropStateName = '';
+        }
+        showToast('Airport Transfer sirf same city ke liye hai! Outstation (jaise Bhopal → Indore) ke liye One Way select karein.', 'error');
+        updateFareUI();
+        return;
       }
       if (state.pickupCoords && state.dropCoords && state.tripType !== 'Local Rental') calculateRoadDrivingDistance();
       else { updateFareUI(); updateRouteMap(); }
@@ -3318,7 +3378,16 @@
           if (doc.exists) { state.adminAirportRoutes = doc.data() || {}; updateFareUI(); }
         });
         db.collection('pricing_rules').doc('common_fares').onSnapshot(doc => {
-          if (doc.exists) { state.adminCommonFares = (doc.data() && doc.data().items) || {}; updateFareUI(); }
+          if (doc.exists) {
+            const cfd = doc.data() || {};
+            state.adminCommonFares = cfd.items || {};
+            const gd = cfd.globalDefaults || {};
+            if (Number(gd.driverAllowancePerDay) >= 0 && gd.driverAllowancePerDay !== undefined) DRIVER_ALLOWANCE_PER_DAY = Number(gd.driverAllowancePerDay);
+            if (Number(gd.carrierCharge) >= 0 && gd.carrierCharge !== undefined) CARRIER_CHARGE = Number(gd.carrierCharge);
+            if (Number(gd.nightAllowance) >= 0 && gd.nightAllowance !== undefined) NIGHT_ALLOWANCE_FEE = Number(gd.nightAllowance);
+            if (cfd.hillRules) state.adminHillRules = cfd.hillRules;
+            updateFareUI();
+          }
         }, () => {});
         db.collection('pricing_rules').doc('peak_time_rules').onSnapshot(doc => {
           if (doc.exists) { state.adminPeakRules = Array.isArray(doc.data().rules) ? doc.data().rules : []; updateFareUI(); }
@@ -3651,7 +3720,7 @@
     // EMAIL AUTOMATION WEBHOOK (Google Apps Script / Free Tier)
     // =========================================================
     const EMAIL_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbybi3O-RxLrFQZlaQzwS6anBD0CH8BslwN9lEoP1RjMD8I-bWrYFSz3cqKotX4Yei4_/exec"; // Paste your deployed Google Apps Script Web App URL here
-    const LOCATIONIQ_API_KEY = ""; // Paste your free LocationIQ API key (5,000 req/day) for fast India autocomplete
+    const LOCATIONIQ_API_KEY = "pk.b5b33931b50231387eb497b17be13df2"; // Paste your free LocationIQ API key (5,000 req/day) for fast India autocomplete
 
     function sendTripvyomEmail(eventType, bookingObj) {
       if (!EMAIL_WEBHOOK_URL || !bookingObj) return;
