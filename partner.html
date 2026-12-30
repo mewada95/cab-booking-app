@@ -617,8 +617,10 @@
           <div class="flex justify-between"><span>Total Distance Run:</span><b id="detailTotalKm" class="text-slate-900">0 KM</b></div>
           <div class="flex justify-between"><span>Waiting Time:</span><b id="detailWaiting" class="text-slate-900">0 Mins</b></div>
           <div class="flex justify-between pt-1 border-t border-slate-200"><span>Base Package Fare:</span><b id="detailBaseFare">₹0</b></div>
+          <div id="detailDriverAllowRow" class="hidden flex justify-between"><span>Driver Allowance:</span><b id="detailDriverAllowance" class="text-emerald-700">₹0</b></div>
           <div class="flex justify-between"><span>Extra KM Charge:</span><b id="detailExtraKm">₹0</b></div>
           <div class="flex justify-between"><span>Waiting Charge:</span><b id="detailWaitingCharge">₹0</b></div>
+          <div id="detailNightChargeRow" class="hidden flex justify-between"><span>Night Charge:</span><b id="detailNightCharge" class="text-rose-700">₹0</b></div>
           <div class="flex justify-between"><span>Toll / Parking / Carrier:</span><b id="detailExtras">₹0</b></div>
           <div class="flex justify-between pt-2 border-t border-slate-200 text-sm font-black text-slate-900">
             <span>Grand Total Bill:</span><span id="detailGrandTotal" class="text-blue-600">₹0</span>
@@ -2775,9 +2777,21 @@
         document.getElementById('detailRoute').textContent = `${b.from || '-'} → ${b.to || '-'}`;
         document.getElementById('detailTotalKm').textContent = `${b.totalKmRun || 0} KM`;
         document.getElementById('detailWaiting').textContent = `${b.waitingMins || 0} Mins`;
-        document.getElementById('detailBaseFare').textContent = formatCurrency(b.total || 0);
+        const _daVal = Number(b.driverAllowance || 0);
+        document.getElementById('detailBaseFare').textContent = formatCurrency((_daVal > 0 && Number(b.baseFare) > 0) ? b.baseFare : (b.total || 0));
+        const _daRow = document.getElementById('detailDriverAllowRow');
+        if (_daRow) {
+          _daRow.classList.toggle('hidden', _daVal <= 0);
+          document.getElementById('detailDriverAllowance').textContent = formatCurrency(_daVal);
+        }
         document.getElementById('detailExtraKm').textContent = formatCurrency(b.extraKmCharge || 0);
         document.getElementById('detailWaitingCharge').textContent = formatCurrency(b.waitingCharge || 0);
+        const _ncVal = Number(b.nightCharge || 0);
+        const _ncRow = document.getElementById('detailNightChargeRow');
+        if (_ncRow) {
+          _ncRow.classList.toggle('hidden', _ncVal <= 0);
+          document.getElementById('detailNightCharge').textContent = formatCurrency(_ncVal);
+        }
         document.getElementById('detailExtras').textContent = formatCurrency((Number(b.tollCharge) || 0) + (Number(b.parkingCharge) || 0) + (Number(b.carrierCharge) || 0));
         document.getElementById('detailGrandTotal').textContent = formatCurrency(grandTotal);
         document.getElementById('detailCashCollected').textContent = formatCurrency(cashCollected);
