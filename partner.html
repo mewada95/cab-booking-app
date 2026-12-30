@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Tripvyom Partner &amp; Driver App — Manage cab bookings, driver dispatch, live trip billing, and settlements on vendor.tripvyom.in." />
   <title>Tripvyom Partner &amp; Fleet Control</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
@@ -513,6 +514,10 @@
             <input id="billWaitingCharge" type="number" min="0" value="0" class="bill-input w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-800 focus:outline-none focus:border-blue-500" />
           </div>
           <div>
+            <label for="billExtraHrCharge" class="block font-medium text-slate-600 mb-0.5">Extra Hours Charge (₹)</label>
+            <input id="billExtraHrCharge" type="number" min="0" value="0" class="bill-input w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-800 focus:outline-none focus:border-blue-500" />
+          </div>
+          <div>
             <label for="billNight" class="block font-medium text-slate-600 mb-0.5">Night Charge (₹)</label>
             <input id="billNight" type="number" min="0" value="0" class="bill-input w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 font-semibold text-slate-800 focus:outline-none focus:border-blue-500" />
           </div>
@@ -619,6 +624,7 @@
           <div class="flex justify-between pt-1 border-t border-slate-200"><span>Base Package Fare:</span><b id="detailBaseFare">₹0</b></div>
           <div id="detailDriverAllowRow" class="hidden flex justify-between"><span>Driver Allowance:</span><b id="detailDriverAllowance" class="text-emerald-700">₹0</b></div>
           <div class="flex justify-between"><span>Extra KM Charge:</span><b id="detailExtraKm">₹0</b></div>
+          <div id="detailExtraHrRow" class="hidden flex justify-between"><span>Extra Hours Charge:</span><b id="detailExtraHr" class="text-purple-700">₹0</b></div>
           <div class="flex justify-between"><span>Waiting Charge:</span><b id="detailWaitingCharge">₹0</b></div>
           <div id="detailNightChargeRow" class="hidden flex justify-between"><span>Night Charge:</span><b id="detailNightCharge" class="text-rose-700">₹0</b></div>
           <div class="flex justify-between"><span>Toll / Parking / Carrier:</span><b id="detailExtras">₹0</b></div>
@@ -2685,19 +2691,20 @@
         const totalKmRun = endKm - startKm;
         const baseFare = Number(b.total) || 0;
         const extraKmCharge = Number(document.getElementById('billExtraKmCharge').value) || 0;
+        const extraHrCharge = Math.max(0, Number((document.getElementById('billExtraHrCharge') || {}).value) || 0);
         const waitingCharge = Math.max(0, Number(document.getElementById('billWaitingCharge').value) || 0);
         const nightCharge = Math.max(0, Number(document.getElementById('billNight').value) || 0);
         const tollCharge = Math.max(0, Number(document.getElementById('billToll').value) || 0);
         const parkingCharge = Math.max(0, Number(document.getElementById('billParking').value) || 0);
         const carrierCharge = Math.max(0, Number(document.getElementById('billCarrier').value) || 0);
 
-        const totalExtras = extraKmCharge + waitingCharge + nightCharge + tollCharge + parkingCharge + carrierCharge;
+        const totalExtras = extraKmCharge + extraHrCharge + waitingCharge + nightCharge + tollCharge + parkingCharge + carrierCharge;
         const grandTotal = baseFare + totalExtras;
         const waitingMins = parseInt(document.getElementById('displayWaitingTime').textContent, 10) || 0;
         const cashCollected = Math.max(0, Number(document.getElementById('billCashCollected').value) || grandTotal);
 
         // Commission excludes Toll & Parking
-        const commissionableFare = baseFare + extraKmCharge + waitingCharge + nightCharge + carrierCharge;
+        const commissionableFare = baseFare + extraKmCharge + extraHrCharge + waitingCharge + nightCharge + carrierCharge;
         const companyCommission = Math.round(commissionableFare * 0.15);
         const vendorPayout = grandTotal - companyCommission;
 
@@ -2710,7 +2717,7 @@
         finalBillingData = {
           docId: b.docId,
           endKm, totalKmRun, waitingMins,
-          extraKmCharge, waitingCharge, nightCharge,
+          extraKmCharge, extraHrCharge, waitingCharge, nightCharge,
           tollCharge, parkingCharge, carrierCharge,
           totalExtras, grandTotal,
           companyCommission, vendorPayout, cashCollected
@@ -2731,6 +2738,7 @@
           totalKmRun: d.totalKmRun,
           waitingMins: d.waitingMins,
           extraKmCharge: d.extraKmCharge,
+          extraHrCharge: d.extraHrCharge,
           waitingCharge: d.waitingCharge,
           nightCharge: d.nightCharge,
           tollCharge: d.tollCharge,
@@ -2785,6 +2793,12 @@
           document.getElementById('detailDriverAllowance').textContent = formatCurrency(_daVal);
         }
         document.getElementById('detailExtraKm').textContent = formatCurrency(b.extraKmCharge || 0);
+        const _ehVal = Number(b.extraHrCharge || 0);
+        const _ehRow = document.getElementById('detailExtraHrRow');
+        if (_ehRow) {
+          _ehRow.classList.toggle('hidden', _ehVal <= 0);
+          document.getElementById('detailExtraHr').textContent = formatCurrency(_ehVal);
+        }
         document.getElementById('detailWaitingCharge').textContent = formatCurrency(b.waitingCharge || 0);
         const _ncVal = Number(b.nightCharge || 0);
         const _ncRow = document.getElementById('detailNightChargeRow');
