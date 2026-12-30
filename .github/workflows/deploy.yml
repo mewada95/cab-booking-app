@@ -18,6 +18,17 @@ jobs:
           cp partner.html dist/vendor/index.html
           cp admin.html dist/admin/index.html
 
+          # Copy optimized images/ folder into all 3 sites
+          if [ -d "images" ]; then
+            cp -r images dist/customer/
+            cp -r images dist/vendor/
+            cp -r images dist/admin/
+          fi
+
+          # Copy SEO pack (sitemap, robots, directory & 100 route pages) into Customer site
+          cp robots.txt sitemap.xml routes.html route.html dist/customer/ 2>/dev/null || true
+          cp *-cab.html dist/customer/ 2>/dev/null || true
+
           # PWA manifests & service worker
           cp manifest-customer.json dist/customer/manifest.json
           cp manifest-partner.json dist/vendor/manifest.json
