@@ -1772,6 +1772,8 @@
               <td class="p-3.5 whitespace-nowrap">
                 <span class="font-extrabold text-slate-900 tabular-nums">${formatCurrency(total)}</span>
                 <p class="text-[10px] text-slate-500 mt-0.5 tabular-nums">Pick(45%): ${formatCurrency(pickupPay)}</p>
+                ${Number(b.driverAllowance || 0) > 0 ? `<p class="text-[9px] text-emerald-700 font-bold tabular-nums">Driver Allow: ${formatCurrency(Number(b.driverAllowance))}</p>` : ''}
+                ${Number(b.nightCharge || 0) > 0 ? `<p class="text-[9px] text-rose-700 font-bold tabular-nums">Night: ${formatCurrency(Number(b.nightCharge))}</p>` : ''}
                 ${(() => {
                   const explicit = Number(b.companyCommission);
                   const comm = isCancelled ? Math.max(0, Math.round(Number(b.vendorPenaltyShortfall) || 0)) : (explicit > 0 ? Math.round(explicit) : Math.max(0, Math.round(total * 0.15)));
