@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outstation Cab Booking Across India | Tripvyom.in</title>
+  <meta name="description" content="Book outstation cabs between any two Indian cities with ₹0 advance booking on Tripvyom.in." />
+  <link rel="icon" type="image/png" href="favicon.png" />
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#0f172a;background:#f8fafc;line-height:1.6}
+    .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+    header{background:#0f2554;color:#fff;padding:15px 0}
+    .brand{font-weight:900;font-size:20px;color:#fff;text-decoration:none}
+    .brand span{color:#fbbf24}
+    .hero{background:linear-gradient(135deg,#0f2554 0%,#1d4ed8 100%);color:#fff;padding:48px 0}
+    .hero h1{font-size:30px;font-weight:900;margin-bottom:10px}
+    .hero p{color:#dbeafe;margin-bottom:22px}
+    .btn{display:inline-block;background:#fbbf24;color:#0f2554;font-weight:900;padding:13px 24px;border-radius:14px;text-decoration:none}
+    .card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px;margin:24px 0}
+    footer{background:#0f172a;color:#94a3b8;font-size:13px;padding:22px 0;text-align:center}
+    footer a{color:#fbbf24;text-decoration:none}
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><a class="brand" href="https://tripvyom.in/">Trip<span>vyom</span></a></div></header>
+  <div class="hero">
+    <div class="wrap">
+      <h1 id="rTitle">All-India Outstation Cab Service</h1>
+      <p id="rDesc">Book verified AC One Way &amp; Round Trip cabs across 550+ Indian cities with ₹0 advance booking.</p>
+      <a class="btn" id="rBtn" href="https://tripvyom.in/">Check Live Fare &amp; Book</a>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="card">
+      <h2 style="color:#0f2554;margin-bottom:8px;">Why Book with Tripvyom?</h2>
+      <p style="font-size:14px;color:#475569;">₹0 advance online • 45% at pickup &amp; 55% at dropoff • Live read-only GPS tracking • 7 cab categories (Hatchback, Sedan, MUV, SUV, Tempo 12/16/23).</p>
+      <p style="margin-top:12px;"><a href="routes.html" style="color:#1d4ed8;font-weight:700;text-decoration:none;">← Browse Top 100 Popular Routes</a></p>
+    </div>
+  </div>
+  <footer><div class="wrap">Tripvyom Ventures • 24x7 Support: <a href="tel:+918889637244">+91-88896-37244</a></div></footer>
+  <script>
+    const p = new URLSearchParams(location.search);
+    const f = (p.get('from') || '').trim();
+    const t = (p.get('to') || '').trim();
+    if (f && t) {
+      document.title = f + ' to ' + t + ' Cab Booking | Tripvyom.in';
+      document.getElementById('rTitle').textContent = f + ' to ' + t + ' Cab Service';
+      document.getElementById('rDesc').textContent = 'Verified AC One Way & Round Trip taxis from ' + f + ' to ' + t + ' with ₹0 advance booking and live GPS tracking.';
+      document.getElementById('rBtn').textContent = 'Book ' + f + ' to ' + t + ' Cab Now';
+    }
+  </script>
+</body>
+</html>
