@@ -662,9 +662,6 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
                 </div>
-                <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
-                  <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
-                </p>
               </label>
 
               <!-- Sedan -->
@@ -687,9 +684,6 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
                 </div>
-                <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
-                  <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
-                </p>
               </label>
 
               <!-- MUV -->
@@ -712,9 +706,6 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
                 </div>
-                <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
-                  <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
-                </p>
               </label>
 
               <!-- SUV -->
@@ -737,9 +728,6 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
                 </div>
-                <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
-                  <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
-                </p>
               </label>
 
               <!-- Tempo Traveller / Mini Bus 12 Seater -->
@@ -762,9 +750,6 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
                 </div>
-                <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
-                  <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
-                </p>
               </label>
 
               <!-- Tempo Traveller / Mini Bus 16 Seater -->
@@ -787,9 +772,6 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
                 </div>
-                <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
-                  <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
-                </p>
               </label>
 
               <!-- Tempo Traveller / Mini Bus 23 Seater -->
@@ -812,9 +794,6 @@
                 <div class="flex flex-wrap items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-200/70 text-[10px] font-extrabold">
                   <span class="text-blue-700 bg-blue-100/80 px-2 py-0.5 rounded-md inc-km-tag">Included: 0 KM</span>
                 </div>
-                <p data-i18n="driverInc" class="text-[10px] text-emerald-700 font-bold mt-1.5 flex items-center gap-1">
-                  <i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)
-                </p>
               </label>
             </div>
 
@@ -944,8 +923,8 @@
                 <span id="summaryBaseLabel">Base Fare</span>
                 <span id="summaryBaseAmount" class="font-bold text-slate-900">₹0</span>
               </div>
-              <div class="flex justify-between text-slate-600 font-medium">
-                <span id="summaryDriverLabel">Driver Allowance (₹300 × 1 day)</span>
+              <div id="summaryDriverRow" class="hidden flex justify-between text-slate-600 font-medium">
+                <span id="summaryDriverLabel"></span>
                 <span id="summaryDriverAmount" class="font-bold text-emerald-700">₹0</span>
               </div>
               <div id="summaryCarrierRow" class="hidden flex justify-between text-slate-600 font-medium">
@@ -1149,9 +1128,9 @@
           <span id="receiptFareLabel">Base Fare</span>
           <span id="receiptBaseFare" class="font-extrabold text-slate-900">₹0</span>
         </div>
-        <div class="flex justify-between text-slate-700 font-semibold">
-          <span id="receiptDriverLabel">Driver Allowance</span>
-          <span id="receiptDriverAllowance" class="font-extrabold text-emerald-700">₹300</span>
+        <div id="receiptDriverRow" class="hidden flex justify-between text-slate-700 font-semibold">
+          <span id="receiptDriverLabel"></span>
+          <span id="receiptDriverAllowance" class="font-extrabold text-emerald-700">₹0</span>
         </div>
         <div id="receiptCarrierRow" class="hidden flex justify-between text-slate-700 font-semibold">
           <span>Roof Luggage Carrier</span>
@@ -1184,7 +1163,7 @@
           <div class="flex justify-between text-blue-950 font-semibold"><span>At Pickup (45% Fuel Allowance):</span><span id="receiptPickupAmount" class="font-extrabold text-slate-900">₹0</span></div>
           <div class="flex justify-between text-blue-950 font-semibold"><span>At Dropoff (55% Balance):</span><span id="receiptDropAmount" class="font-extrabold text-slate-900">₹0</span></div>
         </div>
-        <p class="text-[10px] text-slate-500 pt-1">Note: Toll Plaza, State Entry Tax, Parking &amp; applicable Night Allowance (10 PM–6 AM, ₹350/night) are paid directly to the driver as per actuals.</p>
+        <p class="text-[10px] text-slate-500 pt-1">Note: Toll Plaza, State Entry Tax, Parking &amp; applicable Night Charge (10 PM–6 AM; Local Rental if cab is free after 10:00 PM) are paid directly to the driver as per actuals.</p>
       </div>
 
       <div class="no-print grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
@@ -1501,9 +1480,8 @@
         <p data-i18n="cancelFree">• Cancellation more than 6 hours before pickup time is completely <b>FREE (₹0 penalty)</b>.</p>
         <p>• Cancellation within 6 hours of pickup incurs a <b>10% late cancellation fee (Minimum ₹300, Maximum ₹1,000)</b>.</p>
         <p>• Free waiting grace period is <b>45 minutes</b> from scheduled pickup; extra waiting is billed per minute/hour.</p>
-        <p class="font-bold text-slate-800 pt-1.5">2. Allowances, Hill Charges, Tolls &amp; Taxes</p>
-        <p data-i18n="driverAllowNote">• Driver Allowance (₹300/day) is included in the base booking summary.</p>
-        <p data-i18n="nightAllowNote">• <b>Night Allowance (10 PM – 6 AM):</b> ₹350/night for regular routes and ₹700/night for hill areas (payable directly to the driver).</p>
+        <p class="font-bold text-slate-800 pt-1.5">2. Night Charges, Hill Charges, Tolls &amp; Taxes</p>
+        <p data-i18n="nightAllowNote">• <b>Night Charge (10 PM – 6 AM):</b> ₹350/night for regular routes and ₹700/night for hill areas (payable directly to the driver). <b>Local Rental:</b> Night charge applies if the cab is released (free) after 10:00 PM.</p>
         <p>• <b>Hill Charges:</b> Applicable hill area charges apply extra on hill station routes.</p>
         <p>• Toll Plaza charges, State Entry Tax, and Parking fees are payable directly to the driver at actuals.</p>
         <p class="font-bold text-slate-800 pt-1.5">3. One Way Trip Rules</p>
@@ -1821,6 +1799,17 @@
     }
 
     function getTripDuration() {
+      if (state.tripType === 'Local Rental') {
+        const pTime = document.getElementById('pickupTime')?.value || '08:00';
+        const [ph, pm] = pTime.split(':').map(n => Number(n) || 0);
+        const startMins = (ph * 60) + pm;
+        const pkgVal = String(document.getElementById('localPackageSelect')?.value || '');
+        const hrMatch = pkgVal.match(/(\d+)\s*hr/i) || pkgVal.match(/^(\d+)_/);
+        const pkgHours = hrMatch ? Number(hrMatch[1]) : 8;
+        const endMins = startMins + (pkgHours * 60);
+        const hitsNight = (startMins >= 22 * 60) || (startMins < 6 * 60) || (endMins > 22 * 60);
+        return { days: 1, nights: hitsNight ? 1 : 0 };
+      }
       if (state.tripType !== 'Round Trip' && state.tripType !== 'Multi City') return { days: 1, nights: 0 };
       const pDate = document.getElementById('pickupDate')?.value;
       const dDate = document.getElementById('returnDropDate')?.value;
@@ -2274,23 +2263,43 @@
       const cabKey = _tvNormCab(vehicle);
       const tType = String(tripType || 'One Way').trim().toLowerCase();
 
-      // 1) Common Fare fallback when no CSV route overrides it
+      // 1) Common Fare fallback when no CSV route overrides it (NOW supports Local Rental even when dist === 0!)
       const cfItems = state.adminCommonFares || {};
-      if (!res.isCsvPackage && Object.keys(cfItems).length > 0 && dist > 0) {
+      const isLocalTrip = tType.includes('local');
+      const needsDist = !isLocalTrip;
+      const pickupFull = `${state.pickupCityName || ''} ${document.getElementById('pickupLocation')?.value || ''}`.toLowerCase();
+      const pickupSt = (state.pickupStateName || '').trim().toLowerCase();
+      if (!res.isCsvPackage && Object.keys(cfItems).length > 0 && (!needsDist || dist > 0 || isLocalTrip)) {
         const isMultiTripCf = document.querySelectorAll('.multi-city-stop-input').length > 0 || tType.includes('multi');
-        const kCity = `${tType}__${city}__${cabKey}`;
-        const kAll = `${tType}__all cities__${cabKey}`;
-        let cf = cfItems[kCity] || cfItems[kAll];
-        if (!cf && isMultiTripCf) {
-          cf = Object.values(cfItems).find(it => it && it.multiCityEnabled && _tvNormCab(it.cabType) === cabKey && (String(it.city || '').toLowerCase() === city || String(it.city || '').toLowerCase() === 'all cities'));
-        }
+        const allCf = Object.values(cfItems).filter(it => it && Number(it.baseFare) > 0 && _tvNormCab(it.cabType) === cabKey);
+        const tripMatched = allCf.filter(it => {
+          const itType = String(it.tripType || 'One Way').trim().toLowerCase();
+          return itType === tType || (isMultiTripCf && it.multiCityEnabled);
+        });
+        // Priority: (1) Exact city match -> (2) State-wide All Cities -> (3) Global All Cities
+        let cf = tripMatched.find(it => {
+          const ic = String(it.city || '').trim().toLowerCase();
+          return ic && ic !== 'all cities' && (ic === city || (pickupFull && pickupFull.includes(ic)));
+        }) || tripMatched.find(it => {
+          const ic = String(it.city || '').trim().toLowerCase();
+          const ist = String(it.state || 'All States').trim().toLowerCase();
+          return ic === 'all cities' && ist !== 'all states' && pickupSt && (pickupSt.includes(ist) || ist.includes(pickupSt));
+        }) || tripMatched.find(it => {
+          const ic = String(it.city || '').trim().toLowerCase();
+          return !ic || ic === 'all cities';
+        });
         if (cf && Number(cf.baseFare) > 0) {
           const incKm = Math.max(0, Number(cf.includedKm) || 0);
+          const incHr = Math.max(0, Number(cf.includedHr) || 0);
           const extraRate = Math.max(0, Number(cf.extraKmRate) || 0);
-          const extraKm = Math.max(0, Math.round(dist) - incKm);
+          const extraKm = isLocalTrip ? 0 : Math.max(0, Math.round(dist) - incKm);
           res.baseFare = Math.round(Number(cf.baseFare) + (extraKm * extraRate));
           res.extraKmRate = extraRate;
-          res.displayKm = `Inc: ${incKm} km${extraKm > 0 ? ' +' + extraKm + ' km' : ''}`;
+          res.extraHrRate = Math.max(0, Number(cf.extraHrRate) || 0);
+          res.includedHrNum = incHr;
+          res.displayKm = isLocalTrip && incHr > 0
+            ? `Inc: ${incHr} hr / ${incKm} km`
+            : `Inc: ${incKm} km${extraKm > 0 ? ' +' + extraKm + ' km' : ''}`;
           res.unavailable = false;
           res.isCommonFare = true;
           res.waitingEnabled = cf.waitingEnabled !== false;
@@ -2421,10 +2430,17 @@
       document.querySelectorAll('.inc-km-tag').forEach(el => { el.textContent = `Included: ${cur.displayKm}`; });
 
       document.getElementById('summarySubtitle').textContent = `${state.tripType} • ${state.selectedVehicle || 'Select a cab'}`;
-      document.getElementById('summaryBaseLabel').textContent = `Base Fare (${cur.displayKm})`;
+      const extraParts = [];
+      if (Number(cur.extraKmRate) > 0) extraParts.push(`Extra KM: ₹${cur.extraKmRate}/km`);
+      if (state.tripType === 'Local Rental' && Number(cur.extraHrRate) > 0) extraParts.push(`Extra Hr: ₹${cur.extraHrRate}/hr`);
+      document.getElementById('summaryBaseLabel').textContent = `Base Fare (${cur.displayKm})${extraParts.length ? ' • ' + extraParts.join(' | ') : ''}`;
       document.getElementById('summaryBaseAmount').textContent = formatINR(effectiveBaseFare);
-      document.getElementById('summaryDriverLabel').textContent = `Driver Allowance (₹300 × ${cur.driverDays} day${cur.driverDays > 1 ? 's' : ''})`;
-      document.getElementById('summaryDriverAmount').textContent = formatINR(driverAllowance);
+      const _sdRow = document.getElementById('summaryDriverRow');
+      if (_sdRow) {
+        _sdRow.classList.toggle('hidden', driverAllowance <= 0);
+        document.getElementById('summaryDriverLabel').textContent = `Driver Allowance (₹${DRIVER_ALLOWANCE_PER_DAY} × ${cur.driverDays} day${cur.driverDays > 1 ? 's' : ''})`;
+        document.getElementById('summaryDriverAmount').textContent = formatINR(driverAllowance);
+      }
 
       document.getElementById('summaryCarrierRow').classList.toggle('hidden', carrierFee === 0);
       document.getElementById('summaryCarrierAmount').textContent = `+${formatINR(carrierFee)}`;
@@ -2437,9 +2453,16 @@
       document.getElementById('summaryDropPay').textContent = formatINR(dropPay);
 
       const nightNote = document.getElementById('summaryNightNote');
-      if (duration.nights > 0) {
+      if (state.tripType === 'Local Rental') {
         nightNote.classList.remove('hidden');
-        nightNote.textContent = `Night Allowance (10 PM–6 AM): ₹350 × ${duration.nights} night(s) = ₹${duration.nights * 350} (paid directly to driver).`;
+        if (duration.nights > 0) {
+          nightNote.textContent = `Night Charge (Local — cab free after 10 PM / 10 PM–6 AM): ₹${NIGHT_ALLOWANCE_FEE} (paid directly to driver).`;
+        } else {
+          nightNote.textContent = `Night Charge: ₹${NIGHT_ALLOWANCE_FEE} applies only if the cab is free after 10:00 PM (paid directly to driver).`;
+        }
+      } else if (duration.nights > 0) {
+        nightNote.classList.remove('hidden');
+        nightNote.textContent = `Night Charge (10 PM–6 AM): ₹${NIGHT_ALLOWANCE_FEE} × ${duration.nights} night(s) = ₹${duration.nights * NIGHT_ALLOWANCE_FEE} (paid directly to driver).`;
       } else {
         nightNote.classList.add('hidden');
       }
@@ -2559,7 +2582,7 @@
           document.getElementById('dropLocation').value = '';
           state.dropCoords = null; state.dropCityName = ''; state.dropStateName = '';
         }
-        showToast('Airport Transfer sirf same city ke liye hai! Outstation (jaise Bhopal → Indore) ke liye One Way select karein.', 'error');
+        showToast('Airport Transfer is available for same-city trips only. Please select One Way for outstation routes (e.g., Bhopal → Indore).', 'error');
         updateFareUI();
         return;
       }
@@ -2780,7 +2803,7 @@
       if (!body || !f) return;
       body.innerHTML = `
         <div class="flex justify-between text-slate-700 font-semibold"><span>Base Fare (${escapeHtml(f.displayKm)})</span><span>${formatINR(f.baseFare)}</span></div>
-        <div class="flex justify-between text-slate-700 font-semibold"><span>Driver Allowance (₹300 × ${f.driverDays} day${f.driverDays > 1 ? 's' : ''})</span><span class="text-emerald-700">${formatINR(f.driverAllowance)}</span></div>
+        ${Number(f.driverAllowance || 0) > 0 ? `<div class="flex justify-between text-slate-700 font-semibold"><span>Driver Allowance (₹${DRIVER_ALLOWANCE_PER_DAY} × ${f.driverDays} day${f.driverDays > 1 ? 's' : ''})</span><span class="text-emerald-700">${formatINR(f.driverAllowance)}</span></div>` : ''}
         ${f.carrierFee > 0 ? `<div class="flex justify-between text-slate-700 font-semibold"><span>Roof Luggage Carrier</span><span>+${formatINR(f.carrierFee)}</span></div>` : ''}
         ${f.discount > 0 ? `<div class="flex justify-between text-emerald-700 font-bold"><span>Coupon (${escapeHtml(state.appliedCoupon)})</span><span>-${formatINR(f.discount)}</span></div>` : ''}
         <div class="border-t border-slate-200 pt-2.5 flex justify-between text-sm font-black text-blue-950"><span>Total Payable</span><span>${formatINR(f.total)}</span></div>
@@ -2789,7 +2812,7 @@
           <div class="flex justify-between font-semibold"><span>At Pickup (45%)</span><span class="font-extrabold">${formatINR(f.pickupPay)}</span></div>
           <div class="flex justify-between font-semibold"><span>At Drop (55%)</span><span class="font-extrabold">${formatINR(f.dropPay)}</span></div>
         </div>
-        ${f.nights > 0 ? `<p class="text-[11px] text-rose-700 font-bold">Night Allowance (10 PM–6 AM): ₹350 × ${f.nights} = ${formatINR(f.nights * 350)} (direct to driver).</p>` : ''}
+        ${f.nights > 0 ? `<p class="text-[11px] text-rose-700 font-bold">${state.tripType === 'Local Rental' ? `Night Charge (Local — cab free after 10 PM): ${formatINR(NIGHT_ALLOWANCE_FEE)} (direct to driver).` : `Night Charge (10 PM–6 AM): ${formatINR(NIGHT_ALLOWANCE_FEE)} × ${f.nights} = ${formatINR(f.nights * NIGHT_ALLOWANCE_FEE)} (direct to driver).`}</p>` : (state.tripType === 'Local Rental' ? `<p class="text-[11px] text-slate-600 font-semibold">Night Charge: ${formatINR(NIGHT_ALLOWANCE_FEE)} if cab is free after 10:00 PM (direct to driver).</p>` : '')}
         <p class="text-[11px] text-slate-500">Toll, State Tax &amp; Parking are extra as per actuals.</p>`;
     }
 
@@ -2815,22 +2838,26 @@
         showToast('Please fill all required fields and select a valid route.', 'error');
         return;
       }
-      const nightText = f.nights > 0 ? `₹350 × ${f.nights} = ${formatINR(f.nights * 350)} (Direct to driver)` : '₹350/night if travel occurs between 10 PM – 6 AM (Direct to driver)';
+      const nightText = state.tripType === 'Local Rental'
+        ? (f.nights > 0 ? `${formatINR(NIGHT_ALLOWANCE_FEE)} (Cab free after 10:00 PM • Direct to driver)` : `${formatINR(NIGHT_ALLOWANCE_FEE)} applies if cab is free after 10:00 PM (Direct to driver)`)
+        : (f.nights > 0 ? `${formatINR(NIGHT_ALLOWANCE_FEE)} × ${f.nights} = ${formatINR(f.nights * NIGHT_ALLOWANCE_FEE)} (Direct to driver)` : `${formatINR(NIGHT_ALLOWANCE_FEE)}/night if travel occurs between 10 PM – 6 AM (Direct to driver)`);
       document.getElementById('previewModalBody').innerHTML = `
         <div class="space-y-1">
           <p><span class="text-slate-400 font-bold">From:</span> <strong class="text-slate-900">${escapeHtml(from)}</strong></p>
-          <p><span class="text-slate-400 font-bold">To:</span> <strong class="text-slate-900">${escapeHtml(to)}</strong></p>
+          <p><span class="text-slate-400 font-bold">${state.tripType === 'Local Rental' ? 'Package:' : 'To:'}</span> <strong class="text-slate-900">${escapeHtml(state.tripType === 'Local Rental' ? (f.displayKm || 'Local Rental') : to)}</strong></p>
           <p><span class="text-slate-400 font-bold">Vehicle:</span> <strong class="text-slate-900">${escapeHtml(state.selectedVehicle)} (${escapeHtml(getResolvedBookingType())})</strong></p>
           <p><span class="text-slate-400 font-bold">Pickup:</span> <strong class="text-slate-900">${escapeHtml(document.getElementById('pickupDate').value)} • ${formatDisplayTime(document.getElementById('pickupTime').value)}</strong></p>
         </div>
         <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-1.5">
           <div class="flex justify-between text-sm font-black text-blue-800"><span>Total Confirm Fare</span><span>${formatINR(f.total)}</span></div>
           <hr class="border-slate-200" />
-          <p>Base Fare: <strong>${formatINR(f.baseFare)}</strong></p>
-          <p>Driver Allowance: <strong>${formatINR(f.driverAllowance)}</strong> (Included)</p>
+          <p>Base Fare (${escapeHtml(f.displayKm || '')}): <strong>${formatINR(f.baseFare)}</strong></p>
+          ${Number(f.driverAllowance || 0) > 0 ? `<p>Driver Allowance: <strong>${formatINR(f.driverAllowance)}</strong> (₹${DRIVER_ALLOWANCE_PER_DAY} × ${f.driverDays} day${f.driverDays > 1 ? 's' : ''})</p>` : ''}
+          ${Number(f.extraKmRate) > 0 ? `<p class="text-slate-700">Extra KM Charge: <strong>₹${Number(f.extraKmRate)}/km</strong> (beyond included km)</p>` : ''}
+          ${state.tripType === 'Local Rental' && Number(f.extraHrRate) > 0 ? `<p class="text-slate-700">Extra Hour Charge: <strong>₹${Number(f.extraHrRate)}/hr</strong> (beyond included hrs)</p>` : ''}
           ${f.carrierFee > 0 ? `<p>Roof Luggage Carrier: <strong>+${formatINR(f.carrierFee)}</strong></p>` : ''}
           ${f.discount > 0 ? `<p class="text-emerald-700 font-bold">Promo (${escapeHtml(state.appliedCoupon)}): -${formatINR(f.discount)}</p>` : ''}
-          <p class="text-rose-700">Night Allowance: <strong>${nightText}</strong></p>
+          <p class="text-rose-700">Night Charge: <strong>${nightText}</strong></p>
           <p class="text-blue-700 font-bold">Toll, State Tax &amp; Parking Extra (Paid directly)</p>
         </div>`;
       openModal('previewModal');
@@ -2875,6 +2902,7 @@
         includedKm: f.includedKmNum || state.distanceKm || 56,
         includedKmLabel: f.displayKm,
         extraKmRate: f.extraKmRate || CAB_CONFIG[state.selectedVehicle]?.extraKmRate || 12,
+        extraHrRate: Number(f.extraHrRate) || 0,
         waitingGraceMin: f.waitingGraceMin || 45,
         date,
         time: formatDisplayTime(rawTime),
@@ -2948,7 +2976,13 @@
       if (data.flightNotes || data.flightNumber) { notesRow.classList.remove('hidden'); document.getElementById('receiptNotes').textContent = data.flightNotes || data.flightNumber; }
       else notesRow.classList.add('hidden');
       document.getElementById('receiptBaseFare').textContent = formatINR(data.baseFare || 0);
-      document.getElementById('receiptDriverAllowance').textContent = formatINR(data.driverAllowance || DRIVER_ALLOWANCE_PER_DAY);
+      const _rdRow = document.getElementById('receiptDriverRow');
+      const _rdAmt = Number(data.driverAllowance || 0);
+      if (_rdRow) {
+        _rdRow.classList.toggle('hidden', _rdAmt <= 0);
+        document.getElementById('receiptDriverLabel').textContent = 'Driver Allowance';
+        document.getElementById('receiptDriverAllowance').textContent = formatINR(_rdAmt);
+      }
       document.getElementById('receiptTotalFare').textContent = formatINR(data.total || 0);
       document.getElementById('receiptPickupAmount').textContent = formatINR(data.pickupPay || 0);
       document.getElementById('receiptDropAmount').textContent = formatINR(data.dropPay || 0);
@@ -3478,9 +3512,8 @@
         minScheduleToast: 'Please select a pickup time at least 1 hour from now.',
         exclNotice: 'Toll charges, State Entry Tax, and Parking fees are not included in the base fare and must be paid directly.',
         cancelFree: '• Cancellation more than 6 hours before pickup time is completely <b>FREE (₹0 penalty)</b>.',
-        driverAllowNote: '• Driver Allowance (₹300/day) is included in the base booking summary.',
-        nightAllowNote: '• Night Allowance (10 PM – 6 AM): ₹350/night for regular routes and ₹700/night for hill areas (payable directly to the driver).',
-        driverInc: '<i class="fa-solid fa-check text-[9px]"></i> Driver Allowance inc. (₹300/day)',
+        nightAllowNote: '• <b>Night Charge (10 PM – 6 AM):</b> ₹350/night for regular routes and ₹700/night for hill areas (payable directly to the driver). <b>Local Rental:</b> Night charge applies if the cab is released (free) after 10:00 PM.',
+        driverInc: '',
         vehHatchback: 'Hatchback',
         vehHatchbackSub: 'WagonR, Swift, Celerio or similar • 4 seats • AC',
         vehSedan: 'Sedan',
@@ -3505,9 +3538,8 @@
         minScheduleToast: 'कृपया अभी से कम से कम 1 घंटा बाद का पिकअप समय चुनें।',
         exclNotice: 'टोल शुल्क, राज्य प्रवेश कर और पार्किंग शुल्क मूल किराए में शामिल नहीं हैं और इनका भुगतान सीधे करना होगा।',
         cancelFree: '• पिकअप समय से 6 घंटे पहले रद्दीकरण बिल्कुल <b>निःशुल्क (₹0 शुल्क)</b> है।',
-        driverAllowNote: '• ड्राइवर भत्ता (₹300/दिन) मूल बुकिंग सारांश में शामिल है।',
-        nightAllowNote: '• रात्रि भत्ता (रात 10 बजे – सुबह 6 बजे, ₹350/रात), टोल प्लाज़ा, राज्य प्रवेश कर और पार्किंग शुल्क सीधे ड्राइवर को देय होते हैं।',
-        driverInc: '<i class="fa-solid fa-check text-[9px]"></i> ड्राइवर भत्ता शामिल (₹300/दिन)',
+        nightAllowNote: '• <b>रात्रि शुल्क (रात 10 बजे – सुबह 6 बजे):</b> सामान्य रूट ₹350/रात और हिल एरिया ₹700/रात (सीधे ड्राइवर को देय)। <b>लोकल रेंटल:</b> अगर कैब रात 10:00 बजे के बाद फ्री होती है तो रात्रि शुल्क लागू होगा।',
+        driverInc: '',
         vehHatchback: 'हैचबैक',
         vehHatchbackSub: 'वैगनआर, स्विफ्ट, सेलेरियो या इसी के समान • 4 सीट • एसी',
         vehSedan: 'सेडान',
@@ -3755,7 +3787,7 @@
         ['Driver Allowance', Number(d.driverAllowance || 0)],
         ['Extra KM Charge', Number(d.extraKmCharge || 0)],
         ['Waiting Charge', Number(d.waitingCharge || 0)],
-        ['Night Allowance', Number(d.nightCharge || 0)],
+        ['Night Charge', Number(d.nightCharge || 0)],
         ['Toll / Parking', Number(d.tollParking || 0) + Number(d.tollCharge || 0) + Number(d.parkingCharge || 0)]
       ].filter(r => r[1] > 0);
       const disc = Number(d.couponDiscount || 0);
