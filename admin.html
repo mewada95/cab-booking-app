@@ -913,13 +913,13 @@
       </div>
 
       <p class="text-[10px] text-slate-400 leading-relaxed">
-        Authorized emails: <code>admin@tripvyom.in</code>, <code>mewada1995@gmail.com</code>, <code>mewada95@gmail.com</code>
+        Authorized emails: <code><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="7312171e1a1d3307011a03050a1c1e5d1a1d">[email&#160;protected]</a></code>, <code><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="caa7afbdabaeabfbf3f3ff8aada7aba3a6e4a9a5a7">[email&#160;protected]</a></code>, <code><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="d4b9b1a3b5b0b5ede194b3b9b5bdb8fab7bbb9">[email&#160;protected]</a></code>
       </p>
     </div>
   </div>
 
   <!-- SCRIPT ENGINE -->
-  <script>
+  <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
     (function () {
       'use strict';
 
@@ -3481,6 +3481,15 @@
             <div id="cfSelectedCitiesBox" class="hidden mt-1.5 flex flex-wrap gap-1 items-center"></div>
             <div id="cfCityDropdown" class="hidden absolute z-[200] left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-56 overflow-y-auto text-[11px]"></div>
           </div>
+          <div class="relative" id="cfDestCityWrap">
+            <label class="block text-[10px] font-bold text-slate-600 mb-1">Destination City <span class="text-slate-400 font-semibold">(Optional)</span></label>
+            <div class="relative">
+              <i class="fa-solid fa-location-dot text-slate-400 text-[10px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="cfDestCity" type="text" autocomplete="off" value="" placeholder="Optional (any destination)" onfocus="window.openCityPicker('cfDestCity')" oninput="window.filterCityPicker('cfDestCity')" class="w-full bg-white border border-slate-200 rounded-xl pl-7 pr-7 py-2 font-bold text-slate-800 focus:outline-none focus:border-blue-600" />
+              <button type="button" onclick="window.clearCityPicker('cfDestCity')" title="Clear" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs px-1">×</button>
+            </div>
+            <div id="cfDestCityDropdown" class="hidden absolute z-[200] left-0 right-0 mt-1 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-56 overflow-y-auto text-[11px]"></div>
+          </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 mb-1">Cab Category</label>
             <select id="cfCabType" onchange="window.loadSelectedCommonFare()" class="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-2 font-bold text-slate-800">
@@ -3903,8 +3912,10 @@
     window.commonFaresCache = {};
     window.peakTimeRulesCache = [];
 
-    function _cfKey(trip, city, cab) {
-      return `${String(trip || 'One Way').trim().toLowerCase()}__${String(city || 'All Cities').trim().toLowerCase()}__${String(cab || 'Sedan').trim().toLowerCase()}`;
+    function _cfKey(trip, city, cab, destCity) {
+      const base = `${String(trip || 'One Way').trim().toLowerCase()}__${String(city || 'All Cities').trim().toLowerCase()}__${String(cab || 'Sedan').trim().toLowerCase()}`;
+      const d = String(destCity || '').trim().toLowerCase();
+      return (d && d !== 'all cities' && d !== 'any destination') ? `${base}__to__${d}` : base;
     }
 
     async function _loadPricingExtras() {
@@ -3950,6 +3961,10 @@
       const grid = document.getElementById('cfCoreInputsGrid');
 
       const isLocal = (tt === 'Local Rental');
+      const showDest = (tt === 'One Way' || tt === 'Round Trip');
+      const destWrap = document.getElementById('cfDestCityWrap');
+      if (destWrap) destWrap.classList.toggle('hidden', !showDest);
+      if (!showDest) { const de = document.getElementById('cfDestCity'); if (de) de.value = ''; }
       if (incHrWrap) incHrWrap.classList.toggle('hidden', !isLocal);
       if (exHrWrap) exHrWrap.classList.toggle('hidden', !isLocal);
       if (grid) grid.className = isLocal ? 'grid grid-cols-2 sm:grid-cols-3 gap-2.5' : 'grid grid-cols-2 sm:grid-cols-4 gap-2.5';
@@ -4016,10 +4031,13 @@
       }
     };
     window.loadSelectedCommonFare = function() {
+      const _ttVal = document.getElementById('cfTripType').value;
+      const _destVal = (_ttVal === 'One Way' || _ttVal === 'Round Trip') ? (document.getElementById('cfDestCity')?.value || '').trim() : '';
       const key = _cfKey(
-        document.getElementById('cfTripType').value,
+        _ttVal,
         document.getElementById('cfCity').value,
-        document.getElementById('cfCabType').value
+        document.getElementById('cfCabType').value,
+        _destVal
       );
       const item = window.commonFaresCache[key];
       if (!item) return;
@@ -4153,6 +4171,8 @@
       if (!citiesToSave.length) citiesToSave = ['All Cities'];
 
       const stateVal = (document.getElementById('cfState') && document.getElementById('cfState').value) || 'All States';
+      const rawDest = (tripType === 'One Way' || tripType === 'Round Trip') ? (document.getElementById('cfDestCity')?.value || '').trim() : '';
+      const destCity = (rawDest && rawDest.toLowerCase() !== 'all cities' && rawDest.toLowerCase() !== 'any destination') ? rawDest : '';
       const baseFare = Math.max(0, Number(document.getElementById('cfBaseFare').value) || 0);
       const includedKm = Math.max(0, Number(document.getElementById('cfIncludedKm').value) || 0);
       const extraKmRate = Math.max(0, Number(document.getElementById('cfExtraKmRate').value) || 0);
@@ -4166,9 +4186,9 @@
       const nowIso = new Date().toISOString();
 
       for (const city of citiesToSave) {
-        const key = _cfKey(tripType, city, cabType);
+        const key = _cfKey(tripType, city, cabType, destCity);
         window.commonFaresCache[key] = {
-          state: stateVal, tripType, city, cabType,
+          state: stateVal, tripType, city, destCity, cabType,
           baseFare, includedKm, extraKmRate, includedHr, extraHrRate,
           nightAllowance, waitingEnabled, waitFreeMin, waitRatePerMin,
           multiCityEnabled, updatedAt: nowIso
@@ -4179,9 +4199,10 @@
         if (window.firebase && firebase.firestore) {
           await firebase.firestore().collection('pricing_rules').doc('common_fares').set({ items: window.commonFaresCache }, { merge: true });
         }
+        const destSuffix = destCity ? ` → ${destCity}` : '';
         const msg = citiesToSave.length > 1
-          ? `Common Fare saved for ${citiesToSave.length} cities: ${citiesToSave.join(', ')} (${tripType} • ${cabType})`
-          : `Common Fare saved: ${tripType} • ${citiesToSave[0]} • ${cabType}`;
+          ? `Common Fare saved for ${citiesToSave.length} cities: ${citiesToSave.join(', ')}${destSuffix} (${tripType} • ${cabType})`
+          : `Common Fare saved: ${tripType} • ${citiesToSave[0]}${destSuffix} • ${cabType}`;
         if (typeof showToast === 'function') showToast(msg, 'success');
         window.cfSelectedCities = [];
         window.renderCfSelectedCities();
@@ -4197,6 +4218,7 @@
       window.renderCfSelectedCities();
       document.getElementById('cfTripType').value = it.tripType || 'One Way';
       document.getElementById('cfCity').value = it.city || 'All Cities';
+      const _destEl = document.getElementById('cfDestCity'); if (_destEl) _destEl.value = it.destCity || '';
       document.getElementById('cfCabType').value = it.cabType || 'Sedan';
       window.onCfTripTypeChange();
     };
@@ -4230,7 +4252,7 @@
       const _escCf = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       tbody.innerHTML = entries.map(([k, it]) => `
         <tr class="hover:bg-slate-50">
-          <td class="p-2 font-bold text-slate-800">${_ttBadge(it.tripType)} ${_escCf(it.city)}<br><span class="text-slate-600">${_escCf(it.cabType)}</span>${it.multiCityEnabled ? ' <span class="bg-indigo-100 text-indigo-800 px-1 rounded text-[8px] font-black">MULTI-CITY</span>' : ''}</td>
+          <td class="p-2 font-bold text-slate-800">${_ttBadge(it.tripType)} ${_escCf(it.city)}${it.destCity ? ` <span class="text-blue-700 font-black">→ ${_escCf(it.destCity)}</span>` : ''}<br><span class="text-slate-600">${_escCf(it.cabType)}</span>${it.multiCityEnabled ? ' <span class="bg-indigo-100 text-indigo-800 px-1 rounded text-[8px] font-black">MULTI-CITY</span>' : ''}</td>
           <td class="p-2 font-bold tabular-nums">₹${it.baseFare} / ${it.includedKm} km${it.tripType === 'Round Trip' ? ' <span class="text-emerald-700 text-[9px] font-semibold">(min/day)</span>' : ''}${it.tripType === 'Local Rental' ? `<br><span class="text-purple-700 font-bold">${it.includedHr || 8} hrs inc.</span>` : ''}</td>
           <td class="p-2 font-bold tabular-nums">₹${it.extraKmRate}/km${it.tripType === 'Local Rental' ? `<br><span class="text-purple-700 font-bold">Extra Hr: ₹${it.extraHrRate || 0}/hr</span>` : ''}<br><span class="text-slate-400 font-normal">${it.tripType === 'Local Rental' ? 'Night (>10 PM)' : (it.tripType === 'Round Trip' ? 'Night/night' : 'Night')}: ₹${it.nightAllowance || 0}</span></td>
           <td class="p-2 tabular-nums">${it.waitingEnabled !== false ? `Free ${it.waitFreeMin}m<br>₹${it.waitRatePerMin}/min` : '<span class="text-slate-400">Off</span>'}</td>
@@ -4243,7 +4265,7 @@
     window.printCommonFarePdf = function() {
       const entries = Object.values(window.commonFaresCache || {});
       const _ep = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-      const rows = entries.map(it => `<tr><td>${_ep(it.tripType)}</td><td>${_ep(it.city)}</td><td>${_ep(it.cabType)}</td><td>₹${Number(it.baseFare)||0}</td><td>${Number(it.includedKm)||0} km${it.tripType === 'Local Rental' ? ` / ${Number(it.includedHr)||8} hr` : ''}</td><td>₹${Number(it.extraKmRate)||0}/km${it.tripType === 'Local Rental' ? `<br>Extra Hr: ₹${Number(it.extraHrRate)||0}/hr` : ''}</td><td>${it.waitingEnabled !== false ? `Free ${Number(it.waitFreeMin)||0}m, ₹${Number(it.waitRatePerMin)||0}/min` : 'Off'}</td><td>₹${Number(it.nightAllowance)||0}</td></tr>`).join('');
+      const rows = entries.map(it => `<tr><td>${_ep(it.tripType)}</td><td>${_ep(it.city)}${it.destCity ? ` → ${_ep(it.destCity)}` : ''}</td><td>${_ep(it.cabType)}</td><td>₹${Number(it.baseFare)||0}</td><td>${Number(it.includedKm)||0} km${it.tripType === 'Local Rental' ? ` / ${Number(it.includedHr)||8} hr` : ''}</td><td>₹${Number(it.extraKmRate)||0}/km${it.tripType === 'Local Rental' ? `<br>Extra Hr: ₹${Number(it.extraHrRate)||0}/hr` : ''}</td><td>${it.waitingEnabled !== false ? `Free ${Number(it.waitFreeMin)||0}m, ₹${Number(it.waitRatePerMin)||0}/min` : 'Off'}</td><td>₹${Number(it.nightAllowance)||0}</td></tr>`).join('');
       const w = window.open('', '_blank');
       if (!w) { alert('Please allow popups to print PDF rate card.'); return; }
       w.document.write(`<html><head><title>Tripvyom Common Fare Rate Card</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#0f2554;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>Tripvyom — Common Fare &amp; Waiting Time Rate Card</h1><p>Generated: ${new Date().toLocaleString('en-IN')}</p><table><thead><tr><th>Trip</th><th>City</th><th>Cab</th><th>Base Fare</th><th>Inc KM / Hr</th><th>Extra KM / Hr</th><th>Waiting Rule</th><th>Night Allow.</th></tr></thead><tbody>${rows || '<tr><td colspan="8">No rules saved.</td></tr>'}</tbody></table><script>window.print();<\/script></body></html>`);
@@ -4680,8 +4702,9 @@
         }
         return;
       }
-      if (el) el.value = cityName;
+      if (el) el.value = (inputId === 'cfDestCity' && cityName === 'All Cities') ? '' : cityName;
       if (dd) dd.classList.add('hidden');
+      if (inputId === 'cfDestCity' && typeof window.loadSelectedCommonFare === 'function') window.loadSelectedCommonFare();
       if (inputId === 'simCity' && typeof window.runPeakFareSimulator === 'function') window.runPeakFareSimulator();
     };
 
