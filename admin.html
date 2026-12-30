@@ -1774,6 +1774,7 @@
                 <p class="text-[10px] text-slate-500 mt-0.5 tabular-nums">Pick(45%): ${formatCurrency(pickupPay)}</p>
                 ${Number(b.driverAllowance || 0) > 0 ? `<p class="text-[9px] text-emerald-700 font-bold tabular-nums">Driver Allow: ${formatCurrency(Number(b.driverAllowance))}</p>` : ''}
                 ${Number(b.nightCharge || 0) > 0 ? `<p class="text-[9px] text-rose-700 font-bold tabular-nums">Night: ${formatCurrency(Number(b.nightCharge))}</p>` : ''}
+                ${Number(b.extraHrCharge || 0) > 0 ? `<p class="text-[9px] text-purple-700 font-bold tabular-nums">Extra Hr: ${formatCurrency(Number(b.extraHrCharge))}</p>` : ''}
                 ${(() => {
                   const explicit = Number(b.companyCommission);
                   const comm = isCancelled ? Math.max(0, Math.round(Number(b.vendorPenaltyShortfall) || 0)) : (explicit > 0 ? Math.round(explicit) : Math.max(0, Math.round(total * 0.15)));
@@ -4226,9 +4227,10 @@
         if (tt === 'Airport Transfer') return '<span class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[8px] font-black uppercase mr-1">Airport</span>';
         return '<span class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-[8px] font-black uppercase mr-1">One Way</span>';
       };
+      const _escCf = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       tbody.innerHTML = entries.map(([k, it]) => `
         <tr class="hover:bg-slate-50">
-          <td class="p-2 font-bold text-slate-800">${_ttBadge(it.tripType)} ${it.city}<br><span class="text-slate-600">${it.cabType}</span>${it.multiCityEnabled ? ' <span class="bg-indigo-100 text-indigo-800 px-1 rounded text-[8px] font-black">MULTI-CITY</span>' : ''}</td>
+          <td class="p-2 font-bold text-slate-800">${_ttBadge(it.tripType)} ${_escCf(it.city)}<br><span class="text-slate-600">${_escCf(it.cabType)}</span>${it.multiCityEnabled ? ' <span class="bg-indigo-100 text-indigo-800 px-1 rounded text-[8px] font-black">MULTI-CITY</span>' : ''}</td>
           <td class="p-2 font-bold tabular-nums">₹${it.baseFare} / ${it.includedKm} km${it.tripType === 'Round Trip' ? ' <span class="text-emerald-700 text-[9px] font-semibold">(min/day)</span>' : ''}${it.tripType === 'Local Rental' ? `<br><span class="text-purple-700 font-bold">${it.includedHr || 8} hrs inc.</span>` : ''}</td>
           <td class="p-2 font-bold tabular-nums">₹${it.extraKmRate}/km${it.tripType === 'Local Rental' ? `<br><span class="text-purple-700 font-bold">Extra Hr: ₹${it.extraHrRate || 0}/hr</span>` : ''}<br><span class="text-slate-400 font-normal">${it.tripType === 'Local Rental' ? 'Night (>10 PM)' : (it.tripType === 'Round Trip' ? 'Night/night' : 'Night')}: ₹${it.nightAllowance || 0}</span></td>
           <td class="p-2 tabular-nums">${it.waitingEnabled !== false ? `Free ${it.waitFreeMin}m<br>₹${it.waitRatePerMin}/min` : '<span class="text-slate-400">Off</span>'}</td>
@@ -4240,7 +4242,8 @@
     };
     window.printCommonFarePdf = function() {
       const entries = Object.values(window.commonFaresCache || {});
-      const rows = entries.map(it => `<tr><td>${it.tripType}</td><td>${it.city}</td><td>${it.cabType}</td><td>₹${it.baseFare}</td><td>${it.includedKm} km${it.tripType === 'Local Rental' ? ` / ${it.includedHr || 8} hr` : ''}</td><td>₹${it.extraKmRate}/km${it.tripType === 'Local Rental' ? `<br>Extra Hr: ₹${it.extraHrRate || 0}/hr` : ''}</td><td>${it.waitingEnabled !== false ? `Free ${it.waitFreeMin}m, ₹${it.waitRatePerMin}/min` : 'Off'}</td><td>₹${it.nightAllowance || 0}</td></tr>`).join('');
+      const _ep = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      const rows = entries.map(it => `<tr><td>${_ep(it.tripType)}</td><td>${_ep(it.city)}</td><td>${_ep(it.cabType)}</td><td>₹${Number(it.baseFare)||0}</td><td>${Number(it.includedKm)||0} km${it.tripType === 'Local Rental' ? ` / ${Number(it.includedHr)||8} hr` : ''}</td><td>₹${Number(it.extraKmRate)||0}/km${it.tripType === 'Local Rental' ? `<br>Extra Hr: ₹${Number(it.extraHrRate)||0}/hr` : ''}</td><td>${it.waitingEnabled !== false ? `Free ${Number(it.waitFreeMin)||0}m, ₹${Number(it.waitRatePerMin)||0}/min` : 'Off'}</td><td>₹${Number(it.nightAllowance)||0}</td></tr>`).join('');
       const w = window.open('', '_blank');
       if (!w) { alert('Please allow popups to print PDF rate card.'); return; }
       w.document.write(`<html><head><title>Tripvyom Common Fare Rate Card</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#0f2554;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>Tripvyom — Common Fare &amp; Waiting Time Rate Card</h1><p>Generated: ${new Date().toLocaleString('en-IN')}</p><table><thead><tr><th>Trip</th><th>City</th><th>Cab</th><th>Base Fare</th><th>Inc KM / Hr</th><th>Extra KM / Hr</th><th>Waiting Rule</th><th>Night Allow.</th></tr></thead><tbody>${rows || '<tr><td colspan="8">No rules saved.</td></tr>'}</tbody></table><script>window.print();<\/script></body></html>`);
