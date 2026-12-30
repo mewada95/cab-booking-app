@@ -2342,17 +2342,41 @@
           const itType = String(it.tripType || 'One Way').trim().toLowerCase();
           return itType === tType || (isMultiTripCf && it.multiCityEnabled);
         });
-        // Priority: (1) Exact city match -> (2) State-wide All Cities -> (3) Global All Cities
+        const dropFull = `${state.dropCityName || ''} ${document.getElementById('dropLocation')?.value || ''}`.toLowerCase();
+        const dropCityVal = (document.getElementById('dropLocation')?.value || '').trim();
+        const dropCity = dropCityVal ? dropCityVal.split(',')[0].trim().toLowerCase() : '';
+        const _matchCity = (ic) => ic && ic !== 'all cities' && (ic === city || (pickupFull && pickupFull.includes(ic)));
+        const _matchDest = (id) => id && id !== 'all cities' && id !== 'any destination' && (id === dropCity || (dropFull && dropFull.includes(id)));
+        const _noDest = (id) => !id || id === 'all cities' || id === 'any destination';
+        const _matchState = (ic, ist) => ic === 'all cities' && ist !== 'all states' && pickupSt && (pickupSt.includes(ist) || ist.includes(pickupSt));
+        const _isGlobal = (ic) => !ic || ic === 'all cities';
+        // Priority: (1) City + Dest -> (2) City + Any -> (3) State + Dest -> (4) State + Any -> (5) Global + Dest -> (6) Global + Any
         let cf = tripMatched.find(it => {
           const ic = String(it.city || '').trim().toLowerCase();
-          return ic && ic !== 'all cities' && (ic === city || (pickupFull && pickupFull.includes(ic)));
+          const id = String(it.destCity || '').trim().toLowerCase();
+          return _matchCity(ic) && _matchDest(id);
+        }) || tripMatched.find(it => {
+          const ic = String(it.city || '').trim().toLowerCase();
+          const id = String(it.destCity || '').trim().toLowerCase();
+          return _matchCity(ic) && _noDest(id);
         }) || tripMatched.find(it => {
           const ic = String(it.city || '').trim().toLowerCase();
           const ist = String(it.state || 'All States').trim().toLowerCase();
-          return ic === 'all cities' && ist !== 'all states' && pickupSt && (pickupSt.includes(ist) || ist.includes(pickupSt));
+          const id = String(it.destCity || '').trim().toLowerCase();
+          return _matchState(ic, ist) && _matchDest(id);
         }) || tripMatched.find(it => {
           const ic = String(it.city || '').trim().toLowerCase();
-          return !ic || ic === 'all cities';
+          const ist = String(it.state || 'All States').trim().toLowerCase();
+          const id = String(it.destCity || '').trim().toLowerCase();
+          return _matchState(ic, ist) && _noDest(id);
+        }) || tripMatched.find(it => {
+          const ic = String(it.city || '').trim().toLowerCase();
+          const id = String(it.destCity || '').trim().toLowerCase();
+          return _isGlobal(ic) && _matchDest(id);
+        }) || tripMatched.find(it => {
+          const ic = String(it.city || '').trim().toLowerCase();
+          const id = String(it.destCity || '').trim().toLowerCase();
+          return _isGlobal(ic) && _noDest(id);
         });
         if (cf && Number(cf.baseFare) > 0) {
           const incKm = Math.max(0, Number(cf.includedKm) || 0);
