@@ -4571,14 +4571,16 @@
       if (!email || !email.includes('@')) { alert('Pehle valid Staff/Admin email address daalo.'); return; }
       if (password.length < 6) { alert('Password kam se kam 6 characters ka hona chahiye.'); return; }
       try {
-        if (!window.firebase || typeof firebase.initializeApp !== 'function' || typeof firebaseConfig === 'undefined') {
-          alert('Firebase Auth ready nahi hai.');
+        const primaryCfg = (window.firebase && firebase.apps && firebase.apps[0] && firebase.apps[0].options)
+          || (typeof firebaseConfig !== 'undefined' ? firebaseConfig : null);
+        if (!window.firebase || typeof firebase.initializeApp !== 'function' || !primaryCfg) {
+          alert('Firebase Auth ready nahi hai. Please page refresh karke dobara try karein.');
           return;
         }
         // Secondary app instance prevents signing out the currently logged-in Super Admin
         let secApp;
         const existing = firebase.apps.find(a => a.name === 'secondaryAdminAuth');
-        secApp = existing || firebase.initializeApp(firebaseConfig, 'secondaryAdminAuth');
+        secApp = existing || firebase.initializeApp(primaryCfg, 'secondaryAdminAuth');
         await secApp.auth().createUserWithEmailAndPassword(email, password);
         await secApp.auth().signOut();
         document.getElementById('staffPasswordInput').value = '';
