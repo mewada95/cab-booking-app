@@ -369,6 +369,25 @@
   src="https://www.facebook.com/tr?id=1435686825103878&ev=PageView&noscript=1"
   /></noscript>
   <!-- End Meta Pixel Code -->
+  <script>
+  // TripVyom Meta Pixel: auto-track WhatsApp & Call button clicks as Contact events
+  (function () {
+    document.addEventListener('click', function (e) {
+      try {
+        if (typeof fbq !== 'function') return;
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) return;
+        var href = (a.getAttribute('href') || '').trim().toLowerCase();
+        var page = window.location.pathname || '/';
+        if (href.indexOf('wa.me/91') !== -1 || href.indexOf('api.whatsapp.com/send?phone=') !== -1) {
+          fbq('track', 'Contact', { content_name: 'WhatsApp', content_category: page });
+        } else if (href.indexOf('tel:') === 0) {
+          fbq('track', 'Contact', { content_name: 'Phone Call', content_category: page });
+        }
+      } catch (_) {}
+    }, true);
+  })();
+  </script>
 </head>
 <body class="min-h-screen relative overflow-x-hidden">
 
@@ -3434,7 +3453,7 @@
       const to = document.getElementById('receiptDrop').textContent;
       const total = document.getElementById('receiptTotalFare').textContent;
       const msg = encodeURIComponent(`Booking ID: ${id}\nRoute: ${from} to ${to}\nTotal Fare: ${total}`);
-      window.open(`https://wa.me/918889637244?text=${msg}`, '_blank', 'noopener');
+      try { if (typeof fbq === 'function') fbq('track', 'Contact', { content_name: 'WhatsApp', content_category: window.location.pathname || '/' }); } catch (_) {} window.open(`https://wa.me/918889637244?text=${msg}`, '_blank', 'noopener');
     }
 
     function renderCustomerBroadcasts(list) {
