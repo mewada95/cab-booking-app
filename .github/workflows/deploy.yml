@@ -10,6 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Add Meta Pixel to route pages
+        run: python3 add_meta_pixel_routes.py
+
       - name: Prepare folders, PWA files & Firebase Hosting config
         run: |
           mkdir -p dist/customer/.well-known dist/vendor/.well-known dist/admin
