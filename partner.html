@@ -165,19 +165,27 @@
       <div class="flex flex-wrap items-start justify-between gap-2">
         <div class="min-w-0">
           <p class="text-[11px] font-black flex items-center gap-1.5 flex-wrap">
-            <i class="fa-solid fa-wallet text-amber-400"></i> Vendor Commission Wallet (15%)
+            <i class="fa-solid fa-wallet text-amber-400"></i> Vendor Commission Wallet (<span id="walletCommPctLabel">15</span>%)
             <span id="walletLockBadge" class="text-[9px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">UNLOCKED</span>
           </p>
           <p class="text-[10px] text-blue-100 mt-0.5 leading-snug">
             Account: <strong class="text-amber-300">PAVAN KUMAR MEWADA</strong> • <span class="font-mono">BHARATPE2G0E0N1X1P76444@unitype</span>
           </p>
         </div>
-        <button type="button" id="walletPayDueBtn" onclick="openBharatPeModal(window.__lastUnpaidBookingDocId || '', window.__lastWalletDueAmount || '')" class="bg-amber-400 hover:bg-amber-300 text-[#0f2554] font-extrabold text-[11px] px-3.5 py-2 rounded-xl shadow-sm transition shrink-0">
-          <i class="fa-solid fa-qrcode mr-1"></i> Open QR &amp; Submit UTR
-        </button>
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button type="button" id="walletPaySecurityBtn" onclick="openBharatPeModal('', window.__securityShortfall || 1000, 'security')" class="hidden bg-sky-400 hover:bg-sky-300 text-[#0f2554] font-extrabold text-[11px] px-3 py-2 rounded-xl shadow-sm transition">
+            <i class="fa-solid fa-shield-halved mr-1"></i> Pay Security
+          </button>
+          <button type="button" id="walletLoadBtn" onclick="openBharatPeModal('', 1000, 'wallet')" class="bg-emerald-400 hover:bg-emerald-300 text-[#0f2554] font-extrabold text-[11px] px-3 py-2 rounded-xl shadow-sm transition">
+            <i class="fa-solid fa-plus-circle mr-1"></i> Load Wallet
+          </button>
+          <button type="button" id="walletPayDueBtn" onclick="openBharatPeModal(window.__lastUnpaidBookingDocId || '', window.__lastWalletDueAmount || '', 'commission')" class="bg-amber-400 hover:bg-amber-300 text-[#0f2554] font-extrabold text-[11px] px-3 py-2 rounded-xl shadow-sm transition">
+            <i class="fa-solid fa-qrcode mr-1"></i> Open QR &amp; Submit UTR
+          </button>
+        </div>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center bg-white/10 rounded-xl p-2.5 border border-white/10">
-        <div>
+      <div id="walletStatsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center bg-white/10 rounded-xl p-2.5 border border-white/10">
+        <div id="walletSecurityBox">
           <p class="text-[9px] uppercase tracking-wider text-sky-200 font-bold">Security Amount</p>
           <p id="walletSecurityAmt" class="text-xs font-black text-sky-200 tabular-nums mt-0.5">₹0</p>
         </div>
@@ -186,7 +194,7 @@
           <p id="walletTotalPaid" class="text-xs font-black text-emerald-300 tabular-nums mt-0.5">₹0</p>
         </div>
         <div class="sm:border-l border-white/15">
-          <p class="text-[9px] uppercase tracking-wider text-blue-200 font-bold">15% Comm.</p>
+          <p class="text-[9px] uppercase tracking-wider text-blue-200 font-bold"><span id="walletCommPctTile">15</span>% Comm.</p>
           <p id="walletTotalComm" class="text-xs font-black text-white tabular-nums mt-0.5">₹0</p>
         </div>
         <div id="walletDueBox" class="sm:border-l border-white/15">
@@ -195,9 +203,12 @@
         </div>
       </div>
       <p id="walletPendingNote" class="hidden text-[10px] text-amber-200 bg-amber-500/20 border border-amber-400/30 rounded-lg px-2.5 py-1.5 font-semibold"></p>
-      <p id="walletMinSecWarning" class="hidden text-[10px] text-amber-100 bg-amber-600/30 border border-amber-400/40 rounded-lg px-2.5 py-1.5 font-semibold">
-        <i class="fa-solid fa-shield-halved text-amber-300 mr-1"></i> Minimum <strong>₹1,000 Security Deposit</strong> mandatory. Any cancellation penalty is adjusted from Security Deposit.
-      </p>
+      <div id="walletMinSecWarning" class="hidden text-[10px] text-amber-100 bg-amber-600/30 border border-amber-400/40 rounded-lg px-2.5 py-2 font-semibold flex flex-wrap items-center justify-between gap-2">
+        <span id="walletMinSecText"><i class="fa-solid fa-shield-halved text-amber-300 mr-1"></i> Minimum <strong>₹1,000 Security Deposit</strong> mandatory. Any cancellation penalty is adjusted from Security Deposit.</span>
+        <button type="button" id="walletMinSecPayBtn" onclick="openBharatPeModal('', window.__securityShortfall || 1000, 'security')" class="bg-amber-400 hover:bg-amber-300 text-[#0f2554] font-black px-2.5 py-1 rounded-lg text-[10px] shrink-0 transition">
+          <i class="fa-solid fa-qrcode mr-1"></i> Pay Shortfall
+        </button>
+      </div>
       <div class="pt-1 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 text-[10px] text-blue-100">
         <span><i class="fa-solid fa-headset text-amber-300 mr-1"></i> <a href="tel:+918889637244" class="hover:underline font-bold">+91-88896-37244</a> • <a href="mailto:support@tripvyom.in" class="hover:underline font-bold">support@tripvyom.in</a></span>
         <button type="button" onclick="openVendorTermsModal()" class="text-amber-300 hover:text-amber-200 font-extrabold underline underline-offset-2 cursor-pointer">
@@ -1784,7 +1795,7 @@
         const explicit = Number(b.companyCommission);
         if (explicit > 0) return Math.round(explicit);
         const fare = Number(b.grandTotal || b.total) || 0;
-        return Math.max(0, Math.round(fare * 0.15));
+        const _p = (typeof window._effectiveCommPct === 'function') ? window._effectiveCommPct() : 15; return Math.max(0, Math.round(fare * (_p / 100)));
       }
 
       function computeVendorWallet(rides) {
@@ -1870,7 +1881,7 @@
         myAssignedRides.forEach(b => {
           if (b.status !== 'Cancelled') {
             const fare = Number(b.grandTotal || b.total) || 0;
-            const comm = Number(b.companyCommission) || Math.round((Number(b.total) || 0) * 0.15);
+            const _pComm = (typeof window._effectiveCommPct === 'function') ? window._effectiveCommPct() : 15; const comm = Number(b.companyCommission) || Math.round((Number(b.total) || 0) * (_pComm / 100));
             cutTotal += comm;
             netPayoutTotal += (b.vendorPayout !== undefined ? Number(b.vendorPayout) : (fare - comm));
           }
@@ -1896,9 +1907,37 @@
         const wDue = document.getElementById('walletTotalDue');
         const wBtn = document.getElementById('walletPayDueBtn');
         const wNote = document.getElementById('walletPendingNote');
-        if (wSec) wSec.textContent = formatCurrency(wallet.securityDeposit || 0);
+        const secDepEnabled = window.__securityDepositEnabled !== false;
+        const MIN_SEC_DEPOSIT = Math.max(0, Math.round(Number(window.__minSecurityDeposit !== undefined ? window.__minSecurityDeposit : 1000)));
+        const curSecAmt = Math.max(0, Math.round(Number(wallet.securityDeposit) || 0));
+        const secShortfall = secDepEnabled ? Math.max(0, MIN_SEC_DEPOSIT - curSecAmt) : 0;
+        window.__securityShortfall = secShortfall;
+        if (wSec) wSec.textContent = formatCurrency(curSecAmt);
+        const _curCommPct = (typeof window._effectiveCommPct === 'function') ? window._effectiveCommPct() : 15;
+        const _wPctLbl = document.getElementById('walletCommPctLabel'); if (_wPctLbl) _wPctLbl.textContent = String(_curCommPct);
+        const _wPctTile = document.getElementById('walletCommPctTile'); if (_wPctTile) _wPctTile.textContent = String(_curCommPct);
+        const wSecBox = document.getElementById('walletSecurityBox');
+        const wStatsGrid = document.getElementById('walletStatsGrid');
+        if (wSecBox) wSecBox.classList.toggle('hidden', !secDepEnabled);
+        if (wStatsGrid) wStatsGrid.className = secDepEnabled
+          ? 'grid grid-cols-2 sm:grid-cols-4 gap-2 text-center bg-white/10 rounded-xl p-2.5 border border-white/10'
+          : 'grid grid-cols-3 gap-2 text-center bg-white/10 rounded-xl p-2.5 border border-white/10';
         const wMinWarn = document.getElementById('walletMinSecWarning');
-        if (wMinWarn) wMinWarn.classList.toggle('hidden', !isLoggedVendor || (wallet.securityDeposit || 0) >= 1000);
+        const wMinText = document.getElementById('walletMinSecText');
+        const wMinBtn = document.getElementById('walletMinSecPayBtn');
+        const wSecBtn = document.getElementById('walletPaySecurityBtn');
+        const needsSec = isLoggedVendor && secDepEnabled && secShortfall > 0;
+        if (wMinWarn) wMinWarn.classList.toggle('hidden', !needsSec);
+        if (wMinText && needsSec) {
+          wMinText.innerHTML = `<i class="fa-solid fa-shield-halved text-amber-300 mr-1"></i> Security Deposit balance <strong>${formatCurrency(curSecAmt)}</strong> / ${formatCurrency(MIN_SEC_DEPOSIT)}. Pending shortfall: <strong>${formatCurrency(secShortfall)}</strong> (QR par exact ${formatCurrency(secShortfall)} hi dikhega).`;
+        }
+        if (wMinBtn && needsSec) {
+          wMinBtn.innerHTML = `<i class="fa-solid fa-qrcode mr-1"></i> Pay ${formatCurrency(secShortfall)} Now`;
+        }
+        if (wSecBtn) {
+          wSecBtn.classList.toggle('hidden', !needsSec);
+          if (needsSec) wSecBtn.innerHTML = `<i class="fa-solid fa-shield-halved mr-1"></i> Pay Security ${formatCurrency(secShortfall)}`;
+        }
         if (wComm) wComm.textContent = formatCurrency(wallet.totalCommission);
         if (wPaid) wPaid.textContent = formatCurrency((wallet.walletCredit || 0) + (wallet.totalVerifiedPaid || 0));
         const wDueBox = document.getElementById('walletDueBox');
@@ -1967,7 +2006,7 @@
             </div>` : '';
           availableContainer.innerHTML = walletLockBanner + availableLeads.map(b => {
             const totalFare = Number(b.total) || 0;
-            const fee15 = Math.round(totalFare * 0.15);
+            const _pFee = (typeof window._effectiveCommPct === 'function') ? window._effectiveCommPct() : 15; const fee15 = Math.round(totalFare * (_pFee / 100));
             const vendorNet = totalFare - fee15;
             const pickupFuel = Number(b.pickupPay) || Math.round(totalFare * 0.45);
             const dropBal = totalFare - pickupFuel;
@@ -2044,18 +2083,27 @@
         } else {
           myRidesContainer.innerHTML = myAssignedRides.map(b => {
             const totalFare = Number(b.grandTotal || b.total) || 0;
-            const comm = Number(b.companyCommission) || Math.round((Number(b.total) || 0) * 0.15);
+            const _pComm = (typeof window._effectiveCommPct === 'function') ? window._effectiveCommPct() : 15; const comm = Number(b.companyCommission) || Math.round((Number(b.total) || 0) * (_pComm / 100));
             const vendorNet = b.vendorPayout !== undefined ? Number(b.vendorPayout) : (totalFare - comm);
             const isDriverAssigned = Boolean(b.driverName && b.cabNumber);
             const rawDist = b.includedKm || b.distance || b.kmLimit || b.baseKm || b.packageKm || 'Standard';
             const mapUrl = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(b.from || '')}&destination=${encodeURIComponent(b.to || '')}`;
+            const _ps = String(b.vendorPaymentStatus || '').toLowerCase();
+            const _commSettled = _ps === 'verified' || (!wallet.isWalletLocked && wallet.totalDue <= 0);
+            const _isClosed = isTripCompleted(b.status) || b.status === 'Cancelled';
+            const _commLocked = !!(window.__requireCommBeforeConfirm && !_commSettled && !_isClosed);
+            const _revealHrs = Number(window.__phoneWindowHours || 6);
+            const _pickupMs = (typeof window._tvGetPickupMs === 'function') ? window._tvGetPickupMs(b.date, b.time) : null;
+            const _hrsLeft = _pickupMs !== null ? ((_pickupMs - Date.now()) / 3600000) : null;
+            const _phoneTimeLocked = !!(!_commLocked && window.__phoneWindowEnabled && !_isClosed && _hrsLeft !== null && _hrsLeft > _revealHrs);
+            const _canShowCustomerPhone = !_commLocked && !_phoneTimeLocked;
 
             return `
-              <div class="bg-white rounded-3xl p-4 border border-slate-200 shadow-sm text-xs space-y-3">
+              <div class="bg-white rounded-3xl p-4 border ${_commLocked ? 'border-amber-300' : 'border-slate-200'} shadow-sm text-xs space-y-3">
                 <div class="flex justify-between items-center pb-2 border-b border-slate-100">
                   <span class="font-mono font-bold text-blue-700">${escapeHtml(b.bookingId || b.docId)}</span>
-                  <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] ${isTripCompleted(b.status) ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800'}">
-                    ${escapeHtml(b.status || 'Confirmed')}
+                  <span class="px-2.5 py-0.5 rounded-full font-bold text-[10px] ${_commLocked ? 'bg-amber-100 text-amber-900' : (isTripCompleted(b.status) ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800')}">
+                    ${_commLocked ? 'Awaiting 15% Fee' : escapeHtml(b.status || 'Confirmed')}
                   </span>
                 </div>
 
@@ -2073,13 +2121,21 @@
                   </div>
                 </div>
 
+                ${_commLocked ? `
+                <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-300 text-[11px] space-y-1.5">
+                  <p class="font-black text-amber-950 flex items-center gap-1.5"><i class="fa-solid fa-lock text-amber-600"></i> Booking &amp; Customer Details Locked</p>
+                  <p class="text-[10px] text-amber-900">15% commission (${formatCurrency(comm)}) pay &amp; verify hone ke baad hi booking confirm hogi aur customer details dikhengi.</p>
+                  ${!isDriverMode ? `<button type="button" data-action="pay-bharatpe" data-doc-id="${escapeHtml(b.docId)}" data-amount="${comm}" class="mt-1 bg-amber-500 hover:bg-amber-400 text-[#0f2554] font-black px-3 py-1.5 rounded-lg text-[10px] transition"><i class="fa-solid fa-qrcode mr-1"></i> Pay ${formatCurrency(comm)} to Unlock</button>` : ''}
+                </div>` : `
                 <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200/70 text-[11px] flex justify-between items-center gap-2">
                   <div>
                     <p class="text-slate-400 uppercase font-bold text-[9px]">Passenger</p>
                     <p class="font-bold text-slate-800">${escapeHtml(b.name || '-')}</p>
                   </div>
-                  ${b.phone ? `<a href="tel:${encodeURIComponent(b.phone)}" class="inline-flex items-center gap-1 text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 font-bold"><i class="fa-solid fa-phone text-[9px]"></i> ${escapeHtml(b.phone)}</a>` : ''}
-                </div>
+                  ${b.phone ? (_phoneTimeLocked
+                    ? `<span class="inline-flex items-center gap-1 text-amber-800 bg-amber-50 px-2.5 py-1 rounded-lg border border-amber-200 font-bold text-[10px]"><i class="fa-solid fa-clock text-[9px]"></i> ${escapeHtml(window._tvMaskPhone ? window._tvMaskPhone(b.phone) : 'Locked')} • ${_revealHrs}h before</span>`
+                    : `<a href="tel:${encodeURIComponent(b.phone)}" class="inline-flex items-center gap-1 text-blue-600 bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200 font-bold"><i class="fa-solid fa-phone text-[9px]"></i> ${escapeHtml(b.phone)}</a>`) : ''}
+                </div>`}
 
                 <div class="p-2.5 rounded-xl border ${isDriverAssigned ? 'bg-emerald-50/70 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'} space-y-1.5">
                   <div class="flex justify-between items-center gap-2">
@@ -2100,7 +2156,7 @@
                     <a href="${getDriverWhatsAppUrl(b)}" target="_blank" rel="noopener" class="mt-2 w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
                       <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp Driver (Trip Link)
                     </a>` : ''}` : `<p class="text-[10px] text-amber-800">Assign a driver above to share driver details with the customer.</p>`}
-                  ${(!isDriverMode && getCustomerWhatsAppUrl(b, isTripCompleted(b.status) ? 'bill' : (isDriverAssigned ? 'driver' : 'accepted'))) ? `
+                  ${(!isDriverMode && _canShowCustomerPhone && getCustomerWhatsAppUrl(b, isTripCompleted(b.status) ? 'bill' : (isDriverAssigned ? 'driver' : 'accepted'))) ? `
                     <a href="${getCustomerWhatsAppUrl(b, isTripCompleted(b.status) ? 'bill' : (isDriverAssigned ? 'driver' : 'accepted'))}" target="_blank" rel="noopener" class="mt-1.5 w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2 px-3 rounded-xl text-[11px] flex items-center justify-center gap-1.5 shadow-sm transition">
                       <i class="fa-brands fa-whatsapp text-sm"></i> ${isTripCompleted(b.status) ? 'WhatsApp Customer (PDF Bill Link)' : (isDriverAssigned ? 'WhatsApp Customer (Driver + Live Link)' : 'WhatsApp Customer (Booking Confirmed)')}
                     </a>` : ''}
@@ -2112,7 +2168,7 @@
                 </div>
                 <div class="pt-1">
                   ${(() => {
-                    const feeAmt = Math.max(0, Number(b.companyCommission) || Math.round((Number(b.total) || 0) * 0.15));
+                    const _pAmt = (typeof window._effectiveCommPct === 'function') ? window._effectiveCommPct() : 15; const feeAmt = Math.max(0, Number(b.companyCommission) || Math.round((Number(b.total) || 0) * (_pAmt / 100)));
                     const ps = String(b.vendorPaymentStatus || '').toLowerCase();
                     if (ps === 'verified') {
                       return `<div class="bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl px-3 py-2 text-[10px] font-bold flex items-center justify-between"><span><i class="fa-solid fa-circle-check mr-1"></i> Fee Verified (${formatCurrency(b.vendorPaymentAmount || feeAmt)})</span><span class="font-mono text-[9px]">UTR: ${escapeHtml(b.vendorPaymentUtr || '')}</span></div>`;
@@ -2705,7 +2761,7 @@
 
         // Commission excludes Toll & Parking
         const commissionableFare = baseFare + extraKmCharge + extraHrCharge + waitingCharge + nightCharge + carrierCharge;
-        const companyCommission = Math.round(commissionableFare * 0.15);
+        const _pAccept = (typeof window._effectiveCommPct === 'function') ? window._effectiveCommPct() : 15; const companyCommission = Math.round(commissionableFare * (_pAccept / 100));
         const vendorPayout = grandTotal - companyCommission;
 
         document.getElementById('popupBookingId').textContent = b.bookingId || b.docId;
@@ -2776,7 +2832,7 @@
         const b = allBookingsCache.find(item => item.docId === docId);
         if (!b) return;
         const grandTotal = Number(b.grandTotal || b.total) || 0;
-        const comm = Number(b.companyCommission) || Math.round((Number(b.total) || 0) * 0.15);
+        const _pComm = (typeof window._effectiveCommPct === 'function') ? window._effectiveCommPct() : 15; const comm = Number(b.companyCommission) || Math.round((Number(b.total) || 0) * (_pComm / 100));
         const payout = b.vendorPayout !== undefined ? Number(b.vendorPayout) : (grandTotal - comm);
         // Fix: prioritize actual recorded cashCollected over grandTotal
         const cashCollected = b.cashCollected !== undefined ? Number(b.cashCollected) : grandTotal;
@@ -2971,7 +3027,7 @@
         </div>
         <div class="bg-white border border-slate-200 rounded-2xl p-2.5 flex flex-col items-center gap-2 shadow-inner">
           <div id="bpDynamicAmountBadge" class="w-full bg-blue-50 border border-blue-200 text-blue-900 rounded-xl px-3 py-1.5 text-[11px] font-black flex items-center justify-between">
-            <span><i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Auto QR Amount (15%)</span>
+            <span id="bpModeTitle"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Auto QR Amount (15%)</span>
             <span id="bpQrAmountText" class="text-blue-700 font-black tabular-nums">Enter Amount</span>
           </div>
           <img id="bpQrImage" src="images/asset-13-5b3e491bc7f9.webp" data-static-src="images/asset-13-5b3e491bc7f9.webp" alt="BharatPe QR - PAVAN KUMAR MEWADA" class="w-52 max-w-full rounded-xl object-contain" />
@@ -2985,9 +3041,17 @@
         </div>
         <div class="text-left space-y-2 pt-1 border-t border-slate-100">
           <input type="hidden" id="bpTargetDocId" value="" />
+          <input type="hidden" id="bpPayMode" value="commission" />
+          <div id="bpWalletChips" class="hidden flex flex-wrap gap-1.5">
+            <button type="button" onclick="setBpQuickAmount(500)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg text-[10px] font-black">+₹500</button>
+            <button type="button" onclick="setBpQuickAmount(1000)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg text-[10px] font-black">+₹1,000</button>
+            <button type="button" onclick="setBpQuickAmount(2000)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg text-[10px] font-black">+₹2,000</button>
+            <button type="button" onclick="setBpQuickAmount(5000)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-lg text-[10px] font-black">+₹5,000</button>
+          </div>
           <div>
-            <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Amount Paid (₹)</label>
+            <label id="bpPayAmountLabel" class="block text-[10px] font-bold text-slate-600 mb-0.5">Amount Paid (₹)</label>
             <input id="bpPayAmount" type="number" min="1" placeholder="e.g. 450" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-blue-600" />
+            <p id="bpSecurityLockNote" class="hidden text-[9px] text-sky-800 font-semibold mt-1"><i class="fa-solid fa-lock mr-1"></i> Exact shortfall amount locked — jitna required security deposit se kam hai, utna hi QR par set hai.</p>
           </div>
           <div>
             <label class="block text-[10px] font-bold text-slate-600 mb-0.5">12-Digit UPI UTR / Ref No.</label>
@@ -3001,18 +3065,29 @@
     </div>
   </div>
   <script>
+    window.setBpQuickAmount = function(val) {
+      const amtEl = document.getElementById('bpPayAmount');
+      if (!amtEl || amtEl.readOnly) return;
+      amtEl.value = String(val);
+      updateBharatPeQrAmount();
+    };
     window.updateBharatPeQrAmount = function() {
       const amtEl = document.getElementById('bpPayAmount');
       const imgEl = document.getElementById('bpQrImage');
       const amtTxt = document.getElementById('bpQrAmountText');
       const upiBtn = document.getElementById('bpOpenUpiAppBtn');
       const upiBtnAmt = document.getElementById('bpUpiBtnAmt');
+      const modeEl = document.getElementById('bpPayMode');
+      const mode = (modeEl && modeEl.value) || 'commission';
       if (!imgEl) return;
       const amt = Math.max(0, Math.round(Number(amtEl && amtEl.value) || 0));
       const staticSrc = imgEl.getAttribute('data-static-src') || imgEl.src;
       const upiId = 'BHARATPE2G0E0N1X1P76444@unitype';
       const pn = encodeURIComponent('PAVAN KUMAR MEWADA');
-      const tn = encodeURIComponent('Tripvyom 15% Commission');
+      const noteRaw = mode === 'security'
+        ? 'Tripvyom Security Deposit'
+        : (mode === 'wallet' ? 'Tripvyom Wallet Load' : 'Tripvyom 15% Commission');
+      const tn = encodeURIComponent(noteRaw);
       if (amt > 0) {
         const upiUri = `upi://pay?pa=${upiId}&pn=${pn}&am=${amt}&cu=INR&tn=${tn}`;
         imgEl.onerror = function() { this.onerror = null; this.src = staticSrc; };
@@ -3030,20 +3105,55 @@
         if (upiBtn) upiBtn.classList.add('hidden');
       }
     };
-    window.openBharatPeModal = function(docId, prefillAmount) {
-      if (docId && typeof currentAcceptedBookings !== 'undefined' && Array.isArray(currentAcceptedBookings)) {
+    window.openBharatPeModal = function(docId, prefillAmount, mode) {
+      const m = document.getElementById('bharatPePayModal');
+      if (!m) return;
+      const resolvedMode = mode || (docId ? 'commission' : ((window.__securityShortfall || 0) > 0 && !window.__lastWalletDueAmount ? 'security' : 'commission'));
+      if (resolvedMode === 'commission' && docId && typeof currentAcceptedBookings !== 'undefined' && Array.isArray(currentAcceptedBookings)) {
         const bk = currentAcceptedBookings.find(x => x.docId === docId);
         if (bk && String(bk.vendorPaymentStatus || '').toLowerCase() === 'verified') {
           if (typeof showToast === 'function') showToast('Is booking ki payment already verified hai!', 'success');
           return;
         }
       }
-      const m = document.getElementById('bharatPePayModal');
-      if (!m) return;
-      const resolvedDoc = docId || window.__lastUnpaidBookingDocId || '';
-      const resolvedAmt = (prefillAmount !== undefined && prefillAmount !== '') ? prefillAmount : (window.__lastWalletDueAmount || '');
+      const modeEl = document.getElementById('bpPayMode');
+      if (modeEl) modeEl.value = resolvedMode;
+      const modeTitle = document.getElementById('bpModeTitle');
+      const chips = document.getElementById('bpWalletChips');
+      const lockNote = document.getElementById('bpSecurityLockNote');
+      const amtEl = document.getElementById('bpPayAmount');
+      const amtLbl = document.getElementById('bpPayAmountLabel');
+      const resolvedDoc = resolvedMode === 'commission' ? (docId || window.__lastUnpaidBookingDocId || '') : '';
+      let resolvedAmt = '';
+      if (resolvedMode === 'security') {
+        const curSec = Math.max(0, Math.round(Number(window.__securityShortfall !== undefined ? window.__securityShortfall : 1000)));
+        if (curSec <= 0) {
+          if (typeof showToast === 'function') showToast('Aapka ₹1,000 Security Deposit already complete hai!', 'success');
+          return;
+        }
+        resolvedAmt = String(curSec);
+        if (modeTitle) modeTitle.innerHTML = '<i class="fa-solid fa-shield-halved text-sky-600 mr-1"></i> Security Deposit Shortfall';
+        if (amtLbl) amtLbl.textContent = 'Exact Shortfall Amount (₹)';
+        if (amtEl) amtEl.readOnly = true;
+        if (chips) chips.classList.add('hidden');
+        if (lockNote) lockNote.classList.remove('hidden');
+      } else if (resolvedMode === 'wallet') {
+        resolvedAmt = (prefillAmount !== undefined && prefillAmount !== '') ? String(prefillAmount) : '1000';
+        if (modeTitle) modeTitle.innerHTML = '<i class="fa-solid fa-wallet text-emerald-600 mr-1"></i> Load Vendor Wallet (QR)';
+        if (amtLbl) amtLbl.textContent = 'Wallet Load Amount (₹)';
+        if (amtEl) amtEl.readOnly = false;
+        if (chips) chips.classList.remove('hidden');
+        if (lockNote) lockNote.classList.add('hidden');
+      } else {
+        resolvedAmt = (prefillAmount !== undefined && prefillAmount !== '') ? String(prefillAmount) : (window.__lastWalletDueAmount || '');
+        if (modeTitle) modeTitle.innerHTML = '<i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Auto QR Amount (15%)';
+        if (amtLbl) amtLbl.textContent = 'Amount Paid (₹)';
+        if (amtEl) amtEl.readOnly = false;
+        if (chips) chips.classList.add('hidden');
+        if (lockNote) lockNote.classList.add('hidden');
+      }
       document.getElementById('bpTargetDocId').value = resolvedDoc;
-      document.getElementById('bpPayAmount').value = resolvedAmt;
+      if (amtEl) amtEl.value = resolvedAmt;
       document.getElementById('bpUtrInput').value = '';
       updateBharatPeQrAmount();
       m.classList.remove('hidden');
@@ -3069,8 +3179,72 @@
         alert('UPI ID: ' + upi);
       }
     };
-    window.submitBharatPeUtr = async function() {
+    // Real-time Admin toggle listener: Vendor Security Deposit LIVE / HOLD
+    (function initSecDepConfigListener() {
+      window.__securityDepositEnabled = true;
+      window.__minSecurityDeposit = 1000;
+      window.__requireCommBeforeConfirm = false;
+      window.__phoneWindowEnabled = false;
+      window.__phoneWindowHours = 6;
+      window.__globalCommissionPct = 15;
+      window._effectiveCommPct = function() {
+        const vp = (typeof currentVendorProfile !== 'undefined' && currentVendorProfile) ? currentVendorProfile.customCommissionPercent : null;
+        if (vp !== undefined && vp !== null && vp !== '' && !isNaN(Number(vp)) && Number(vp) >= 0) {
+          return Math.min(100, Number(vp));
+        }
+        const gp = window.__globalCommissionPct;
+        return (gp !== undefined && !isNaN(Number(gp)) && Number(gp) >= 0) ? Math.min(100, Number(gp)) : 15;
+      };
+      window._tvGetPickupMs = function(dateStr, timeStr) {
+        try {
+          const d = String(dateStr || '').trim();
+          if (!d) return null;
+          let t = String(timeStr || '08:00').trim().toUpperCase();
+          let h = 8, m = 0;
+          const ampm = t.match(/(\d{1,2}):(\d{2})\s*(AM|PM)/);
+          const h24 = t.match(/(\d{1,2}):(\d{2})/);
+          if (ampm) {
+            h = Number(ampm[1]) % 12 + (ampm[3] === 'PM' ? 12 : 0);
+            m = Number(ampm[2]);
+          } else if (h24) {
+            h = Number(h24[1]); m = Number(h24[2]);
+          }
+          const iso = `${d}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00`;
+          const ms = new Date(iso).getTime();
+          return isNaN(ms) ? null : ms;
+        } catch (_) { return null; }
+      };
+      window._tvMaskPhone = function(p) {
+        const s = String(p || '').replace(/\s+/g, '');
+        if (s.length <= 4) return 'XXXX';
+        return 'XXXXXX' + s.slice(-4);
+      };
+      const attach = () => {
+        try {
+          if (!window.firebase || !firebase.firestore) return false;
+          firebase.firestore().collection('pricing_rules').doc('common_fares').onSnapshot(doc => {
+            if (!doc.exists) return;
+            const gd = (doc.data() || {}).globalDefaults || {};
+            window.__securityDepositEnabled = gd.securityDepositEnabled !== false;
+            window.__minSecurityDeposit = gd.minSecurityDeposit !== undefined ? Math.max(0, Math.round(Number(gd.minSecurityDeposit) || 0)) : 1000;
+            window.__requireCommBeforeConfirm = !!gd.requireCommBeforeConfirm;
+            window.__phoneWindowEnabled = !!gd.revealPhoneBeforeEnabled;
+            window.__phoneWindowHours = [2, 6, 12].includes(Number(gd.revealPhoneBeforeHours)) ? Number(gd.revealPhoneBeforeHours) : 6;
+            window.__globalCommissionPct = (gd.commissionPercent !== undefined && gd.commissionPercent !== null && !isNaN(Number(gd.commissionPercent)) && Number(gd.commissionPercent) >= 0) ? Math.min(100, Number(gd.commissionPercent)) : 15;
+            if (typeof renderBookings === 'function') renderBookings();
+            else if (typeof renderUI === 'function') renderUI();
+          }, () => {});
+          return true;
+        } catch (_) { return false; }
+      };
+      if (!attach()) {
+        const iv = setInterval(() => { if (attach()) clearInterval(iv); }, 700);
+        setTimeout(() => clearInterval(iv), 15000);
+      }
+    })();
+        window.submitBharatPeUtr = async function() {
       const docId = (document.getElementById('bpTargetDocId').value || '').trim();
+      const mode = (document.getElementById('bpPayMode')?.value || 'commission').trim();
       const amount = Number(document.getElementById('bpPayAmount').value || 0);
       const utr = (document.getElementById('bpUtrInput').value || '').trim().replace(/\s+/g, '');
       if (!amount || amount <= 0) {
@@ -3081,9 +3255,18 @@
         alert('Please enter valid 12-digit UPI UTR / Reference Number.');
         return;
       }
-      if (!docId) {
-        alert('Payment noted! Please share UTR ' + utr + ' (₹' + amount + ') on WhatsApp +91-88896-37244 for manual settlement.');
+      if (mode === 'security' || mode === 'wallet' || !docId) {
+        const label = mode === 'security' ? 'Security Deposit' : (mode === 'wallet' ? 'Wallet Load' : 'Payment');
+        const vName = (typeof currentVendorProfile !== 'undefined' && currentVendorProfile && (currentVendorProfile.companyName || currentVendorProfile.name)) || 'Vendor';
+        const vPhone = (typeof currentVendorProfile !== 'undefined' && currentVendorProfile && currentVendorProfile.phone) || '';
+        const msg = `Namaste Tripvyom Admin,\n${label} Payment Proof:\n• Vendor: ${vName}${vPhone ? ' (' + vPhone + ')' : ''}\n• Amount: ₹${amount}\n• UTR: ${utr}\n• UPI: BHARATPE2G0E0N1X1P76444@unitype`;
+        const waUrl = 'https://wa.me/918889637244?text=' + encodeURIComponent(msg);
+        try {
+          localStorage.setItem('tv_last_wallet_utr', JSON.stringify({ mode, amount, utr, at: new Date().toISOString() }));
+        } catch (_) {}
         closeBharatPeModal();
+        if (typeof showToast === 'function') showToast(`${label} ₹${amount} UTR noted! WhatsApp open karke proof bhejein.`, 'success');
+        window.open(waUrl, '_blank', 'noopener,noreferrer');
         return;
       }
       try {
