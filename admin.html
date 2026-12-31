@@ -15,6 +15,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
@@ -148,6 +149,10 @@
       <button type="button" data-tab="livemap" id="tabBtnLiveMap" class="tab-btn flex-1 min-w-[150px] py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition whitespace-nowrap">
         <i class="fa-solid fa-location-dot text-emerald-500"></i> Live Map
         <span id="liveCabsCountBadge" class="ml-0.5 bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums">0</span>
+      </button>
+      <button type="button" data-tab="packages" id="tabBtnPackages" class="tab-btn flex-1 min-w-[165px] py-2.5 px-3 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center justify-center gap-1.5 transition whitespace-nowrap">
+        <i class="fa-solid fa-suitcase-rolling text-rose-500"></i> Packages &amp; Site
+        <span id="livePackagesCountBadge" class="ml-0.5 bg-rose-100 text-rose-800 px-1.5 py-0.5 rounded-full text-[10px] font-black tabular-nums">0</span>
       </button>
     </nav>
 
@@ -649,6 +654,229 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- VIEW 6: CUSTOMER WEBSITE CONTROL, HOLIDAY PACKAGES & CAMPING CMS -->
+    <div id="viewPackages" class="hidden space-y-5">
+      <!-- Visibility Controls -->
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-eye text-blue-600"></i> Customer Website Visibility Controls
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Ek click se control karein ki <b>tripvyom.in</b> par kaunse sections &amp; categories customers ko dikhein.</p>
+          </div>
+          <button type="button" onclick="window.saveSiteVisibilitySettings()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-sm transition">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Save Visibility Settings
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 text-[11px] font-bold">
+          <label class="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 cursor-pointer">
+            <input id="visShowPackages" type="checkbox" checked class="w-4 h-4 rounded text-blue-600" />
+            <span>Holiday Packages Section</span>
+          </label>
+          <label class="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 cursor-pointer">
+            <input id="visShowCamping" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600" />
+            <span>Camping Category</span>
+          </label>
+          <label class="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 cursor-pointer">
+            <input id="visShowHotelCab" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600" />
+            <span>Hotel + Cab Category</span>
+          </label>
+          <label class="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 cursor-pointer">
+            <input id="visShowPilgrimage" type="checkbox" checked class="w-4 h-4 rounded text-amber-600" />
+            <span>Pilgrimage / Darshan</span>
+          </label>
+          <label class="flex items-center gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2.5 cursor-pointer">
+            <input id="visShowFaqs" type="checkbox" checked class="w-4 h-4 rounded text-rose-600" />
+            <span>Show Customer FAQs</span>
+          </label>
+        </div>
+      </section>
+
+      <!-- Add / Edit Holiday Package Form -->
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-black text-slate-900 flex items-center gap-2">
+              <i class="fa-solid fa-suitcase-rolling text-rose-500"></i> <span id="pkgFormHeading">Add Holiday Package / Camping / Hotel Deal</span>
+            </h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Post karte hi live packages direct customer website par dikhenge.</p>
+          </div>
+          <label class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl text-[11px] font-black text-emerald-800 cursor-pointer">
+            <input id="pkgIsActive" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600" />
+            <span>LIVE on Website</span>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Package Title *</label>
+            <input id="pkgTitle" type="text" placeholder="e.g. Pachmarhi Camping & Tour 2N/3D" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-semibold outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Category</label>
+            <select id="pkgCategory" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold outline-none focus:border-blue-500">
+              <option value="Holiday Package">Holiday Package</option>
+              <option value="Camping">Camping &amp; Adventure</option>
+              <option value="Pilgrimage">Pilgrimage / Darshan</option>
+              <option value="Hotel + Cab">Hotel + Cab Deal</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Duration</label>
+            <input id="pkgDuration" type="text" placeholder="e.g. 2 Nights / 3 Days" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-semibold outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Route / Destinations Covered *</label>
+            <input id="pkgRoute" type="text" placeholder="e.g. Bhopal → Ujjain → Omkareshwar" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-semibold outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Pickup &amp; Drop City</label>
+            <input id="pkgPickupDrop" type="text" placeholder="e.g. Bhopal / Indore" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-semibold outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Vehicle / Traveling Mode</label>
+            <input id="pkgVehicle" type="text" placeholder="e.g. Sedan, Ertiga, Innova, Tempo Traveller" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-semibold outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Offer Fare (₹) *</label>
+            <input id="pkgPrice" type="number" min="0" placeholder="e.g. 4999" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-bold outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">MRP / Original Price (₹ Optional)</label>
+            <input id="pkgMrp" type="number" min="0" placeholder="e.g. 6499" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-semibold outline-none focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Price Basis</label>
+            <select id="pkgPriceBasis" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold outline-none focus:border-blue-500">
+              <option value="per person (twin sharing)">Per Person (Twin Sharing)</option>
+              <option value="per adult">Per Adult</option>
+              <option value="per couple">Per Couple</option>
+              <option value="per group / cab">Per Group / Cab</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Photos: BOTH Direct Upload (Firebase Storage) AND Image URL Paste -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-xs font-black text-slate-800"><i class="fa-solid fa-images text-blue-600 mr-1"></i> Package Photos (Direct Upload ya Image URL — dono options)</p>
+            <span id="pkgUploadStatus" class="text-[10px] font-bold text-slate-500">First photo Cover banegi</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-black text-slate-600 mb-1">Option 1: Direct Photo Upload (Firebase Storage)</label>
+              <input id="pkgPhotoFiles" type="file" accept="image/*" multiple onchange="window.handlePkgPhotoUpload(this)" class="w-full text-[11px] bg-white border border-slate-200 rounded-xl px-2.5 py-1.5" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-black text-slate-600 mb-1">Option 2: Paste Image URL</label>
+              <div class="flex gap-2">
+                <input id="pkgPhotoUrlInput" type="url" placeholder="https://example.com/photo.jpg" class="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold outline-none focus:border-blue-500" />
+                <button type="button" onclick="window.addPkgPhotoUrl()" class="bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-xl whitespace-nowrap">
+                  <i class="fa-solid fa-plus mr-1"></i> Add
+                </button>
+              </div>
+            </div>
+          </div>
+          <div id="pkgPhotosPreview" class="flex flex-wrap gap-2.5 pt-1">
+            <p class="text-[11px] text-slate-400">Abhi koi photo add nahi ki gayi hai.</p>
+          </div>
+        </div>
+
+        <!-- Hotel & Camping Amenities -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-2.5">
+          <p class="text-xs font-black text-slate-800"><i class="fa-solid fa-campground text-emerald-600 mr-1"></i> Hotel Amenities &amp; Camping Details</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-semibold text-slate-700" id="pkgAmenityChecks">
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="AC Room" class="pkg-amenity-cb w-3.5 h-3.5"> AC Room</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Hot Water / Geyser" class="pkg-amenity-cb w-3.5 h-3.5"> Hot Water / Geyser</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Wi-Fi" class="pkg-amenity-cb w-3.5 h-3.5"> Wi-Fi</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Free Parking" class="pkg-amenity-cb w-3.5 h-3.5"> Free Parking</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Attached Washroom" class="pkg-amenity-cb w-3.5 h-3.5"> Attached Washroom</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Power Backup" class="pkg-amenity-cb w-3.5 h-3.5"> Power Backup</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Tent Stay" class="pkg-amenity-cb w-3.5 h-3.5"> Tent Stay</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Common Washroom" class="pkg-amenity-cb w-3.5 h-3.5"> Common Washroom</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Bonfire" class="pkg-amenity-cb w-3.5 h-3.5"> Bonfire</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Evening Snacks" class="pkg-amenity-cb w-3.5 h-3.5"> Evening Snacks</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Dinner Included" class="pkg-amenity-cb w-3.5 h-3.5"> Dinner Included</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Breakfast Included" class="pkg-amenity-cb w-3.5 h-3.5"> Breakfast Included</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Outdoor / Indoor Games" class="pkg-amenity-cb w-3.5 h-3.5"> Games</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Trek / Sunrise View" class="pkg-amenity-cb w-3.5 h-3.5"> Trek / Sunrise View</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Room Service" class="pkg-amenity-cb w-3.5 h-3.5"> Room Service</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" value="Private Cab / Gypsy" class="pkg-amenity-cb w-3.5 h-3.5"> Private Cab / Gypsy</label>
+          </div>
+          <input id="pkgExtraAmenities" type="text" placeholder="Extra amenities comma-separated (e.g. Swimming Pool, DJ Music, Pure Veg Kitchen)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-[11px] font-semibold outline-none focus:border-blue-500" />
+        </div>
+
+        <!-- Itinerary, Inclusions, Exclusions -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Day-Wise Itinerary (1 line per day)</label>
+            <textarea id="pkgItinerary" rows="5" placeholder="Day 1: Arrival & check-in, local sightseeing&#10;Day 2: Full day sightseeing & bonfire&#10;Day 3: Breakfast & drop" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-medium text-[11px] outline-none focus:border-blue-500"></textarea>
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-emerald-700 mb-1 uppercase">Inclusions (1 line each)</label>
+            <textarea id="pkgInclusions" rows="5" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50/40 focus:bg-white font-medium text-[11px] outline-none focus:border-emerald-500">Accommodation on twin/triple sharing basis
+Daily breakfast & fixed dinner
+Private AC cab for all transfers & sightseeing
+Toll tax, parking, fuel & driver allowance</textarea>
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-rose-700 mb-1 uppercase">Exclusions (1 line each)</label>
+            <textarea id="pkgExclusions" rows="5" class="w-full px-3 py-2 rounded-xl border border-rose-200 bg-rose-50/40 focus:bg-white font-medium text-[11px] outline-none focus:border-rose-500">Lunch & extra snacks/beverages
+Monument, cave, fall entry tickets & camera fees
+Personal expenses (laundry, tips, calls)
+Travel insurance & anything not listed in inclusions</textarea>
+          </div>
+        </div>
+
+        <!-- Policies & Child Policy + FAQs -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
+          <div class="space-y-2.5">
+            <label class="block text-[10px] font-black text-slate-600 uppercase">Policies &amp; Know Before You Go</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="pkgChildPolicy" type="text" value="0–7 yrs Free | 8–15 yrs Child Rate" placeholder="Child Policy" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-semibold outline-none" />
+              <input id="pkgCheckInOut" type="text" value="Check-in 12:00 PM | Check-out 11:00 AM" placeholder="Check-in / Check-out" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-semibold outline-none" />
+            </div>
+            <textarea id="pkgPolicies" rows="4" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-medium text-[11px] outline-none focus:border-blue-500">Valid Govt ID (Aadhaar / DL / Passport) mandatory at check-in.
+Veg & Non-Veg food availability confirmed before booking.
+Booking advance & cancellation terms apply (peak season rates may vary).
+In case of weather or govt restrictions, alternate feasible option will be offered.</textarea>
+          </div>
+          <div>
+            <label class="block text-[10px] font-black text-slate-600 mb-1 uppercase">Customer FAQs (Format: <code class="bg-slate-100 px-1 rounded">Q: ... | A: ...</code>)</label>
+            <textarea id="pkgFaqs" rows="6" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white font-medium text-[11px] outline-none focus:border-blue-500">Q: Kya tour ko kisi dusre city se start kar sakte hain? | A: Haan, pickup/drop city (jaise Bhopal, Indore, Ujjain) aapke hisaab se customize ho sakti hai.
+Q: Kya entry tickets aur camera charges included hain? | A: Nahi, monument/fall entry tickets aur camera fees alag se spot par pay karni hoti hain.
+Q: Room / tent sharing aur washroom kaisa milega? | A: Hotels mein attached washroom ke saath twin/triple sharing; camping mein tent sharing & package details ke hisaab se attached ya common washroom.
+Q: Kya veg aur non-veg dono food milenge? | A: Property ke hisaab se pure veg ya veg + non-veg available hota hai — booking confirm karte waqt clear kar diya jayega.
+Q: Bacchon (kids) ke liye kya charge hai? | A: 0–7 saal tak free (without extra bed), 8–15 saal par child rate lagu hota hai.
+Q: Booking confirm kaise hogi? | A: WhatsApp / call par availability confirm karke advance payment ke baad instant confirmation voucher milega.</textarea>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button type="button" id="pkgSaveBtn" onclick="window.saveHolidayPackage()" class="flex-1 min-w-[200px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-sm transition">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Save &amp; Publish Package
+          </button>
+          <button type="button" id="pkgCancelEditBtn" onclick="window.resetPkgForm()" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs transition">
+            <i class="fa-solid fa-xmark mr-1"></i> Cancel Edit
+          </button>
+        </div>
+      </section>
+
+      <!-- Existing Packages List -->
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-black text-slate-900">Posted Packages &amp; Deals</h3>
+          <button type="button" onclick="window.loadSitePackagesData()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl transition">
+            <i class="fa-solid fa-rotate mr-1"></i> Refresh
+          </button>
+        </div>
+        <div id="adminPackagesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <p class="text-slate-400 col-span-full text-center py-6">Abhi koi package load nahi hua hai.</p>
+        </div>
+      </section>
     </div>
 
   </main>
@@ -1330,14 +1558,16 @@
           partners: document.getElementById('viewPartners'),
           fleet: document.getElementById('viewFleet'),
           broadcast: document.getElementById('viewBroadcast'),
-          livemap: document.getElementById('viewLiveMap')
+          livemap: document.getElementById('viewLiveMap'),
+          packages: document.getElementById('viewPackages')
         };
         const btns = {
           bookings: document.getElementById('tabBtnBookings'),
           partners: document.getElementById('tabBtnPartners'),
           fleet: document.getElementById('tabBtnFleet'),
           broadcast: document.getElementById('tabBtnBroadcast'),
-          livemap: document.getElementById('tabBtnLiveMap')
+          livemap: document.getElementById('tabBtnLiveMap'),
+          packages: document.getElementById('tabBtnPackages')
         };
 
         Object.keys(views).forEach(key => {
@@ -1352,6 +1582,7 @@
         if (tab === 'partners') fetchRegisteredPartners();
         else if (tab === 'fleet') fetchFleetDirectory();
         else if (tab === 'broadcast') loadActiveBroadcasts();
+        else if (tab === 'packages' && typeof window.loadSitePackagesData === 'function') window.loadSitePackagesData();
       }
 
       // ============================================================
@@ -2166,12 +2397,15 @@
           renderFilteredPartners(allVendorsCache);
           return;
         }
+        if (!currentAdminUser) return;
         container.innerHTML = `<div class="text-center py-8 text-slate-400 col-span-full"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Loading partners...</div>`;
         db.collection('vendors').get().then(snap => {
           allVendorsCache = snap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
           updatePendingKycBadge();
           renderFilteredPartners(allVendorsCache);
-        }).catch(err => showToast('Error loading partners: ' + err.message, 'error'));
+        }).catch(err => {
+          if (currentAdminUser) showToast('Error loading partners: ' + err.message, 'error');
+        });
       }
 
       function renderPartnerProfileModal(vendorId, v) {
@@ -2351,9 +2585,12 @@
           renderFleetList(allMasterBookings);
           return;
         }
+        if (!currentAdminUser) return;
         db.collection('bookings').where('cabNumber', '!=', '').get().then(snap => {
           renderFleetList(snap.docs.map(d => d.data()));
-        }).catch(err => showToast('Fleet load error: ' + err.message, 'error'));
+        }).catch(err => {
+          if (currentAdminUser) showToast('Fleet load error: ' + err.message, 'error');
+        });
       }
 
       // ============================================================
@@ -2447,10 +2684,13 @@
           renderBroadcasts(allBroadcastsCache);
           return;
         }
+        if (!currentAdminUser) return;
         db.collection('broadcast_announcements').orderBy('createdAt', 'desc').limit(15).get().then(snap => {
           allBroadcastsCache = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           renderBroadcasts(allBroadcastsCache);
-        }).catch(err => showToast('Broadcast load error: ' + err.message, 'error'));
+        }).catch(err => {
+          if (currentAdminUser) showToast('Broadcast load error: ' + err.message, 'error');
+        });
       }
 
       function deleteBroadcast(id) {
@@ -3690,15 +3930,62 @@
           </label>
         </div>
 
-        <button type="button" id="cfSaveBtn" onclick="window.saveCommonFare()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
-          <i class="fa-solid fa-floppy-disk mr-1"></i> Save Common Fare Rule
-        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" id="cfSaveBtn" onclick="window.saveCommonFare()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition">
+            <i class="fa-solid fa-floppy-disk mr-1"></i> Save Common Fare Rule
+          </button>
+          <button type="button" id="cfCancelEditBtn" onclick="window.cancelCommonFareEdit()" class="hidden px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs transition whitespace-nowrap">
+            <i class="fa-solid fa-xmark mr-1"></i> Cancel Edit
+          </button>
+        </div>
+
+        <!-- Common Fare Saved / Duplicate / Error Popup Modal -->
+        <div id="cfPopupModal" class="hidden fixed inset-0 z-[9999] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center space-y-3 border border-slate-200 animate-[fadeIn_0.15s_ease-out]">
+            <div id="cfPopupIcon" class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl">
+              <i class="fa-solid fa-circle-check"></i>
+            </div>
+            <h3 id="cfPopupTitle" class="text-base font-black text-slate-900">Common Fare Saved!</h3>
+            <p id="cfPopupMessage" class="text-xs font-medium text-slate-600 leading-relaxed whitespace-pre-line"></p>
+            <button type="button" onclick="window.closeCfPopup()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs transition">
+              OK
+            </button>
+          </div>
+        </div>
 
         <!-- Saved Common Fares Table -->
         <div class="border border-slate-200 rounded-2xl overflow-hidden">
           <div class="bg-slate-50 px-3 py-2 font-black text-slate-700 text-[11px] flex items-center justify-between">
             <span>Saved Common Fares (Rate Card)</span>
             <span id="cfCountBadge" class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full text-[10px]">0 rules</span>
+          </div>
+          <!-- Search & Filter Bar (State, Source City, Destination City, Trip Type, Keyword) -->
+          <div class="bg-white border-y border-slate-200 px-3 py-2.5 space-y-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="relative flex-1 min-w-[160px]">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-[10px] absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                <input id="cfSearchInput" type="text" placeholder="Search city, route, cab, state..." oninput="window.renderCommonFareTable()" class="w-full pl-7 pr-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-[11px] font-semibold text-slate-800 outline-none focus:border-blue-500" />
+              </div>
+              <button type="button" onclick="window.clearCfFilters()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-extrabold transition whitespace-nowrap">
+                <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+              </button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <select id="cfFilterState" onchange="window.renderCommonFareTable()" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-700 outline-none focus:border-blue-500">
+                <option value="">All States</option>
+              </select>
+              <select id="cfFilterTrip" onchange="window.renderCommonFareTable()" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-700 outline-none focus:border-blue-500">
+                <option value="">All Trip Types</option>
+                <option value="One Way">One Way</option>
+                <option value="Round Trip">Round Trip</option>
+                <option value="Local Rental">Local Rental</option>
+                <option value="Airport Transfer">Airport Transfer</option>
+              </select>
+              <input id="cfFilterSource" list="cfFilterSourceList" type="text" placeholder="Source City (From)" oninput="window.renderCommonFareTable()" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-700 outline-none focus:border-blue-500" />
+              <datalist id="cfFilterSourceList"></datalist>
+              <input id="cfFilterDest" list="cfFilterDestList" type="text" placeholder="Dest City (To)" oninput="window.renderCommonFareTable()" class="w-full px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-700 outline-none focus:border-blue-500" />
+              <datalist id="cfFilterDestList"></datalist>
+            </div>
           </div>
           <div class="overflow-x-auto max-h-56">
             <table class="w-full text-left text-[10px]">
@@ -4315,6 +4602,55 @@
       if (inp) inp.value = 'All Cities';
       window.renderCfSelectedCities();
     };
+    window._cfEditingKey = null;
+    window._cfPopupTimer = null;
+    window.showCfPopup = function(type, title, message, autoCloseMs) {
+      const modal = document.getElementById('cfPopupModal');
+      const iconBox = document.getElementById('cfPopupIcon');
+      const titleEl = document.getElementById('cfPopupTitle');
+      const msgEl = document.getElementById('cfPopupMessage');
+      if (!modal) { alert(title + '\n' + message); return; }
+      if (window._cfPopupTimer) { clearTimeout(window._cfPopupTimer); window._cfPopupTimer = null; }
+      if (type === 'duplicate') {
+        iconBox.className = 'w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl';
+        iconBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i>';
+      } else if (type === 'error') {
+        iconBox.className = 'w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl';
+        iconBox.innerHTML = '<i class="fa-solid fa-circle-xmark"></i>';
+      } else {
+        iconBox.className = 'w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl';
+        iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      }
+      if (titleEl) titleEl.textContent = title;
+      if (msgEl) msgEl.textContent = message;
+      modal.classList.remove('hidden');
+      if (autoCloseMs && autoCloseMs > 0) {
+        window._cfPopupTimer = setTimeout(() => window.closeCfPopup(), autoCloseMs);
+      }
+    };
+    window.closeCfPopup = function() {
+      if (window._cfPopupTimer) { clearTimeout(window._cfPopupTimer); window._cfPopupTimer = null; }
+      const modal = document.getElementById('cfPopupModal');
+      if (modal) modal.classList.add('hidden');
+    };
+    window._setCfEditModeUI = function(isEditing) {
+      const btn = document.getElementById('cfSaveBtn');
+      const cancelBtn = document.getElementById('cfCancelEditBtn');
+      if (btn) {
+        if (isEditing) {
+          btn.className = 'flex-1 bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition';
+          btn.innerHTML = '<i class="fa-solid fa-pen-to-square mr-1"></i> Update Common Fare Rule';
+        } else {
+          btn.className = 'flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm transition';
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save Common Fare Rule';
+        }
+      }
+      if (cancelBtn) cancelBtn.classList.toggle('hidden', !isEditing);
+    };
+    window.cancelCommonFareEdit = function() {
+      window._cfEditingKey = null;
+      window._setCfEditModeUI(false);
+    };
     window.saveCommonFare = async function() {
       const tripType = document.getElementById('cfTripType').value;
       const cabType = document.getElementById('cfCabType').value;
@@ -4346,36 +4682,71 @@
       const waitRatePerMin = Math.max(0, Number(document.getElementById('cfWaitRatePerMin').value) || 0);
       const multiCityEnabled = !!(document.getElementById('cfMultiCityCheck') && document.getElementById('cfMultiCityCheck').checked);
       const nowIso = new Date().toISOString();
+      const destSuffix = destCity ? ` → ${destCity}` : '';
 
+      // Duplicate check: block creating a fare that already exists (unless editing that exact key)
+      const dupLabels = [];
       for (const city of citiesToSave) {
         const key = _cfKey(tripType, city, cabType, destCity);
-        window.commonFaresCache[key] = {
+        if (window.commonFaresCache && Object.prototype.hasOwnProperty.call(window.commonFaresCache, key) && key !== window._cfEditingKey) {
+          dupLabels.push(`${tripType} • ${city}${destSuffix} • ${cabType}`);
+        }
+      }
+      if (dupLabels.length > 0) {
+        window.showCfPopup(
+          'duplicate',
+          'Yeh Fare Pehle Se Bana Hua Hai!',
+          `${dupLabels.join('\n')}\n\nEk hi fare dobara create nahi kiya ja sakta. Rate update karne ke liye neeche table mein us row ke Edit button par click karein.`,
+          0
+        );
+        return;
+      }
+
+      const wasEditing = !!window._cfEditingKey;
+      const nextCache = Object.assign({}, window.commonFaresCache || {});
+      for (const city of citiesToSave) {
+        const key = _cfKey(tripType, city, cabType, destCity);
+        nextCache[key] = {
           state: stateVal, tripType, city, destCity, cabType,
           baseFare, includedKm, extraKmRate, includedHr, extraHrRate,
           nightAllowance, waitingEnabled, waitFreeMin, waitRatePerMin,
           multiCityEnabled, updatedAt: nowIso
         };
       }
+      const saveBtn = document.getElementById('cfSaveBtn');
+      const prevDisabled = saveBtn ? saveBtn.disabled : false;
+      if (saveBtn) saveBtn.disabled = true;
       try {
+        window.commonFaresCache = nextCache;
         localStorage.setItem('tv_common_fares', JSON.stringify(window.commonFaresCache));
         if (window.firebase && firebase.firestore) {
           await firebase.firestore().collection('pricing_rules').doc('common_fares').set({ items: window.commonFaresCache }, { merge: true });
         }
-        const destSuffix = destCity ? ` → ${destCity}` : '';
-        const msg = citiesToSave.length > 1
-          ? `Common Fare saved for ${citiesToSave.length} cities: ${citiesToSave.join(', ')}${destSuffix} (${tripType} • ${cabType})`
-          : `Common Fare saved: ${tripType} • ${citiesToSave[0]}${destSuffix} • ${cabType}`;
-        if (typeof showToast === 'function') showToast(msg, 'success');
+        const summaryLine = citiesToSave.length > 1
+          ? `${citiesToSave.length} cities: ${citiesToSave.join(', ')}${destSuffix}\n${tripType} • ${cabType} • ₹${baseFare} / ${includedKm} km`
+          : `${tripType} • ${citiesToSave[0]}${destSuffix} • ${cabType}\nBase Fare: ₹${baseFare} / ${includedKm} km${tripType === 'Local Rental' ? ` / ${includedHr} hr` : ''}`;
+        window.showCfPopup(
+          'saved',
+          wasEditing ? 'Common Fare Updated!' : 'Common Fare Saved!',
+          summaryLine,
+          2800
+        );
+        if (typeof showToast === 'function') showToast(wasEditing ? 'Common Fare updated!' : 'Common Fare saved!', 'success');
         window.cfSelectedCities = [];
         window.renderCfSelectedCities();
+        window._cfEditingKey = null;
+        window._setCfEditModeUI(false);
       } catch (err) {
-        alert('Error saving Common Fare: ' + (err.message || err));
+        window.showCfPopup('error', 'Save Failed', 'Error saving Common Fare: ' + (err.message || err), 0);
+      } finally {
+        if (saveBtn) saveBtn.disabled = prevDisabled;
       }
       window.renderCommonFareTable();
     };
     window.editCommonFareKey = function(key) {
       const it = window.commonFaresCache[key];
       if (!it) return;
+      window._cfEditingKey = key;
       window.cfSelectedCities = [];
       window.renderCfSelectedCities();
       document.getElementById('cfTripType').value = it.tripType || 'One Way';
@@ -4383,6 +4754,7 @@
       const _destEl = document.getElementById('cfDestCity'); if (_destEl) _destEl.value = it.destCity || '';
       document.getElementById('cfCabType').value = it.cabType || 'Sedan';
       window.onCfTripTypeChange();
+      window._setCfEditModeUI(true);
     };
     window.deleteCommonFareKey = async function(key) {
       if (!confirm('Delete this Common Fare rule?')) return;
@@ -4395,14 +4767,74 @@
       } catch (_) {}
       window.renderCommonFareTable();
     };
+    window.clearCfFilters = function() {
+      const ids = ['cfSearchInput', 'cfFilterState', 'cfFilterTrip', 'cfFilterSource', 'cfFilterDest'];
+      ids.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      window.renderCommonFareTable();
+    };
     window.renderCommonFareTable = function() {
       const tbody = document.getElementById('commonFareListBody');
       const badge = document.getElementById('cfCountBadge');
       if (!tbody) return;
-      const entries = Object.entries(window.commonFaresCache || {});
-      if (badge) badge.textContent = `${entries.length} rules`;
-      if (!entries.length) {
+      const allEntries = Object.entries(window.commonFaresCache || {});
+      const _escCf = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+      // Populate dynamic State dropdown and Source/Dest datalists from saved fares
+      const stateSel = document.getElementById('cfFilterState');
+      const srcList = document.getElementById('cfFilterSourceList');
+      const dstList = document.getElementById('cfFilterDestList');
+      const statesSet = new Set();
+      const srcSet = new Set();
+      const dstSet = new Set();
+      allEntries.forEach(([, it]) => {
+        if (it.state && it.state !== 'All States') statesSet.add(it.state);
+        if (it.city) srcSet.add(it.city);
+        if (it.destCity) dstSet.add(it.destCity);
+      });
+      if (stateSel) {
+        const prevState = stateSel.value;
+        const sortedStates = Array.from(statesSet).sort();
+        stateSel.innerHTML = '<option value="">All States</option>' + sortedStates.map(st => `<option value="${_escCf(st)}">${_escCf(st)}</option>`).join('');
+        stateSel.value = sortedStates.includes(prevState) ? prevState : '';
+      }
+      if (srcList) {
+        srcList.innerHTML = Array.from(srcSet).sort().map(c => `<option value="${_escCf(c)}"></option>`).join('');
+      }
+      if (dstList) {
+        dstList.innerHTML = Array.from(dstSet).sort().map(c => `<option value="${_escCf(c)}"></option>`).join('');
+      }
+
+      const q = (document.getElementById('cfSearchInput')?.value || '').trim().toLowerCase();
+      const fState = (document.getElementById('cfFilterState')?.value || '').trim().toLowerCase();
+      const fTrip = (document.getElementById('cfFilterTrip')?.value || '').trim().toLowerCase();
+      const fSrc = (document.getElementById('cfFilterSource')?.value || '').trim().toLowerCase();
+      const fDst = (document.getElementById('cfFilterDest')?.value || '').trim().toLowerCase();
+      const hasFilter = !!(q || fState || fTrip || fSrc || fDst);
+
+      const entries = allEntries.filter(([, it]) => {
+        const st = String(it.state || '').toLowerCase();
+        const tt = String(it.tripType || '').toLowerCase();
+        const src = String(it.city || '').toLowerCase();
+        const dst = String(it.destCity || '').toLowerCase();
+        const cab = String(it.cabType || '').toLowerCase();
+        if (fState && st !== fState) return false;
+        if (fTrip && tt !== fTrip) return false;
+        if (fSrc && !src.includes(fSrc)) return false;
+        if (fDst && !dst.includes(fDst)) return false;
+        if (q) {
+          const hay = `${tt} ${st} ${src} ${dst} ${cab}`;
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (badge) badge.textContent = hasFilter ? `${entries.length} / ${allEntries.length} rules` : `${allEntries.length} rules`;
+      if (!allEntries.length) {
         tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">No Common Fares saved yet. Use the form above to add rules.</td></tr>';
+        return;
+      }
+      if (!entries.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-amber-600 font-semibold">Koi matching fare nahi mila. Filter reset karke dobara check karein.</td></tr>';
         return;
       }
       const _ttBadge = (tt) => {
@@ -4411,10 +4843,9 @@
         if (tt === 'Airport Transfer') return '<span class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded text-[8px] font-black uppercase mr-1">Airport</span>';
         return '<span class="bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded text-[8px] font-black uppercase mr-1">One Way</span>';
       };
-      const _escCf = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
       tbody.innerHTML = entries.map(([k, it]) => `
         <tr class="hover:bg-slate-50">
-          <td class="p-2 font-bold text-slate-800">${_ttBadge(it.tripType)} ${_escCf(it.city)}${it.destCity ? ` <span class="text-blue-700 font-black">→ ${_escCf(it.destCity)}</span>` : ''}<br><span class="text-slate-600">${_escCf(it.cabType)}</span>${it.multiCityEnabled ? ' <span class="bg-indigo-100 text-indigo-800 px-1 rounded text-[8px] font-black">MULTI-CITY</span>' : ''}</td>
+          <td class="p-2 font-bold text-slate-800">${_ttBadge(it.tripType)} ${_escCf(it.city)}${it.destCity ? ` <span class="text-blue-700 font-black">→ ${_escCf(it.destCity)}</span>` : ''}<br><span class="text-slate-600">${_escCf(it.cabType)}</span>${it.state && it.state !== 'All States' ? ` <span class="text-slate-400 font-semibold">• ${_escCf(it.state)}</span>` : ''}${it.multiCityEnabled ? ' <span class="bg-indigo-100 text-indigo-800 px-1 rounded text-[8px] font-black">MULTI-CITY</span>' : ''}</td>
           <td class="p-2 font-bold tabular-nums">₹${it.baseFare} / ${it.includedKm} km${it.tripType === 'Round Trip' ? ' <span class="text-emerald-700 text-[9px] font-semibold">(min/day)</span>' : ''}${it.tripType === 'Local Rental' ? `<br><span class="text-purple-700 font-bold">${it.includedHr || 8} hrs inc.</span>` : ''}</td>
           <td class="p-2 font-bold tabular-nums">₹${it.extraKmRate}/km${it.tripType === 'Local Rental' ? `<br><span class="text-purple-700 font-bold">Extra Hr: ₹${it.extraHrRate || 0}/hr</span>` : ''}<br><span class="text-slate-400 font-normal">${it.tripType === 'Local Rental' ? 'Night (>10 PM)' : (it.tripType === 'Round Trip' ? 'Night/night' : 'Night')}: ₹${it.nightAllowance || 0}</span></td>
           <td class="p-2 tabular-nums">${it.waitingEnabled !== false ? `Free ${it.waitFreeMin}m<br>₹${it.waitRatePerMin}/min` : '<span class="text-slate-400">Off</span>'}</td>
@@ -4430,7 +4861,8 @@
       const rows = entries.map(it => `<tr><td>${_ep(it.tripType)}</td><td>${_ep(it.city)}${it.destCity ? ` → ${_ep(it.destCity)}` : ''}</td><td>${_ep(it.cabType)}</td><td>₹${Number(it.baseFare)||0}</td><td>${Number(it.includedKm)||0} km${it.tripType === 'Local Rental' ? ` / ${Number(it.includedHr)||8} hr` : ''}</td><td>₹${Number(it.extraKmRate)||0}/km${it.tripType === 'Local Rental' ? `<br>Extra Hr: ₹${Number(it.extraHrRate)||0}/hr` : ''}</td><td>${it.waitingEnabled !== false ? `Free ${Number(it.waitFreeMin)||0}m, ₹${Number(it.waitRatePerMin)||0}/min` : 'Off'}</td><td>₹${Number(it.nightAllowance)||0}</td></tr>`).join('');
       const w = window.open('', '_blank');
       if (!w) { alert('Please allow popups to print PDF rate card.'); return; }
-      w.document.write(`<html><head><title>Tripvyom Common Fare Rate Card</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#0f2554;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>Tripvyom — Common Fare &amp; Waiting Time Rate Card</h1><p>Generated: ${new Date().toLocaleString('en-IN')}</p><table><thead><tr><th>Trip</th><th>City</th><th>Cab</th><th>Base Fare</th><th>Inc KM / Hr</th><th>Extra KM / Hr</th><th>Waiting Rule</th><th>Night Allow.</th></tr></thead><tbody>${rows || '<tr><td colspan="8">No rules saved.</td></tr>'}</tbody></table><script>window.print();<\/script></body></html>`);
+      w.document.write(`<html><head><title>Tripvyom Common Fare Rate Card</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#0f2554;margin-bottom:4px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9}</style></head><body><h1>Tripvyom — Common Fare &amp; Waiting Time Rate Card</h1><p>Generated: ${new Date().toLocaleString('en-IN')}</p><table><thead><tr><th>Trip</th><th>City</th><th>Cab</th><th>Base Fare</th><th>Inc KM / Hr</th><th>Extra KM / Hr</th><th>Waiting Rule</th><th>Night Allow.</th></tr></thead><tbody>${rows || '<tr><td colspan="8">No rules saved.</td></tr>'}</tbody></table><script>window.print();<\/script>
+</body></html>`);
       w.document.close();
     };
 
@@ -5027,12 +5459,354 @@
       });
       const savedTab = localStorage.getItem('tv_admin_active_tab');
       if (savedTab && savedTab !== 'bookings') {
-        setTimeout(() => {
+        const restoreSavedTabIfAuthed = () => {
+          const modal = document.getElementById('adminAuthModal');
+          if (!modal || !modal.classList.contains('hidden')) return false;
           const target = document.querySelector(`.tab-btn[data-tab="${savedTab}"]`);
           if (target && !target.classList.contains('hidden')) target.click();
-        }, 450);
+          return true;
+        };
+        if (!restoreSavedTabIfAuthed()) {
+          const authWaitTimer = setInterval(() => {
+            if (restoreSavedTabIfAuthed()) clearInterval(authWaitTimer);
+          }, 300);
+          setTimeout(() => clearInterval(authWaitTimer), 120000);
+        }
       }
     });
   </script>
+
+  <script>
+    // ============================================================
+    // WEBSITE VISIBILITY CONTROLS, HOLIDAY PACKAGES & CAMPING CMS
+    // ============================================================
+    window._pkgPhotos = [];
+    window._pkgEditingId = null;
+    window._adminPackagesCache = [];
+
+    const _escPkg = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const _safeImgUrl = (u) => {
+      const s = String(u || '').trim();
+      return /^https?:\/\//i.test(s) ? s : '';
+    };
+
+    window.renderPkgPhotosPreview = function() {
+      const box = document.getElementById('pkgPhotosPreview');
+      if (!box) return;
+      if (!window._pkgPhotos.length) {
+        box.innerHTML = '<p class="text-[11px] text-slate-400">Abhi koi photo add nahi ki gayi hai.</p>';
+        return;
+      }
+      box.innerHTML = window._pkgPhotos.map((url, idx) => `
+        <div class="relative w-20 h-20 rounded-xl overflow-hidden border border-slate-300 bg-white group shrink-0">
+          <img src="${_escPkg(url)}" alt="Package photo ${idx + 1}" class="w-full h-full object-cover" />
+          ${idx === 0 ? '<span class="absolute bottom-0 left-0 right-0 bg-emerald-600/90 text-white text-[9px] font-black text-center py-0.5">COVER</span>' : ''}
+          <button type="button" onclick="window.removePkgPhoto(${idx})" title="Remove photo" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center shadow">×</button>
+        </div>
+      `).join('');
+    };
+
+    window.removePkgPhoto = function(idx) {
+      window._pkgPhotos.splice(idx, 1);
+      window.renderPkgPhotosPreview();
+    };
+
+    window.addPkgPhotoUrl = function() {
+      const inp = document.getElementById('pkgPhotoUrlInput');
+      const url = _safeImgUrl(inp ? inp.value : '');
+      if (!url) {
+        if (typeof window.showCfPopup === 'function') {
+          window.showCfPopup('error', 'Invalid Image URL', 'Please https:// se shuru hone wala valid image link dalein.', 0);
+        } else {
+          alert('Please enter a valid https:// image URL.');
+        }
+        return;
+      }
+      window._pkgPhotos.push(url);
+      if (inp) inp.value = '';
+      window.renderPkgPhotosPreview();
+    };
+
+    window.handlePkgPhotoUpload = async function(input) {
+      const files = Array.from((input && input.files) || []);
+      if (!files.length) return;
+      const statusEl = document.getElementById('pkgUploadStatus');
+      if (!window.firebase || !firebase.storage) {
+        if (statusEl) statusEl.textContent = 'Storage SDK unavailable — please use Image URL option.';
+        return;
+      }
+      if (!firebase.auth || !firebase.auth().currentUser) {
+        if (statusEl) statusEl.textContent = 'Upload ke liye pehle Admin Login karein.';
+        return;
+      }
+      const storage = firebase.storage();
+      let uploaded = 0;
+      for (const file of files) {
+        try {
+          if (statusEl) statusEl.textContent = `Uploading ${uploaded + 1}/${files.length}...`;
+          const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+          const ref = storage.ref(`holiday_packages/${Date.now()}_${safeName}`);
+          await ref.put(file);
+          const dlUrl = await ref.getDownloadURL();
+          window._pkgPhotos.push(dlUrl);
+          uploaded++;
+          window.renderPkgPhotosPreview();
+        } catch (err) {
+          if (statusEl) statusEl.textContent = 'Upload failed (use URL option): ' + (err.message || err);
+          if (typeof window.showCfPopup === 'function') {
+            window.showCfPopup('error', 'Photo Upload Failed', (err.message || String(err)) + '\n\nTip: Agar Firebase Storage abhi enable nahi hai to Option 2 (Image URL) use karein.', 0);
+          }
+          break;
+        }
+      }
+      if (uploaded > 0 && statusEl) statusEl.textContent = `${uploaded} photo(s) uploaded! First photo Cover banegi.`;
+      input.value = '';
+    };
+
+    window.saveSiteVisibilitySettings = async function() {
+      const payload = {
+        showHolidayPackages: !!document.getElementById('visShowPackages')?.checked,
+        showCamping: !!document.getElementById('visShowCamping')?.checked,
+        showHotelCab: !!document.getElementById('visShowHotelCab')?.checked,
+        showPilgrimage: !!document.getElementById('visShowPilgrimage')?.checked,
+        showPackageFaqs: !!document.getElementById('visShowFaqs')?.checked,
+        updatedAt: new Date().toISOString()
+      };
+      try {
+        localStorage.setItem('tv_site_visibility', JSON.stringify(payload));
+        if (window.firebase && firebase.firestore) {
+          await firebase.firestore().collection('site_settings').doc('customer_visibility').set(payload, { merge: true });
+        }
+        if (typeof window.showCfPopup === 'function') {
+          window.showCfPopup('saved', 'Visibility Settings Saved!', 'Customer website (tripvyom.in) par changes live ho gaye hain.', 2400);
+        }
+      } catch (err) {
+        if (typeof window.showCfPopup === 'function') {
+          window.showCfPopup('error', 'Save Failed', err.message || String(err), 0);
+        } else alert(err.message || err);
+      }
+    };
+
+    window._parseFaqsText = function(txt) {
+      return String(txt || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+        const parts = line.split('|');
+        const q = (parts[0] || '').replace(/^Q:\s*/i, '').trim();
+        const a = (parts.slice(1).join('|') || '').replace(/^A:\s*/i, '').trim();
+        return (q && a) ? { q, a } : null;
+      }).filter(Boolean);
+    };
+
+    window.resetPkgForm = function() {
+      window._pkgEditingId = null;
+      window._pkgPhotos = [];
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('pkgTitle', '');
+      setVal('pkgCategory', 'Holiday Package');
+      setVal('pkgDuration', '');
+      setVal('pkgRoute', '');
+      setVal('pkgPickupDrop', '');
+      setVal('pkgVehicle', '');
+      setVal('pkgPrice', '');
+      setVal('pkgMrp', '');
+      setVal('pkgPriceBasis', 'per person (twin sharing)');
+      setVal('pkgExtraAmenities', '');
+      setVal('pkgItinerary', '');
+      const activeEl = document.getElementById('pkgIsActive'); if (activeEl) activeEl.checked = true;
+      document.querySelectorAll('.pkg-amenity-cb').forEach(cb => { cb.checked = false; });
+      const h = document.getElementById('pkgFormHeading'); if (h) h.textContent = 'Add Holiday Package / Camping / Hotel Deal';
+      const sb = document.getElementById('pkgSaveBtn'); if (sb) { sb.className = 'flex-1 min-w-[200px] bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-sm transition'; sb.innerHTML = '<i class="fa-solid fa-floppy-disk mr-1"></i> Save &amp; Publish Package'; }
+      const cb = document.getElementById('pkgCancelEditBtn'); if (cb) cb.classList.add('hidden');
+      window.renderPkgPhotosPreview();
+    };
+
+    window.saveHolidayPackage = async function() {
+      const title = (document.getElementById('pkgTitle')?.value || '').trim();
+      const route = (document.getElementById('pkgRoute')?.value || '').trim();
+      const price = Math.max(0, Number(document.getElementById('pkgPrice')?.value) || 0);
+      if (!title || !route || price <= 0) {
+        if (typeof window.showCfPopup === 'function') {
+          window.showCfPopup('duplicate', 'Details Incomplete', 'Please Package Title, Route / Destinations, aur Offer Fare (₹) zaroor bharein.', 0);
+        } else alert('Please fill Title, Route and Offer Fare.');
+        return;
+      }
+      const checkedAmenities = Array.from(document.querySelectorAll('.pkg-amenity-cb:checked')).map(cb => cb.value);
+      const extraAmenities = (document.getElementById('pkgExtraAmenities')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+      const amenities = Array.from(new Set([...checkedAmenities, ...extraAmenities]));
+      const splitLines = (id) => (document.getElementById(id)?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+
+      const payload = {
+        title,
+        category: document.getElementById('pkgCategory')?.value || 'Holiday Package',
+        duration: (document.getElementById('pkgDuration')?.value || '').trim(),
+        route,
+        pickupDrop: (document.getElementById('pkgPickupDrop')?.value || '').trim(),
+        vehicle: (document.getElementById('pkgVehicle')?.value || '').trim(),
+        price,
+        mrp: Math.max(0, Number(document.getElementById('pkgMrp')?.value) || 0),
+        priceBasis: document.getElementById('pkgPriceBasis')?.value || 'per person (twin sharing)',
+        isActive: !!document.getElementById('pkgIsActive')?.checked,
+        photos: [...window._pkgPhotos],
+        coverPhoto: window._pkgPhotos[0] || '',
+        amenities,
+        itinerary: splitLines('pkgItinerary'),
+        inclusions: splitLines('pkgInclusions'),
+        exclusions: splitLines('pkgExclusions'),
+        childPolicy: (document.getElementById('pkgChildPolicy')?.value || '').trim(),
+        checkInOut: (document.getElementById('pkgCheckInOut')?.value || '').trim(),
+        policies: splitLines('pkgPolicies'),
+        faqs: window._parseFaqsText(document.getElementById('pkgFaqs')?.value || ''),
+        updatedAt: new Date().toISOString()
+      };
+
+      const btn = document.getElementById('pkgSaveBtn');
+      if (btn) btn.disabled = true;
+      try {
+        const dbInst = window.firebase && firebase.firestore ? firebase.firestore() : null;
+        if (!dbInst) throw new Error('Firestore not connected.');
+        const col = dbInst.collection('holiday_packages');
+        const wasEdit = !!window._pkgEditingId;
+        if (wasEdit) {
+          await col.doc(window._pkgEditingId).set(payload, { merge: true });
+        } else {
+          payload.createdAt = new Date().toISOString();
+          await col.add(payload);
+        }
+        if (typeof window.showCfPopup === 'function') {
+          window.showCfPopup('saved', wasEdit ? 'Package Updated!' : 'Package Published!', `${title}\n₹${price.toLocaleString('en-IN')} ${payload.priceBasis} • ${payload.isActive ? 'LIVE on Website' : 'Saved as Hidden'}`, 2800);
+        }
+        window.resetPkgForm();
+        await window.loadSitePackagesData();
+      } catch (err) {
+        if (typeof window.showCfPopup === 'function') {
+          window.showCfPopup('error', 'Package Save Failed', err.message || String(err), 0);
+        } else alert(err.message || err);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+
+    window.editHolidayPackage = function(id) {
+      const p = window._adminPackagesCache.find(x => x.id === id);
+      if (!p) return;
+      window._pkgEditingId = id;
+      const setVal = (eid, v) => { const el = document.getElementById(eid); if (el) el.value = v || ''; };
+      setVal('pkgTitle', p.title);
+      setVal('pkgCategory', p.category || 'Holiday Package');
+      setVal('pkgDuration', p.duration);
+      setVal('pkgRoute', p.route);
+      setVal('pkgPickupDrop', p.pickupDrop);
+      setVal('pkgVehicle', p.vehicle);
+      setVal('pkgPrice', p.price);
+      setVal('pkgMrp', p.mrp || '');
+      setVal('pkgPriceBasis', p.priceBasis || 'per person (twin sharing)');
+      setVal('pkgItinerary', (p.itinerary || []).join('\n'));
+      setVal('pkgInclusions', (p.inclusions || []).join('\n'));
+      setVal('pkgExclusions', (p.exclusions || []).join('\n'));
+      setVal('pkgChildPolicy', p.childPolicy);
+      setVal('pkgCheckInOut', p.checkInOut);
+      setVal('pkgPolicies', (p.policies || []).join('\n'));
+      setVal('pkgFaqs', (p.faqs || []).map(f => `Q: ${f.q} | A: ${f.a}`).join('\n'));
+      const activeEl = document.getElementById('pkgIsActive'); if (activeEl) activeEl.checked = p.isActive !== false;
+
+      const presetSet = new Set();
+      document.querySelectorAll('.pkg-amenity-cb').forEach(cb => {
+        presetSet.add(cb.value);
+        cb.checked = Array.isArray(p.amenities) && p.amenities.includes(cb.value);
+      });
+      const extras = (p.amenities || []).filter(a => !presetSet.has(a));
+      setVal('pkgExtraAmenities', extras.join(', '));
+
+      window._pkgPhotos = Array.isArray(p.photos) ? [...p.photos] : (p.coverPhoto ? [p.coverPhoto] : []);
+      window.renderPkgPhotosPreview();
+
+      const h = document.getElementById('pkgFormHeading'); if (h) h.textContent = 'Edit Package: ' + p.title;
+      const sb = document.getElementById('pkgSaveBtn'); if (sb) { sb.className = 'flex-1 min-w-[200px] bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-sm transition'; sb.innerHTML = '<i class="fa-solid fa-pen-to-square mr-1"></i> Update Package'; }
+      const cb = document.getElementById('pkgCancelEditBtn'); if (cb) cb.classList.remove('hidden');
+      const view = document.getElementById('viewPackages');
+      if (view) view.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.togglePackageActive = async function(id, nextActive) {
+      try {
+        await firebase.firestore().collection('holiday_packages').doc(id).update({ isActive: nextActive, updatedAt: new Date().toISOString() });
+        await window.loadSitePackagesData();
+      } catch (err) {
+        if (typeof window.showCfPopup === 'function') window.showCfPopup('error', 'Update Failed', err.message || String(err), 0);
+      }
+    };
+
+    window.deleteHolidayPackage = async function(id) {
+      if (!confirm('Kya aap is package ko permanently delete karna chahte hain?')) return;
+      try {
+        await firebase.firestore().collection('holiday_packages').doc(id).delete();
+        if (window._pkgEditingId === id) window.resetPkgForm();
+        await window.loadSitePackagesData();
+      } catch (err) {
+        if (typeof window.showCfPopup === 'function') window.showCfPopup('error', 'Delete Failed', err.message || String(err), 0);
+      }
+    };
+
+    window.renderAdminPackagesList = function() {
+      const box = document.getElementById('adminPackagesList');
+      const badge = document.getElementById('livePackagesCountBadge');
+      const liveCount = window._adminPackagesCache.filter(p => p.isActive !== false).length;
+      if (badge) badge.textContent = String(liveCount);
+      if (!box) return;
+      if (!window._adminPackagesCache.length) {
+        box.innerHTML = '<p class="text-slate-400 col-span-full text-center py-6">Abhi koi package add nahi kiya gaya hai. Upar form se naya package publish karein.</p>';
+        return;
+      }
+      box.innerHTML = window._adminPackagesCache.map(p => {
+        const img = _safeImgUrl(p.coverPhoto || (p.photos && p.photos[0]) || '');
+        const isLive = p.isActive !== false;
+        return `
+          <div class="border border-slate-200 rounded-2xl overflow-hidden bg-slate-50/60 flex flex-col">
+            <div class="h-32 bg-slate-200 relative overflow-hidden">
+              ${img ? `<img src="${_escPkg(img)}" alt="${_escPkg(p.title)}" class="w-full h-full object-cover" />` : '<div class="w-full h-full flex items-center justify-center text-slate-400 text-2xl"><i class="fa-solid fa-mountain-sun"></i></div>'}
+              <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[9px] font-black ${isLive ? 'bg-emerald-600 text-white' : 'bg-slate-800 text-white'}">${isLive ? 'LIVE' : 'HIDDEN'}</span>
+              <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[9px] font-black bg-white/90 text-slate-800">${_escPkg(p.category || 'Package')}</span>
+            </div>
+            <div class="p-3 flex-1 flex flex-col gap-1.5">
+              <p class="font-black text-slate-900 text-xs leading-snug">${_escPkg(p.title)}</p>
+              <p class="text-[10px] text-slate-500 font-semibold">${_escPkg(p.route || '')}${p.duration ? ` • ${_escPkg(p.duration)}` : ''}</p>
+              <p class="text-xs font-black text-emerald-700 mt-auto">₹${Number(p.price || 0).toLocaleString('en-IN')} <span class="text-[10px] font-semibold text-slate-500">${_escPkg(p.priceBasis || '')}</span></p>
+              <div class="flex items-center gap-1.5 pt-2 border-t border-slate-200">
+                <button type="button" onclick="window.togglePackageActive('${_escPkg(p.id)}', ${!isLive})" class="flex-1 py-1.5 rounded-lg text-[10px] font-extrabold ${isLive ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">${isLive ? 'Hide' : 'Make Live'}</button>
+                <button type="button" onclick="window.editHolidayPackage('${_escPkg(p.id)}')" class="px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold bg-blue-100 text-blue-800">Edit</button>
+                <button type="button" onclick="window.deleteHolidayPackage('${_escPkg(p.id)}')" class="px-2.5 py-1.5 rounded-lg text-[10px] font-extrabold bg-rose-100 text-rose-800">Del</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    };
+
+    window.loadSitePackagesData = async function() {
+      if (!window.firebase || !firebase.firestore) return;
+      if (!firebase.auth || !firebase.auth().currentUser) return;
+      const dbInst = firebase.firestore();
+      try {
+        const visDoc = await dbInst.collection('site_settings').doc('customer_visibility').get();
+        if (visDoc.exists) {
+          const v = visDoc.data() || {};
+          const setCb = (id, val) => { const el = document.getElementById(id); if (el) el.checked = val !== false; };
+          setCb('visShowPackages', v.showHolidayPackages);
+          setCb('visShowCamping', v.showCamping);
+          setCb('visShowHotelCab', v.showHotelCab);
+          setCb('visShowPilgrimage', v.showPilgrimage);
+          setCb('visShowFaqs', v.showPackageFaqs);
+        }
+      } catch (_) {}
+      try {
+        const snap = await dbInst.collection('holiday_packages').get();
+        window._adminPackagesCache = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+        window.renderAdminPackagesList();
+      } catch (err) {
+        const box = document.getElementById('adminPackagesList');
+        if (box) box.innerHTML = `<p class="text-rose-600 col-span-full text-center py-6 text-xs font-semibold">Packages load failed: ${_escPkg(err.message || err)}</p>`;
+      }
+    };
+  </script>
+
 </body>
 </html>
