@@ -1309,7 +1309,38 @@
   </section>
 
   <!-- Brand Footer -->
-  <footer class="no-print mt-8 bg-[#0f2554] text-slate-200 border-t border-blue-900/60">
+  <!-- ==================== LIVE HOLIDAY PACKAGES, CAMPING & HOTEL TOURS (ADMIN CMS) ==================== -->
+<section id="tvHolidayPackagesSection" class="hidden no-print max-w-6xl mx-auto px-4 pt-6 pb-2">
+  <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 md:p-6 space-y-4">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <span class="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
+          <i class="fa-solid fa-suitcase-rolling"></i> Curated Tours &amp; Stays
+        </span>
+        <h2 class="text-xl md:text-2xl font-black text-slate-900 mt-1.5">Holiday Packages, Camping &amp; Hotel Deals</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Verified stays, meals, sightseeing &amp; private cabs — direct TripVyom booking.</p>
+      </div>
+      <div id="tvPkgFilterBar" class="flex flex-wrap gap-1.5 text-[11px] font-bold"></div>
+    </div>
+    <div id="tvHolidayPackagesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+  </div>
+</section>
+
+<!-- PACKAGE FULL DETAILS MODAL -->
+<div id="tvPackageDetailModal" class="hidden fixed inset-0 z-[9990] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 overflow-y-auto">
+  <div class="bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto border border-slate-200">
+    <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-slate-200 px-5 py-3.5 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <span id="tvPkgModCat" class="text-[10px] font-black uppercase text-rose-600">Holiday Package</span>
+        <h3 id="tvPkgModTitle" class="text-base md:text-lg font-black text-slate-900 truncate">Package Details</h3>
+      </div>
+      <button type="button" onclick="window.closeTvPkgModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-black text-lg flex items-center justify-center shrink-0">×</button>
+    </div>
+    <div id="tvPkgModBody" class="p-5 space-y-5 text-xs text-slate-700"></div>
+  </div>
+</div>
+
+<footer class="no-print mt-8 bg-[#0f2554] text-slate-200 border-t border-blue-900/60">
     <div class="max-w-6xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-8">
       <div class="space-y-3">
         <div class="flex items-center gap-2.5">
@@ -4026,6 +4057,220 @@
     window.addEventListener('load', () => {
       if (typeof listenToPublicFeedbacks === 'function') listenToPublicFeedbacks();
     });
+</script>
+
+
+<script>
+  // ============================================================
+  // LIVE HOLIDAY PACKAGES & CAMPING SHOWCASE (Controlled by Admin)
+  // ============================================================
+  (function() {
+    window._tvLivePackages = [];
+    window._tvSiteVis = {
+      showHolidayPackages: true,
+      showCamping: true,
+      showHotelCab: true,
+      showPilgrimage: true,
+      showPackageFaqs: true
+    };
+    window._tvActivePkgCat = 'All';
+
+    const esc = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const safeUrl = (u) => /^https?:\/\//i.test(String(u || '').trim()) ? String(u).trim() : '';
+
+    const catAllowed = (cat) => {
+      const v = window._tvSiteVis;
+      if (cat === 'Camping') return v.showCamping !== false;
+      if (cat === 'Hotel + Cab') return v.showHotelCab !== false;
+      if (cat === 'Pilgrimage') return v.showPilgrimage !== false;
+      return true;
+    };
+
+    window.setTvPkgFilter = function(cat) {
+      window._tvActivePkgCat = cat;
+      window.renderTvHolidayPackages();
+    };
+
+    window.renderTvHolidayPackages = function() {
+      const section = document.getElementById('tvHolidayPackagesSection');
+      const grid = document.getElementById('tvHolidayPackagesGrid');
+      const bar = document.getElementById('tvPkgFilterBar');
+      if (!section || !grid || !bar) return;
+
+      if (window._tvSiteVis.showHolidayPackages === false) {
+        section.classList.add('hidden');
+        return;
+      }
+      const visible = (window._tvLivePackages || []).filter(p => p.isActive !== false && catAllowed(p.category));
+      if (!visible.length) {
+        section.classList.add('hidden');
+        return;
+      }
+      section.classList.remove('hidden');
+
+      const cats = ['All', ...Array.from(new Set(visible.map(p => p.category || 'Holiday Package')))];
+      if (!cats.includes(window._tvActivePkgCat)) window._tvActivePkgCat = 'All';
+      bar.innerHTML = cats.map(c => {
+        const active = c === window._tvActivePkgCat;
+        return `<button type="button" onclick="window.setTvPkgFilter('${esc(c)}')" class="px-3 py-1.5 rounded-full transition ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${esc(c)}</button>`;
+      }).join('');
+
+      const list = window._tvActivePkgCat === 'All' ? visible : visible.filter(p => (p.category || 'Holiday Package') === window._tvActivePkgCat);
+      grid.innerHTML = list.map(p => {
+        const img = safeUrl(p.coverPhoto || (p.photos && p.photos[0]) || '');
+        const price = Number(p.price || 0);
+        const mrp = Number(p.mrp || 0);
+        const topAmenities = (p.amenities || []).slice(0, 3);
+        return `
+          <div class="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs hover:shadow-md transition flex flex-col">
+            <div class="h-44 bg-slate-100 relative overflow-hidden">
+              ${img ? `<img src="${esc(img)}" alt="${esc(p.title)}" loading="lazy" class="w-full h-full object-cover" />` : '<div class="w-full h-full flex items-center justify-center text-slate-300 text-4xl"><i class="fa-solid fa-mountain-sun"></i></div>'}
+              <span class="absolute top-2.5 left-2.5 bg-white/95 text-slate-900 text-[10px] font-black px-2.5 py-0.5 rounded-full shadow-xs">${esc(p.category || 'Holiday Package')}</span>
+              ${p.duration ? `<span class="absolute bottom-2.5 right-2.5 bg-slate-900/85 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">${esc(p.duration)}</span>` : ''}
+            </div>
+            <div class="p-4 flex-1 flex flex-col gap-2">
+              <h3 class="text-sm font-black text-slate-900 leading-snug">${esc(p.title)}</h3>
+              <p class="text-[11px] font-semibold text-slate-500"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${esc(p.route || '')}</p>
+              ${topAmenities.length ? `<div class="flex flex-wrap gap-1 pt-0.5">${topAmenities.map(a => `<span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">${esc(a)}</span>`).join('')}</div>` : ''}
+              <div class="mt-auto pt-3 border-t border-slate-100 flex items-end justify-between gap-2">
+                <div>
+                  ${mrp > price ? `<p class="text-[10px] text-slate-400 line-through font-bold">₹${mrp.toLocaleString('en-IN')}</p>` : ''}
+                  <p class="text-lg font-black text-emerald-700 leading-none">₹${price.toLocaleString('en-IN')}</p>
+                  <p class="text-[10px] text-slate-500 font-semibold mt-0.5">${esc(p.priceBasis || 'per person')}</p>
+                </div>
+                <button type="button" onclick="window.openTvPkgModal('${esc(p.id)}')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition whitespace-nowrap">View Details</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    };
+
+    window.setTvPkgMainPhoto = function(url) {
+      const el = document.getElementById('tvPkgModMainImg');
+      if (el && safeUrl(url)) el.src = safeUrl(url);
+    };
+
+    window.openTvPkgModal = function(id) {
+      const p = (window._tvLivePackages || []).find(x => x.id === id);
+      if (!p) return;
+      const modal = document.getElementById('tvPackageDetailModal');
+      const catEl = document.getElementById('tvPkgModCat');
+      const titleEl = document.getElementById('tvPkgModTitle');
+      const body = document.getElementById('tvPkgModBody');
+      if (!modal || !body) return;
+
+      if (catEl) catEl.textContent = p.category || 'Holiday Package';
+      if (titleEl) titleEl.textContent = p.title || 'Package Details';
+
+      const photos = (Array.isArray(p.photos) ? p.photos : []).map(safeUrl).filter(Boolean);
+      const cover = safeUrl(p.coverPhoto) || photos[0] || '';
+      const price = Number(p.price || 0);
+      const mrp = Number(p.mrp || 0);
+      const waText = encodeURIComponent(`Hi TripVyom! Mujhe "${p.title}" (${p.route || ''}, ₹${price.toLocaleString('en-IN')} ${p.priceBasis || ''}) ke baare mein booking & availability jaankari chahiye.`);
+      const showFaqs = window._tvSiteVis.showPackageFaqs !== false && Array.isArray(p.faqs) && p.faqs.length > 0;
+
+      body.innerHTML = `
+        ${cover ? `
+          <div class="space-y-2">
+            <img id="tvPkgModMainImg" src="${esc(cover)}" alt="${esc(p.title)}" class="w-full h-56 md:h-72 object-cover rounded-2xl border border-slate-200" />
+            ${photos.length > 1 ? `<div class="flex gap-2 overflow-x-auto pb-1">${photos.map(u => `<img src="${esc(u)}" onclick="window.setTvPkgMainPhoto('${esc(u)}')" class="w-16 h-12 object-cover rounded-lg border border-slate-200 cursor-pointer shrink-0 hover:opacity-80" />`).join('')}</div>` : ''}
+          </div>` : ''}
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-3">
+          <div><p class="text-[10px] font-bold text-slate-400 uppercase">Route</p><p class="font-bold text-slate-900 mt-0.5">${esc(p.route || '-')}</p></div>
+          <div><p class="text-[10px] font-bold text-slate-400 uppercase">Duration</p><p class="font-bold text-slate-900 mt-0.5">${esc(p.duration || '-')}</p></div>
+          <div><p class="text-[10px] font-bold text-slate-400 uppercase">Pickup / Drop</p><p class="font-bold text-slate-900 mt-0.5">${esc(p.pickupDrop || 'Customizable')}</p></div>
+          <div><p class="text-[10px] font-bold text-slate-400 uppercase">Vehicle</p><p class="font-bold text-slate-900 mt-0.5">${esc(p.vehicle || 'Private Cab')}</p></div>
+        </div>
+
+        ${Array.isArray(p.amenities) && p.amenities.length ? `
+          <div>
+            <h4 class="font-black text-slate-900 mb-2">Hotel Amenities &amp; Camping Details</h4>
+            <div class="flex flex-wrap gap-1.5">${p.amenities.map(a => `<span class="bg-blue-50 text-blue-800 border border-blue-200 px-2.5 py-1 rounded-full text-[11px] font-bold"><i class="fa-solid fa-check mr-1"></i>${esc(a)}</span>`).join('')}</div>
+          </div>` : ''}
+
+        ${Array.isArray(p.itinerary) && p.itinerary.length ? `
+          <div>
+            <h4 class="font-black text-slate-900 mb-2">Day-Wise Itinerary</h4>
+            <ul class="space-y-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-3.5">
+              ${p.itinerary.map(line => `<li class="flex gap-2"><i class="fa-solid fa-route text-blue-600 mt-0.5 shrink-0"></i><span>${esc(line)}</span></li>`).join('')}
+            </ul>
+          </div>` : ''}
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          ${Array.isArray(p.inclusions) && p.inclusions.length ? `
+            <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5">
+              <h4 class="font-black text-emerald-900 mb-2">Inclusions</h4>
+              <ul class="space-y-1">${p.inclusions.map(x => `<li class="flex gap-2 text-emerald-950"><i class="fa-solid fa-circle-check text-emerald-600 mt-0.5 shrink-0"></i><span>${esc(x)}</span></li>`).join('')}</ul>
+            </div>` : ''}
+          ${Array.isArray(p.exclusions) && p.exclusions.length ? `
+            <div class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3.5">
+              <h4 class="font-black text-rose-900 mb-2">Exclusions</h4>
+              <ul class="space-y-1">${p.exclusions.map(x => `<li class="flex gap-2 text-rose-950"><i class="fa-solid fa-circle-xmark text-rose-500 mt-0.5 shrink-0"></i><span>${esc(x)}</span></li>`).join('')}</ul>
+            </div>` : ''}
+        </div>
+
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-3.5 space-y-1.5">
+          <h4 class="font-black text-amber-950">Policies &amp; Know Before You Go</h4>
+          ${p.childPolicy ? `<p><b>Child Policy:</b> ${esc(p.childPolicy)}</p>` : ''}
+          ${p.checkInOut ? `<p><b>Timings:</b> ${esc(p.checkInOut)}</p>` : ''}
+          ${Array.isArray(p.policies) ? `<ul class="list-disc pl-4 space-y-0.5">${p.policies.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+        </div>
+
+        ${showFaqs ? `
+          <div class="space-y-2">
+            <h4 class="font-black text-slate-900">Frequently Asked Questions (FAQs)</h4>
+            ${p.faqs.map(f => `
+              <details class="border border-slate-200 rounded-xl p-3 bg-slate-50/60">
+                <summary class="font-bold text-slate-900 cursor-pointer">${esc(f.q)}</summary>
+                <p class="mt-1.5 text-slate-600 leading-relaxed">${esc(f.a)}</p>
+              </details>`).join('')}
+          </div>` : ''}
+
+        <div class="sticky bottom-0 bg-white border-t border-slate-200 pt-3 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            ${mrp > price ? `<span class="text-xs text-slate-400 line-through font-bold mr-1.5">₹${mrp.toLocaleString('en-IN')}</span>` : ''}
+            <span class="text-2xl font-black text-emerald-700">₹${price.toLocaleString('en-IN')}</span>
+            <p class="text-[10px] font-bold text-slate-500">${esc(p.priceBasis || 'per person')}</p>
+          </div>
+          <a href="https://wa.me/918889637244?text=${waText}" target="_blank" rel="noopener noreferrer" class="bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm px-5 py-3 rounded-2xl shadow-sm inline-flex items-center gap-2 transition">
+            <i class="fa-brands fa-whatsapp text-base"></i> Book / Enquire on WhatsApp
+          </a>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    };
+
+    window.closeTvPkgModal = function() {
+      const m = document.getElementById('tvPackageDetailModal');
+      if (m) m.classList.add('hidden');
+    };
+
+    async function loadTvLivePackages() {
+      if (!window.firebase || !firebase.firestore) return;
+      const fs = firebase.firestore();
+      try {
+        const visDoc = await fs.collection('site_settings').doc('customer_visibility').get();
+        if (visDoc.exists) window._tvSiteVis = Object.assign(window._tvSiteVis, visDoc.data() || {});
+      } catch (_) {}
+      if (window._tvSiteVis.showHolidayPackages === false) {
+        window.renderTvHolidayPackages();
+        return;
+      }
+      try {
+        const snap = await fs.collection('holiday_packages').where('isActive', '==', true).get();
+        window._tvLivePackages = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
+        window.renderTvHolidayPackages();
+      } catch (_) {}
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', () => setTimeout(loadTvLivePackages, 600));
+    } else {
+      setTimeout(loadTvLivePackages, 600);
+    }
+  })();
 </script>
 
 </body>
