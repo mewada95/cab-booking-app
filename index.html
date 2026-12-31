@@ -221,14 +221,78 @@
       }
     }
     @media print {
-      body { background: #ffffff !important; background-image: none !important; padding: 0 !important; margin: 0 !important; }
-      header, footer, #bookingSection, #sideDrawer, #drawerOverlay, #toastContainer, #backToTopBtn, .no-print { display: none !important; }
-      #receiptSection { display: block !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
-      #invoicePrintModal:not(.hidden) { display: block !important; position: static !important; background: #fff !important; padding: 0 !important; }
-      #invoicePrintModal:not(.hidden) > div { max-width: 100% !important; max-height: none !important; box-shadow: none !important; border-radius: 0 !important; }
-      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid; }
+      @page { size: A4 portrait; margin: 8mm; }
+      html, body {
+        width: 100% !important;
+        height: auto !important;
+        background: #ffffff !important;
+        background-image: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      header, footer, #bookingSection, #sideDrawer, #drawerOverlay, #toastContainer, #backToTopBtn,
+      #tvHolidayPackagesSection, #tvPackageDetailModal, #feedbackOverlay, .no-print {
+        display: none !important;
+      }
+      /* When Booking Invoice modal is open, print ONLY the invoice on 1 clean A4 portrait page */
+      body:has(#invoicePrintModal:not(.hidden)) #receiptSection {
+        display: none !important;
+      }
+      #invoicePrintModal:not(.hidden) {
+        display: block !important;
+        position: static !important;
+        inset: auto !important;
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+      #invoicePrintModal:not(.hidden) > div {
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 10px !important;
+        overflow: visible !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      #invoicePrintModal .inv-print-header {
+        background: #0f2554 !important;
+        color: #ffffff !important;
+        padding: 12px 16px !important;
+      }
+      #invoiceBodyContent {
+        overflow: visible !important;
+        padding: 14px 16px !important;
+        font-size: 11px !important;
+        line-height: 1.4 !important;
+      }
+      /* When printing Receipt directly (without invoice modal), keep it compact on 1 A4 portrait page */
+      #receiptSection {
+        display: block !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 11px !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      #receiptSection .print-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        margin-bottom: 6px !important;
+        padding: 10px 12px !important;
+      }
+      .print-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; break-inside: avoid !important; page-break-inside: avoid !important; }
       .print-only-header { display: flex !important; }
-      #receiptHeaderBox { background: #0f2554 !important; color: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      #receiptHeaderBox { background: #0f2554 !important; color: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     }
   </style>
   <!-- Structured Data: Organization + WebSite (Brand Identity for Google Search & AI Overview) -->
@@ -337,17 +401,17 @@
   <!-- Printable Tripvyom Invoice Modal -->
   <div id="invoicePrintModal" class="hidden fixed inset-0 z-[130] bg-slate-900/70 backdrop-blur-[2px] flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-      <div class="px-5 py-3.5 bg-[#0f2554] text-white flex items-center justify-between">
+      <div class="inv-print-header px-5 py-3.5 bg-[#0f2554] text-white flex items-center justify-between">
         <div>
           <p class="text-base font-black leading-none">Trip<span class="text-amber-400">vyom</span> <span class="text-xs font-bold text-slate-300">Booking Invoice</span></p>
           <p id="invNumberLabel" class="text-[10px] text-slate-300 mt-0.5">TVY-INV</p>
         </div>
-        <button type="button" onclick="document.getElementById('invoicePrintModal').classList.add('hidden')" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
+        <button type="button" onclick="document.getElementById('invoicePrintModal').classList.add('hidden')" class="no-print w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
       <div id="invoiceBodyContent" class="p-5 overflow-y-auto text-xs space-y-3 text-slate-700"></div>
-      <div class="p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
+      <div class="no-print p-4 border-t border-slate-100 bg-slate-50 flex items-center justify-end gap-2">
         <button type="button" onclick="document.getElementById('invoicePrintModal').classList.add('hidden')" class="px-4 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 font-bold text-xs">Close</button>
         <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs flex items-center gap-1.5"><i class="fa-solid fa-print"></i> Print / Save PDF</button>
       </div>
@@ -3888,6 +3952,7 @@
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
             event: eventType,
+            notifyEmail: 'bookings@tripvyom.in',
             docId,
             booking: bookingObj,
             trackUrl: docId ? base + '?track=' + encodeURIComponent(docId) : base,
